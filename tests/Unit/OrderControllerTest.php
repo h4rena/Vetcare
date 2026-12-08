@@ -1,0 +1,59 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit;
+
+use App\Controller\OrderController;
+use App\Model\OrderModel;
+use flight\Engine;
+use flight\net\Request;
+use PHPUnit\Framework\TestCase;
+
+final class OrderControllerTest extends TestCase
+{
+    public function testIndexRendersOrderList(): void
+    {
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['render', 'request'])
+            ->getMock();
+
+        $request = new Request();
+        $request->query['q'] = '12';
+        $request->query['sort'] = 'date_commande';
+        $request->query['dir'] = 'desc';
+        $request->query['page'] = '1';
+        $request->query['status'] = 'en cours';
+
+        $app->method('request')->willReturn($request);
+
+        $result = [
+            'items' => [],
+            'total' => 0,
+            'page' => 1,
+            'perPage' => 10,
+            'pages' => 1,
+            'q' => '12',
+            'sort' => 'date_commande',
+            'dir' => 'desc',
+            'status' => 'en cours',
+        ];
+
+        $model = $this->createMock(OrderModel::class);
+        $model->expects($this->once())
+            ->method('paginate')
+            ->with('12', 'date_commande', 'desc', 1, 10, 'en cours')
+            ->willReturn($result);
+
+        $app->expects($this->once())
+            ->method('render')
+            ->with('orders/index', $this->callback(static function (array $data): bool {
+                return $data['status'] === 'en cours'
+                    && $data['statuses'] === OrderModel::STATUSES;
+            }));
+
+        $controller = new OrderController($app, $model);
+        $controller->index();
+    }
+}

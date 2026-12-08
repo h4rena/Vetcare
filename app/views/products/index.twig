@@ -1,0 +1,68 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Produits — Clinique veterinaire{% endblock %}
+
+{% block body %}
+<div class="card">
+    <h1>Produits</h1>
+
+    <form method="get" action="{{ base_url }}produits">
+        <label for="q">Recherche</label><br>
+        <input type="text" id="q" name="q" value="{{ q }}" placeholder="Libelle ou description">
+
+        <label for="category">Categorie</label>
+        <select id="category" name="category">
+            <option value="0">Toutes</option>
+            {% for cat in categories %}
+                <option value="{{ cat.id }}" {% if category == cat.id %}selected{% endif %}>{{ cat.libelle }}</option>
+            {% endfor %}
+        </select>
+
+        <input type="hidden" name="sort" value="{{ sort }}">
+        <input type="hidden" name="dir" value="{{ dir }}">
+        <button type="submit">Filtrer</button>
+        {% if q or category %}<a href="{{ base_url }}produits?sort={{ sort }}&dir={{ dir }}">Effacer</a>{% endif %}
+    </form>
+</div>
+
+<div class="card">
+    <p class="muted">{{ total }} produit(s)</p>
+
+    {% if items is empty %}
+        <p>Aucun produit trouve.</p>
+    {% else %}
+        <table>
+            <thead>
+                <tr>
+                    <th><a href="{{ base_url }}produits?sort=id&dir={{ sort == 'id' and dir == 'asc' ? 'desc' : 'asc' }}&q={{ q|url_encode }}&category={{ category }}&page=1">ID</a></th>
+                    <th><a href="{{ base_url }}produits?sort=libelle&dir={{ sort == 'libelle' and dir == 'asc' ? 'desc' : 'asc' }}&q={{ q|url_encode }}&category={{ category }}&page=1">Libelle</a></th>
+                    <th><a href="{{ base_url }}produits?sort=categorie&dir={{ sort == 'categorie' and dir == 'asc' ? 'desc' : 'asc' }}&q={{ q|url_encode }}&category={{ category }}&page=1">Categorie</a></th>
+                    <th><a href="{{ base_url }}produits?sort=prix_unitaire&dir={{ sort == 'prix_unitaire' and dir == 'asc' ? 'desc' : 'asc' }}&q={{ q|url_encode }}&category={{ category }}&page=1">Prix unitaire</a></th>
+                    <th>Description</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in items %}
+                    <tr>
+                        <td>{{ p.id }}</td>
+                        <td>{{ p.libelle }}</td>
+                        <td>{{ p.categorie ?? '-' }}</td>
+                        <td>{{ p.prix_unitaire }}</td>
+                        <td>{{ p.description }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <p>
+            {% if page > 1 %}
+                <a href="{{ base_url }}produits?page={{ page - 1 }}&sort={{ sort }}&dir={{ dir }}&q={{ q|url_encode }}&category={{ category }}">Precedent</a>
+            {% endif %}
+            Page {{ page }} / {{ pages }}
+            {% if page < pages %}
+                <a href="{{ base_url }}produits?page={{ page + 1 }}&sort={{ sort }}&dir={{ dir }}&q={{ q|url_encode }}&category={{ category }}">Suivant</a>
+            {% endif %}
+        </p>
+    {% endif %}
+</div>
+{% endblock %}
