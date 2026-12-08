@@ -15,7 +15,9 @@ class AuthModel
     /** @return array<string, mixed>|null */
     public function findByEmail(string $email): ?array
     {
-        $sql = "SELECT * FROM user WHERE email = :email";
+        $sql = 'SELECT u.*, COALESCE(r.libelle, \'\') AS role'
+            . ' FROM user u LEFT JOIN role r ON r.id = u.role_id'
+            . ' WHERE u.email = :email';
         $stmt = $this->db->prepare($sql);
         $stmt->execute([':email' => $email]);
         $user = $stmt->fetch(PDO::FETCH_ASSOC);

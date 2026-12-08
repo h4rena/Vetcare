@@ -52,6 +52,7 @@ final class AuthController
             'nom' => $user['nom'],
             'email' => $user['email'],
             'role_id' => $user['role_id'],
+            'role' => (string) ($user['role'] ?? ''),
         ]);
 
         $this->app->redirect('/');
