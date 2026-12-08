@@ -1,4 +1,4 @@
-    <?php
+<?php
 
 /**
  * Project defaults — literal array only (Runway-safe).
