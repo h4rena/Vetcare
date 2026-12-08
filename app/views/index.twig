@@ -1,17 +1,56 @@
 {% extends 'layout.twig' %}
 
-{% block title %}Accueil — Clinique vétérinaire{% endblock %}
+{% block title %}Accueil — VetCare{% endblock %}
 
 {% block body %}
-    <div class="card">
-        <h1>Clinique vétérinaire</h1>
-
-        {% if message %}
-            <p>{{ message }}</p>
-        {% endif %}
-
-        <p class="muted">
-            Bienvenue sur l’application de gestion de la clinique vétérinaire.
-        </p>
+<section class="hero">
+    <div>
+        <span class="hero-kicker">Clinique veterinaire</span>
+        <h1>Gerez votre clinique simplement, au quotidien.</h1>
+        <p>VetCare centralise les clients, les animaux, les produits et les commandes dans une interface claire pour toute l equipe.</p>
+        <div class="hero-actions">
+            {% if utilisateur %}
+                <a class="btn btn-primary" href="{{ base_url }}clients">Voir les clients</a>
+                <a class="btn btn-secondary" href="{{ base_url }}commandes">Voir les commandes</a>
+            {% else %}
+                <a class="btn btn-primary" href="{{ base_url }}connexion">Se connecter</a>
+                <a class="btn btn-secondary" href="{{ base_url }}inscription">Creer un compte</a>
+            {% endif %}
+        </div>
     </div>
+    <div class="hero-panel">
+        <h2>Tout ce qu il faut pour suivre la clinique</h2>
+        <ul class="check-list">
+            <li>Fiches clients claires et faciles a retrouver</li>
+            <li>Suivi des animaux rattaches a chaque client</li>
+            <li>Catalogue produits et commandes au meme endroit</li>
+        </ul>
+    </div>
+</section>
+
+<section>
+    <h2 class="section-title">Un espace de gestion adapte</h2>
+    <p class="section-subtitle">Les informations importantes de la clinique, accessibles en quelques clics.</p>
+
+    <div class="grid-3">
+        <article class="feature-card">
+            <div class="feature-icon">C</div>
+            <h3>Clients</h3>
+            <p>Consultez les coordonnees des clients, retrouvez leurs informations et gerez leurs fiches.</p>
+            <a class="link-arrow" href="{{ base_url }}clients">Acceder aux clients</a>
+        </article>
+        <article class="feature-card">
+            <div class="feature-icon">P</div>
+            <h3>Produits</h3>
+            <p>Gardez une vue claire sur les produits de la clinique, leurs categories et leurs prix.</p>
+            <a class="link-arrow" href="{{ base_url }}produits">Acceder aux produits</a>
+        </article>
+        <article class="feature-card">
+            <div class="feature-icon">O</div>
+            <h3>Commandes</h3>
+            <p>Suivez les commandes et leur statut pour garder une bonne organisation au quotidien.</p>
+            <a class="link-arrow" href="{{ base_url }}commandes">Acceder aux commandes</a>
+        </article>
+    </div>
+</section>
 {% endblock %}

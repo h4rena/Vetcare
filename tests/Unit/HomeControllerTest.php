@@ -21,14 +21,7 @@ class HomeControllerTest extends TestCase
 
         $app->expects($this->once())
             ->method('render')
-            ->with(
-                'index',
-                $this->callback(static function (array $data): bool {
-                    return isset($data['message'], $data['env'], $data['debug'])
-                        && $data['env'] === 'testing'
-                        && $data['debug'] === true;
-                })
-            );
+            ->with('index');
 
         $config = new Config([
             'app' => [

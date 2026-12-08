@@ -31,10 +31,6 @@ class HomeController
 
     public function index(): void
     {
-        $this->app->render('index', [
-            'message' => 'You are gonna do great things!',
-            'env' => $this->config->env(),
-            'debug' => $this->config->isDebug(),
-        ]);
+        $this->app->render('index');
     }
 }
