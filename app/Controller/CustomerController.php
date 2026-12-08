@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Model\CustomerModel;
+use App\Utils\ListQuery;
 use flight\Engine;
 
 class CustomerController
@@ -16,12 +17,15 @@ class CustomerController
 
     public function index(): void
     {
-        $q = $this->app->request()->query['q'] ?? '';
-        $sort = $this->app->request()->query['sort'] ?? 'id';
-        $dir = $this->app->request()->query['dir'] ?? 'desc';
-        $page = (int) ($this->app->request()->query['page'] ?? 1);
+        $query = ListQuery::fromRequest(
+            $this->app->request()->query,
+            CustomerModel::allowedSorts(),
+            'id',
+            'desc',
+            10
+        );
 
-        $result = $this->model->paginate((string) $q, (string) $sort, (string) $dir, $page, 10);
+        $result = $this->model->paginate($query);
 
         $this->app->render('customers/index', $result);
     }

@@ -6,6 +6,7 @@ namespace Tests\Unit;
 
 use App\Controller\ProductController;
 use App\Model\ProductModel;
+use App\Utils\ListQuery;
 use flight\Engine;
 use flight\net\Request;
 use PHPUnit\Framework\TestCase;
@@ -44,7 +45,16 @@ final class ProductControllerTest extends TestCase
         $model = $this->createMock(ProductModel::class);
         $model->expects($this->once())
             ->method('paginate')
-            ->with('cro', 'libelle', 'asc', 1, 10, 3)
+            ->with(
+                $this->callback(static function (ListQuery $query): bool {
+                    return $query->q === 'cro'
+                        && $query->sort === 'libelle'
+                        && $query->dir === 'asc'
+                        && $query->page === 1
+                        && $query->int('category') === 3;
+                }),
+                3
+            )
             ->willReturn($result);
         $model->expects($this->once())
             ->method('categories')

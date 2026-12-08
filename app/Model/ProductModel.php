@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Model;
 
+use App\Utils\ListQuery;
+use App\Utils\Paginator;
 use flight\database\SimplePdo;
 use PDO;
 
@@ -18,6 +20,12 @@ class ProductModel
     ];
 
     public function __construct(private SimplePdo $db) {}
+
+    /** @return string[] */
+    public static function allowedSorts(): array
+    {
+        return array_keys(self::SORT_COLUMNS);
+    }
 
     /**
      * @return array<int, array<string, mixed>>
@@ -34,20 +42,15 @@ class ProductModel
     /**
      * @return array{items: array<int, array<string, mixed>>, total: int, page: int, perPage: int, pages: int, q: string, sort: string, dir: string, category: int}
      */
-    public function paginate(string $q, string $sort, string $dir, int $page, int $perPage, int $category): array
+    public function paginate(ListQuery $query, int $category): array
     {
-        $sort = array_key_exists($sort, self::SORT_COLUMNS) ? $sort : 'id';
-        $dir = strtolower($dir) === 'asc' ? 'ASC' : 'DESC';
-        $page = max(1, $page);
-        $perPage = max(1, min(50, $perPage));
-        $q = trim($q);
         $category = max(0, $category);
 
         $conditions = [];
         $params = [];
-        if ($q !== '') {
+        if ($query->q !== '') {
             $conditions[] = '(p.libelle LIKE :q1 OR p.description LIKE :q2)';
-            $like = '%' . $q . '%';
+            $like = '%' . $query->q . '%';
             $params[':q1'] = $like;
             $params[':q2'] = $like;
         }
@@ -57,43 +60,19 @@ class ProductModel
         }
         $where = $conditions === [] ? '' : ' WHERE ' . implode(' AND ', $conditions);
 
+        $orderBy = self::SORT_COLUMNS[$query->sort] ?? self::SORT_COLUMNS['id'];
         $countSql = 'SELECT COUNT(*) FROM product p LEFT JOIN category c ON c.id = p.id_category' . $where;
-        $countStmt = $this->db->prepare($countSql);
-        $countStmt->execute($params);
-        $total = (int) $countStmt->fetchColumn();
-
-        $pages = max(1, (int) ceil($total / $perPage));
-        if ($page > $pages) {
-            $page = $pages;
-        }
-        $offset = ($page - 1) * $perPage;
-
-        $orderBy = self::SORT_COLUMNS[$sort];
-        $sql = 'SELECT p.id, p.libelle, p.description, p.prix_unitaire, p.id_category, c.libelle AS categorie'
+        $selectSql = 'SELECT p.id, p.libelle, p.description, p.prix_unitaire, p.id_category, c.libelle AS categorie'
             . ' FROM product p LEFT JOIN category c ON c.id = p.id_category'
             . $where
-            . ' ORDER BY ' . $orderBy . ' ' . $dir . ', p.id DESC'
-            . ' LIMIT :limit OFFSET :offset';
-        $stmt = $this->db->prepare($sql);
-        foreach ($params as $key => $value) {
-            $stmt->bindValue($key, $value, is_int($value) ? PDO::PARAM_INT : PDO::PARAM_STR);
-        }
-        $stmt->bindValue(':limit', $perPage, PDO::PARAM_INT);
-        $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
-        $stmt->execute();
+            . ' ORDER BY ' . $orderBy . ' ' . $query->sqlDir() . ', p.id DESC';
 
-        /** @var array<int, array<string, mixed>> $items */
-        $items = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $result = Paginator::paginate($this->db, $countSql, $selectSql, $params, $query);
 
-        return [
-            'items' => $items,
-            'total' => $total,
-            'page' => $page,
-            'perPage' => $perPage,
-            'pages' => $pages,
-            'q' => $q,
-            'sort' => $sort,
-            'dir' => strtolower($dir),
+        return $result + [
+            'q' => $query->q,
+            'sort' => $query->sort,
+            'dir' => $query->dir,
             'category' => $category,
         ];
     }

@@ -6,6 +6,7 @@ namespace Tests\Unit;
 
 use App\Controller\CustomerController;
 use App\Model\CustomerModel;
+use App\Utils\ListQuery;
 use flight\Engine;
 use flight\net\Request;
 use PHPUnit\Framework\TestCase;
@@ -41,7 +42,13 @@ final class CustomerControllerTest extends TestCase
         $model = $this->createMock(CustomerModel::class);
         $model->expects($this->once())
             ->method('paginate')
-            ->with('dup', 'nom', 'asc', 2, 10)
+            ->with($this->callback(static function (ListQuery $query): bool {
+                return $query->q === 'dup'
+                    && $query->sort === 'nom'
+                    && $query->dir === 'asc'
+                    && $query->page === 2
+                    && $query->perPage === 10;
+            }))
             ->willReturn($result);
 
         $app->expects($this->once())

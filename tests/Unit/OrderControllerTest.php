@@ -6,6 +6,7 @@ namespace Tests\Unit;
 
 use App\Controller\OrderController;
 use App\Model\OrderModel;
+use App\Utils\ListQuery;
 use flight\Engine;
 use flight\net\Request;
 use PHPUnit\Framework\TestCase;
@@ -43,7 +44,15 @@ final class OrderControllerTest extends TestCase
         $model = $this->createMock(OrderModel::class);
         $model->expects($this->once())
             ->method('paginate')
-            ->with('12', 'date_commande', 'desc', 1, 10, 'en cours')
+            ->with(
+                $this->callback(static function (ListQuery $query): bool {
+                    return $query->q === '12'
+                        && $query->sort === 'date_commande'
+                        && $query->dir === 'desc'
+                        && $query->enum('status', OrderModel::STATUSES) === 'en cours';
+                }),
+                'en cours'
+            )
             ->willReturn($result);
 
         $app->expects($this->once())

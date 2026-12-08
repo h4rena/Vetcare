@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Model\ProductModel;
+use App\Utils\ListQuery;
 use flight\Engine;
 
 class ProductController
@@ -16,13 +17,16 @@ class ProductController
 
     public function index(): void
     {
-        $q = $this->app->request()->query['q'] ?? '';
-        $sort = $this->app->request()->query['sort'] ?? 'id';
-        $dir = $this->app->request()->query['dir'] ?? 'desc';
-        $page = (int) ($this->app->request()->query['page'] ?? 1);
-        $category = (int) ($this->app->request()->query['category'] ?? 0);
+        $query = ListQuery::fromRequest(
+            $this->app->request()->query,
+            ProductModel::allowedSorts(),
+            'id',
+            'desc',
+            10
+        );
+        $category = max(0, $query->int('category', 0));
 
-        $result = $this->model->paginate((string) $q, (string) $sort, (string) $dir, $page, 10, $category);
+        $result = $this->model->paginate($query, $category);
         $result['categories'] = $this->model->categories();
 
         $this->app->render('products/index', $result);
