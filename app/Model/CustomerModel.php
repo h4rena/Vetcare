@@ -7,6 +7,7 @@ namespace App\Model;
 use App\Utils\ListQuery;
 use App\Utils\Paginator;
 use flight\database\SimplePdo;
+use PDO;
 
 class CustomerModel
 {
@@ -47,6 +48,51 @@ class CustomerModel
             'q' => $query->q,
             'sort' => $query->sort,
             'dir' => $query->dir,
+        ];
+    }
+
+    /**
+     * @return array{customer: array<string, mixed>, animals: array<int, array<string, mixed>>, orders: array<int, array<string, mixed>>}|null
+     */
+    public function detail(int $id): ?array
+    {
+        $customerStatement = $this->db->prepare(
+            'SELECT id, nom, prenom, num, adresse FROM customer WHERE id = :id'
+        );
+        $customerStatement->execute([':id' => $id]);
+        /** @var array<string, mixed>|false $customer */
+        $customer = $customerStatement->fetch(PDO::FETCH_ASSOC);
+
+        if ($customer === false) {
+            return null;
+        }
+
+        $animalsStatement = $this->db->prepare(
+            'SELECT a.id, a.nom, a.date_naissance, a.poids, a.sexe, t.libelle AS type_animal, r.libelle AS race'
+                . ' FROM animal_customer ac'
+                . ' INNER JOIN animal a ON a.id = ac.id_animal'
+                . ' INNER JOIN type_animal t ON t.id = a.id_type_animal'
+                . ' INNER JOIN race r ON r.id = t.id_race'
+                . ' WHERE ac.id_customer = :id'
+                . ' ORDER BY a.nom ASC, a.id ASC'
+        );
+        $animalsStatement->execute([':id' => $id]);
+        /** @var array<int, array<string, mixed>> $animals */
+        $animals = $animalsStatement->fetchAll(PDO::FETCH_ASSOC);
+
+        $ordersStatement = $this->db->prepare(
+            'SELECT id, date_commande, status FROM orders'
+                . ' WHERE id_customer = :id'
+                . ' ORDER BY date_commande DESC, id DESC'
+        );
+        $ordersStatement->execute([':id' => $id]);
+        /** @var array<int, array<string, mixed>> $orders */
+        $orders = $ordersStatement->fetchAll(PDO::FETCH_ASSOC);
+
+        return [
+            'customer' => $customer,
+            'animals' => $animals,
+            'orders' => $orders,
         ];
     }
 }

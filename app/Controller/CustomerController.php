@@ -29,4 +29,20 @@ class CustomerController
 
         $this->app->render('customers/index', $result);
     }
+
+    /**
+     * @param string|int $id
+     */
+    public function show($id): void
+    {
+        $detail = $this->model->detail((int) $id);
+
+        if ($detail === null) {
+            $this->app->response()->status(404);
+            $this->app->render('errors/404');
+            return;
+        }
+
+        $this->app->render('customers/show', $detail);
+    }
 }
