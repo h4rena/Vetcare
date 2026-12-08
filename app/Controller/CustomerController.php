@@ -30,6 +30,7 @@ class CustomerController
         );
 
         $result = $this->model->paginate($query);
+        $result['flash'] = $this->pullFlash();
 
         $this->app->render('customers/index', $result);
     }
@@ -130,6 +131,50 @@ class CustomerController
         $this->model->update($customerId, $values);
         $this->setFlash('success', 'Le client a été modifié.');
         $this->app->redirect('/clients/' . $customerId, 303);
+    }
+
+    /**
+     * @param string|int $id
+     */
+    public function confirmDelete($id): void
+    {
+        $customer = $this->model->findById((int) $id);
+        if ($customer === null) {
+            $this->renderNotFound();
+            return;
+        }
+
+        $this->app->render('customers/delete', [
+            'customer' => $customer,
+            'csrf_token' => $this->csrfToken(),
+        ]);
+    }
+
+    /**
+     * @param string|int $id
+     */
+    public function delete($id): void
+    {
+        $customerId = (int) $id;
+        if ($this->model->findById($customerId) === null) {
+            $this->renderNotFound();
+            return;
+        }
+
+        if (!$this->hasValidCsrfToken()) {
+            $this->setFlash('error', 'Le formulaire a expiré. Confirmez à nouveau la suppression.');
+            $this->app->redirect('/clients/' . $customerId, 303);
+            return;
+        }
+
+        if (!$this->model->deleteIfUnlinked($customerId)) {
+            $this->setFlash('error', 'Suppression refusée : ce client possède des animaux ou des commandes.');
+            $this->app->redirect('/clients/' . $customerId, 303);
+            return;
+        }
+
+        $this->setFlash('success', 'Le client a été supprimé définitivement.');
+        $this->app->redirect('/clients', 303);
     }
 
     /**

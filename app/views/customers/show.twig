@@ -12,6 +12,7 @@
 <section class="card">
     <h1>{{ customer.prenom }} {{ customer.nom }}</h1>
     <p><a href="{{ base_url }}clients/{{ customer.id }}/modifier">Modifier ce client</a></p>
+    <p><a href="{{ base_url }}clients/{{ customer.id }}/supprimer">Supprimer ce client</a></p>
     <dl>
         <dt>Numero de telephone</dt>
         <dd>{{ customer.num }}</dd>

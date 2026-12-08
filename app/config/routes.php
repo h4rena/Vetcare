@@ -38,6 +38,8 @@ $router->group('', function (Router $router) use ($config) {
         $router->post('/clients', [CustomerController::class, 'store']);
         $router->get('/clients/@id:[0-9]+/modifier', [CustomerController::class, 'edit']);
         $router->post('/clients/@id:[0-9]+', [CustomerController::class, 'update']);
+        $router->get('/clients/@id:[0-9]+/supprimer', [CustomerController::class, 'confirmDelete']);
+        $router->post('/clients/@id:[0-9]+/supprimer', [CustomerController::class, 'delete']);
         $router->get('/clients/@id:[0-9]+', [CustomerController::class, 'show']);
         $router->get('/produits', [ProductController::class, 'index']);
         $router->get('/commandes', [OrderController::class, 'index']);

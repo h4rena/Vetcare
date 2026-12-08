@@ -1,0 +1,18 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Supprimer un client — Clinique veterinaire{% endblock %}
+
+{% block body %}
+<p><a href="{{ base_url }}clients/{{ customer.id }}">Annuler et revenir a la fiche</a></p>
+
+<section class="card">
+    <h1>Confirmer la suppression</h1>
+    <p>Supprimer definitivement {{ customer.prenom }} {{ customer.nom }} ?</p>
+    <p>La suppression est refusee si ce client a des animaux associes ou des commandes.</p>
+
+    <form action="{{ base_url }}clients/{{ customer.id }}/supprimer" method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button type="submit">Supprimer definitivement</button>
+    </form>
+</section>
+{% endblock %}

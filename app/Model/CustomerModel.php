@@ -138,4 +138,17 @@ class CustomerModel
             ':adresse' => $values['adresse'],
         ]);
     }
+
+    public function deleteIfUnlinked(int $id): bool
+    {
+        $statement = $this->db->prepare(
+            'DELETE FROM customer'
+                . ' WHERE id = :id'
+                . ' AND NOT EXISTS (SELECT 1 FROM animal_customer WHERE id_customer = customer.id)'
+                . ' AND NOT EXISTS (SELECT 1 FROM orders WHERE id_customer = customer.id)'
+        );
+        $statement->execute([':id' => $id]);
+
+        return $statement->rowCount() === 1;
+    }
 }

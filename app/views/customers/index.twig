@@ -6,6 +6,7 @@
 <div class="card">
     <h1>Clients</h1>
     <p><a href="{{ base_url }}clients/nouveau">Ajouter un client</a></p>
+    {% if flash %}<p role="status">{{ flash.message }}</p>{% endif %}
 
     <form method="get" action="{{ base_url }}clients">
         <label for="q">Recherche</label><br>
