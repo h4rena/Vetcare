@@ -1,0 +1,74 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit;
+
+use App\Controller\ProductController;
+use App\Model\ProductModel;
+use App\Utils\ListQuery;
+use flight\Engine;
+use flight\net\Request;
+use PHPUnit\Framework\TestCase;
+
+final class ProductControllerTest extends TestCase
+{
+    public function testIndexRendersProductList(): void
+    {
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['render', 'request'])
+            ->getMock();
+
+        $request = new Request();
+        $request->query['q'] = 'cro';
+        $request->query['sort'] = 'libelle';
+        $request->query['dir'] = 'asc';
+        $request->query['page'] = '1';
+        $request->query['category'] = '3';
+
+        $app->method('request')->willReturn($request);
+
+        $result = [
+            'items' => [],
+            'total' => 0,
+            'page' => 1,
+            'perPage' => 10,
+            'pages' => 1,
+            'q' => 'cro',
+            'sort' => 'libelle',
+            'dir' => 'asc',
+            'category' => 3,
+        ];
+        $categories = [['id' => 3, 'libelle' => 'Aliment']];
+
+        $model = $this->createMock(ProductModel::class);
+        $model->expects($this->once())
+            ->method('paginate')
+            ->with(
+                $this->callback(static function (ListQuery $query): bool {
+                    return $query->q === 'cro'
+                        && $query->sort === 'libelle'
+                        && $query->dir === 'asc'
+                        && $query->page === 1
+                        && $query->int('category') === 3;
+                }),
+                3
+            )
+            ->willReturn($result);
+        $model->expects($this->once())
+            ->method('categories')
+            ->willReturn($categories);
+
+        $app->expects($this->once())
+            ->method('render')
+            ->with('products/index', $this->callback(static function (array $data) use ($categories): bool {
+                return $data['q'] === 'cro'
+                    && $data['category'] === 3
+                    && $data['categories'] === $categories;
+            }));
+
+        $controller = new ProductController($app, $model);
+        $controller->index();
+    }
+}
