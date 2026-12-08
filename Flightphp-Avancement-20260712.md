@@ -12,8 +12,8 @@
 | Membre 2 (nom, prénom) | Panini-Tacos |
 | ETU 2 (numéro étudiant du membre 2) | ETU003945 |
 | Contexte choisi (gargote, papeterie, autre) | veterinaire |
-| Nom du projet | clinique-veterinaire |
-| Adresse du dépôt Git | https://github.com/h4rena/clinique-veterinaire |
+| Nom du projet | Vetcare |
+| Adresse du dépôt Git | https://github.com/h4rena/Vetcare |
 
 **Légende des statuts :** `À faire` · `En cours` · `Terminé` · `Bloqué`
 
@@ -81,9 +81,13 @@ Le navigateur envoie une requete a public/index.php qui demarre l application. F
 
 | Action | Visiteur | Utilisateur | Gestionnaire | Administrateur |
 |---|---|---|---|---|
-|delete produit| … | … | x | x |
-|ajouter produit| … | … | x | x |
-|| … | … | … |  |
+| Consulter la page d’accueil | x | x | x | x |
+| Créer un compte | x | . | . | . |
+| Se connecter / se déconnecter | x | x | x | x |
+| Modifier son mot de passe| . | x | x | x |
+| Demander une réinitialisation de mot de passe | x | x | x | x |
+| Créer ou modifier un compte utilisateur| . | . | . | x |
+| Attribuer ou modifier un rôle | . | . | . | x |
 
 **Pistes de recherche traitées :**
 

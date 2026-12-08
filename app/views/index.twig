@@ -1,6 +1,17 @@
-{# {% extends 'layout.twig' %} #}
+{% extends 'layout.twig' %}
+
+{% block title %}Accueil — Clinique vétérinaire{% endblock %}
 
 {% block body %}
-    <h1>Hello World!</h1>
+    <div class="card">
+        <h1>Clinique vétérinaire</h1>
 
+        {% if message %}
+            <p>{{ message }}</p>
+        {% endif %}
+
+        <p class="muted">
+            Bienvenue sur l’application de gestion de la clinique vétérinaire.
+        </p>
+    </div>
 {% endblock %}
