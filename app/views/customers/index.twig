@@ -5,6 +5,7 @@
 {% block body %}
 <div class="card">
     <h1>Clients</h1>
+    <p><a href="{{ base_url }}clients/nouveau">Ajouter un client</a></p>
 
     <form method="get" action="{{ base_url }}clients">
         <label for="q">Recherche</label><br>
@@ -36,7 +37,7 @@
                 {% for c in items %}
                     <tr>
                         <td>{{ c.id }}</td>
-                        <td>{{ c.nom }}</td>
+                        <td><a href="{{ base_url }}clients/{{ c.id }}">{{ c.nom }}</a></td>
                         <td>{{ c.prenom }}</td>
                         <td>{{ c.num }}</td>
                         <td>{{ c.adresse }}</td>

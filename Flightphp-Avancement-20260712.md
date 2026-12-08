@@ -75,7 +75,7 @@ Le navigateur envoie une requete a public/index.php qui demarre l application. F
 
 - [x] Cahier des charges lu par les deux membres
 - [x] Rôles et droits de chaque rôle définis (tableau ci-dessous)
-- [ ] Réponses aux pistes de recherche commencées
+- [x] Réponses aux pistes de recherche commencées
 
 **Droits par rôle :**
 
@@ -93,7 +93,12 @@ Le navigateur envoie une requete a public/index.php qui demarre l application. F
 
 | Piste | Réponse en 3 à 5 lignes | Source consultée |
 |---|---|---|
-| … | … | … |
+| Probleme N+1 | Une requete charge la liste, puis une requete par element charge ses relations (1 + N). Une jointure ou un chargement groupe evite cela; la fiche client utilise un nombre fixe de requetes. | [N+1](https://planetscale.com/blog/what-is-n-1-query-problem-and-how-to-solve-it) |
+| Identifiant inexistant | L'identifiant est recherche avec une requete preparee. S'il n'existe pas, la page renvoie une erreur 404. | [HTTP 404](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/404), [PDO](https://www.php.net/manual/fr/pdo.prepare.php) |
+| Validation des donnees | Les contrôles HTML sont contournables : le serveur doit valider les champs avant l'ecriture. Le modèle utilise ensuite une requête SQL preparee. | [Validation](https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html), [Formulaires](https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Forms/Form_validation) |
+| Double envoi d'un formulaire | Apres un POST, une redirection 303 evite de renvoyer le formulaire au rafraichissement. Les envois simultanes demandent une protection supplementaire, comme une cle de deduplication. | [HTTP 303](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/303) |
+| Indicateurs pour une clinique veterinaire | Le suivi peut inclure les clients, les animaux, les rendez-vous et les consultations. Le schema actuel permet d'afficher les clients, animaux et commandes; les rendez-vous et consultations restent a ajouter. | [AVMA](https://www.avma.org/resources-tools/practice-management) |
+| Graphique selon les donnees | Un histogramme compare des nombres par periode. Le tableau de bord affiche donc les commandes de chacun des six derniers mois; une courbe conviendrait mieux pour suivre une tendance continue. | [Data-to-Viz](https://www.data-to-viz.com/graph/barplot.html) |
 
 ---
 
@@ -120,10 +125,10 @@ Le navigateur envoie une requete a public/index.php qui demarre l application. F
 |---|---|---|---|
 | Liste | [ ] | … | … |
 | Pagination | [ ] | … | … |
-| Détail | [ ] | … | … |
-| Page 404 pour un identifiant inexistant | [ ] | … | … |
-| Formulaire de création avec validation côté serveur | [ ] | … | … |
-| Modification | [ ] | … | … |
+| Détail | [x] | … | … |
+| Page 404 pour un identifiant inexistant | [x] | … | … |
+| Formulaire de création avec validation côté serveur | [x] | … | … |
+| Modification | [x] | … | … |
 | Suppression avec confirmation | [ ] | … | … |
 
 **Choix techniques justifiés (organisation du code, gestion des erreurs, validation) :**
@@ -150,6 +155,9 @@ Le navigateur envoie une requete a public/index.php qui demarre l application. F
 
 ## Étape 8 : Maquettes et retours visuels
 
+- [x] Quelques indicateurs clés du tableau de bord
+- [x] Graphique des commandes mensuelles
+- [x] Recherche sur les indicateurs métier et le choix du graphique
 - [ ] Croquis ou maquettes des écrans principaux ajoutés au dépôt
 - [ ] Messages de succès et d'erreur présents
 - [ ] État « liste vide » présent

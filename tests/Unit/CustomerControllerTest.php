@@ -8,7 +8,10 @@ use App\Controller\CustomerController;
 use App\Model\CustomerModel;
 use App\Utils\ListQuery;
 use flight\Engine;
+use flight\net\Response;
 use flight\net\Request;
+use flight\Session;
+use flight\util\Collection;
 use PHPUnit\Framework\TestCase;
 
 final class CustomerControllerTest extends TestCase
@@ -55,7 +58,119 @@ final class CustomerControllerTest extends TestCase
             ->method('render')
             ->with('customers/index', $result);
 
-        $controller = new CustomerController($app, $model);
+        $controller = new CustomerController($app, $model, $this->createSession());
         $controller->index();
+    }
+
+    public function testShowRendersCustomerDetail(): void
+    {
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['render', 'response'])
+            ->getMock();
+        $detail = [
+            'customer' => ['id' => 3, 'nom' => 'Martin', 'prenom' => 'Lea', 'num' => '0123', 'adresse' => 'Rue A'],
+            'animals' => [],
+            'orders' => [],
+            'flash' => null,
+        ];
+
+        $model = $this->createMock(CustomerModel::class);
+        $model->expects($this->once())
+            ->method('detail')
+            ->with(3)
+            ->willReturn($detail);
+        $app->expects($this->once())
+            ->method('render')
+            ->with('customers/show', $detail);
+
+        (new CustomerController($app, $model, $this->createSession()))->show('3');
+    }
+
+    public function testShowReturnsNotFoundWhenCustomerDoesNotExist(): void
+    {
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['render', 'response'])
+            ->getMock();
+        $response = new Response();
+
+        $model = $this->createMock(CustomerModel::class);
+        $model->expects($this->once())
+            ->method('detail')
+            ->with(999)
+            ->willReturn(null);
+        $app->method('response')->willReturn($response);
+        $app->expects($this->once())
+            ->method('render')
+            ->with('errors/404');
+
+        (new CustomerController($app, $model, $this->createSession()))->show('999');
+
+        self::assertSame(404, $response->status());
+    }
+
+    public function testStoreRendersValidationErrorsWithoutCreatingCustomer(): void
+    {
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['render', 'request', 'response'])
+            ->getMock();
+        $request = new Request();
+        $request->data = new Collection([
+            'csrf_token' => 'valid-token',
+            'nom' => '',
+        ]);
+        $app->method('request')->willReturn($request);
+        $app->method('response')->willReturn(new Response());
+
+        $session = $this->createSession();
+        $session->set('customer_form_csrf', 'valid-token');
+        $model = $this->createMock(CustomerModel::class);
+        $model->expects($this->never())->method('create');
+        $app->expects($this->once())
+            ->method('render')
+            ->with('customers/form', $this->callback(static function (array $data): bool {
+                return isset($data['errors']['nom'])
+                    && $data['customer']['nom'] === ''
+                    && $data['action'] === '/clients';
+            }));
+
+        (new CustomerController($app, $model, $session))->store();
+    }
+
+    public function testStoreCreatesCustomerThenRedirectsWithSeeOther(): void
+    {
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['redirect', 'request'])
+            ->getMock();
+        $request = new Request();
+        $request->data = new Collection([
+            'csrf_token' => 'valid-token',
+            'nom' => 'Martin',
+            'prenom' => 'Lea',
+            'num' => '0123',
+            'adresse' => 'Rue A',
+        ]);
+        $app->method('request')->willReturn($request);
+
+        $session = $this->createSession();
+        $session->set('customer_form_csrf', 'valid-token');
+        $model = $this->createMock(CustomerModel::class);
+        $model->expects($this->once())
+            ->method('create')
+            ->with(['nom' => 'Martin', 'prenom' => 'Lea', 'num' => '0123', 'adresse' => 'Rue A'])
+            ->willReturn(8);
+        $app->expects($this->once())
+            ->method('redirect')
+            ->with('/clients/8', 303);
+
+        (new CustomerController($app, $model, $session))->store();
+    }
+
+    private function createSession(): Session
+    {
+        return new Session(['test_mode' => true, 'auto_commit' => false]);
     }
 }

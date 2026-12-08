@@ -14,6 +14,54 @@ use PDO;
 final class Paginator
 {
     /**
+     * @param string[] $searchColumns SQL expressions searched with LIKE.
+     * @param array<string, string> $sortColumns Whitelisted sortable SQL expressions.
+     * @param array<string, array{condition: string, value: mixed}> $filters Optional bound conditions.
+     * @return array{items: array<int, array<string, mixed>>, total: int, page: int, perPage: int, pages: int}
+     */
+    public static function paginateList(
+        SimplePdo $db,
+        ListQuery $query,
+        string $countSql,
+        string $selectSql,
+        array $searchColumns,
+        array $sortColumns,
+        string $defaultSort,
+        string $tieBreakerSql,
+        array $filters = []
+    ): array {
+        $conditions = [];
+        $params = [];
+
+        if ($query->q !== '' && $searchColumns !== []) {
+            $searchConditions = [];
+            $like = '%' . $query->q . '%';
+            foreach ($searchColumns as $index => $column) {
+                $placeholder = ':q' . $index;
+                $searchConditions[] = $column . ' LIKE ' . $placeholder;
+                $params[$placeholder] = $like;
+            }
+            $conditions[] = '(' . implode(' OR ', $searchConditions) . ')';
+        }
+
+        foreach ($filters as $placeholder => $filter) {
+            $conditions[] = $filter['condition'];
+            $params[$placeholder] = $filter['value'];
+        }
+
+        $where = $conditions === [] ? '' : ' WHERE ' . implode(' AND ', $conditions);
+        $orderBy = $sortColumns[$query->sort] ?? $sortColumns[$defaultSort];
+
+        return self::paginate(
+            $db,
+            $countSql . $where,
+            $selectSql . $where . ' ORDER BY ' . $orderBy . ' ' . $query->sqlDir() . ', ' . $tieBreakerSql,
+            $params,
+            $query
+        );
+    }
+
+    /**
      * @param array<string, mixed> $params Bound params for WHERE clause (no limit/offset).
      * @return array{items: array<int, array<string, mixed>>, total: int, page: int, perPage: int, pages: int}
      */
