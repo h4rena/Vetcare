@@ -1,0 +1,39 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Connexion — FlightPHP Skeleton{% endblock %}
+
+{% block body %}
+<div class="card">
+    <h1>Connexion</h1>
+
+    {% if flash %}
+        <p class="flash flash-{{ flash.type }}">
+            {{ flash.message }}
+            {% if flash.link %}
+                <br><a href="{{ flash.link }}">Réinitialiser mon mot de passe</a>
+            {% endif %}
+        </p>
+    {% endif %}
+
+    {% if deconnecte %}
+        <p class="flash flash-success">Vous êtes déconnecté.</p>
+    {% endif %}
+
+    <form action="{{ base_url }}connexion" method="POST">
+        <div>
+            <label for="email">Adresse e-mail</label><br>
+            <input type="email" id="email" name="email" required>
+        </div>
+
+        <div>
+            <label for="mot_de_passe">Mot de passe</label><br>
+            <input type="password" id="mot_de_passe" name="mot_de_passe" required>
+        </div>
+
+        <p><button type="submit">Se connecter</button></p>
+    </form>
+
+    <p><a href="{{ base_url }}mot-de-passe-oublie">Mot de passe oublié ?</a></p>
+    <p>Pas encore de compte ? <a href="{{ base_url }}inscription">Créer un compte</a></p>
+</div>
+{% endblock %}

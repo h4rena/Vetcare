@@ -8,6 +8,7 @@
  * @var \App\Utils\Config $config
  */
 
+use App\Controller\AuthController;
 use App\Controller\HomeController;
 use App\Controller\PostController;
 use App\Middleware\SecurityHeadersMiddleware;
@@ -15,16 +16,28 @@ use App\Utils\DatabaseFactory;
 use flight\net\Router;
 
 $router->group('', function (Router $router) use ($config) {
-    $router->get('/', [HomeController::class, 'index']);
+    $router->get('/', [AuthController::class, 'connexion']);
 
     // Posts demo requires SimplePdo (PostController). Skip when DB is disabled.
     if (DatabaseFactory::isEnabled($config)) {
-        $router->get('/posts', [PostController::class, 'index']);
-        $router->get('/posts/@id:[0-9]+', [PostController::class, 'show']);
+        // $router->get('/posts', [PostController::class, 'index']);
+        // $router->get('/posts/@id:[0-9]+', [PostController::class, 'show']);
 
-        $router->group('/api', function (Router $router) {
-            $router->get('/posts', [PostController::class, 'apiIndex']);
-            $router->get('/posts/@id:[0-9]+', [PostController::class, 'apiShow']);
-        });
+        // $router->group('/api', function (Router $router) {
+        //     $router->get('/posts', [PostController::class, 'apiIndex']);
+        //     $router->get('/posts/@id:[0-9]+', [PostController::class, 'apiShow']);
+        // });
+
+        // Auth routes (require DB)
+        $router->get('/connexion', [AuthController::class, 'connexion']);
+        $router->post('/connexion', [AuthController::class, 'traiterConnexion']);
+        $router->get('/inscription', [AuthController::class, 'inscription']);
+        $router->post('/inscription', [AuthController::class, 'traiterInscription']);
+        $router->post('/deconnexion', [AuthController::class, 'deconnexion']);
+
+        $router->get('/mot-de-passe-oublie', [AuthController::class, 'motDePasseOublie']);
+        $router->post('/mot-de-passe-oublie', [AuthController::class, 'traiterMotDePasseOublie']);
+        $router->get('/reinitialisation/@token', [AuthController::class, 'reinitialiser']);
+        $router->post('/reinitialisation', [AuthController::class, 'traiterReinitialisation']);
     }
 }, [SecurityHeadersMiddleware::class]);
