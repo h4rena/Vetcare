@@ -1,0 +1,59 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Clients — Clinique veterinaire{% endblock %}
+
+{% block body %}
+<div class="card">
+    <h1>Clients</h1>
+
+    <form method="get" action="{{ base_url }}clients">
+        <label for="q">Recherche</label><br>
+        <input type="text" id="q" name="q" value="{{ q }}" placeholder="Nom, prenom, numero, adresse">
+        <input type="hidden" name="sort" value="{{ sort }}">
+        <input type="hidden" name="dir" value="{{ dir }}">
+        <button type="submit">Rechercher</button>
+        {% if q %}<a href="{{ base_url }}clients?sort={{ sort }}&dir={{ dir }}">Effacer</a>{% endif %}
+    </form>
+</div>
+
+<div class="card">
+    <p class="muted">{{ total }} client(s)</p>
+
+    {% if items is empty %}
+        <p>Aucun client trouve.</p>
+    {% else %}
+        <table>
+            <thead>
+                <tr>
+                    <th><a href="{{ base_url }}clients?sort=id&dir={{ sort == 'id' and dir == 'asc' ? 'desc' : 'asc' }}&q={{ q|url_encode }}&page=1">ID</a></th>
+                    <th><a href="{{ base_url }}clients?sort=nom&dir={{ sort == 'nom' and dir == 'asc' ? 'desc' : 'asc' }}&q={{ q|url_encode }}&page=1">Nom</a></th>
+                    <th><a href="{{ base_url }}clients?sort=prenom&dir={{ sort == 'prenom' and dir == 'asc' ? 'desc' : 'asc' }}&q={{ q|url_encode }}&page=1">Prenom</a></th>
+                    <th><a href="{{ base_url }}clients?sort=num&dir={{ sort == 'num' and dir == 'asc' ? 'desc' : 'asc' }}&q={{ q|url_encode }}&page=1">Numero</a></th>
+                    <th><a href="{{ base_url }}clients?sort=adresse&dir={{ sort == 'adresse' and dir == 'asc' ? 'desc' : 'asc' }}&q={{ q|url_encode }}&page=1">Adresse</a></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for c in items %}
+                    <tr>
+                        <td>{{ c.id }}</td>
+                        <td>{{ c.nom }}</td>
+                        <td>{{ c.prenom }}</td>
+                        <td>{{ c.num }}</td>
+                        <td>{{ c.adresse }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <p>
+            {% if page > 1 %}
+                <a href="{{ base_url }}clients?page={{ page - 1 }}&sort={{ sort }}&dir={{ dir }}&q={{ q|url_encode }}">Precedent</a>
+            {% endif %}
+            Page {{ page }} / {{ pages }}
+            {% if page < pages %}
+                <a href="{{ base_url }}clients?page={{ page + 1 }}&sort={{ sort }}&dir={{ dir }}&q={{ q|url_encode }}">Suivant</a>
+            {% endif %}
+        </p>
+    {% endif %}
+</div>
+{% endblock %}
