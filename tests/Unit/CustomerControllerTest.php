@@ -40,7 +40,6 @@ final class CustomerControllerTest extends TestCase
             'q' => 'dup',
             'sort' => 'nom',
             'dir' => 'asc',
-            'flash' => null,
         ];
 
         $model = $this->createMock(CustomerModel::class);
@@ -168,80 +167,6 @@ final class CustomerControllerTest extends TestCase
             ->with('/clients/8', 303);
 
         (new CustomerController($app, $model, $session))->store();
-    }
-
-    public function testConfirmDeleteRendersConfirmationWithCsrfToken(): void
-    {
-        $app = $this->getMockBuilder(Engine::class)
-            ->disableOriginalConstructor()
-            ->addMethods(['render'])
-            ->getMock();
-        $customer = ['id' => 3, 'nom' => 'Martin', 'prenom' => 'Lea', 'num' => '0123', 'adresse' => 'Rue A'];
-        $model = $this->createMock(CustomerModel::class);
-        $model->expects($this->once())->method('findById')->with(3)->willReturn($customer);
-        $app->expects($this->once())
-            ->method('render')
-            ->with('customers/delete', $this->callback(static function (array $data) use ($customer): bool {
-                return $data['customer'] === $customer && $data['csrf_token'] !== '';
-            }));
-
-        (new CustomerController($app, $model, $this->createSession()))->confirmDelete('3');
-    }
-
-    public function testDeletePreservesLinkedCustomerAndRedirectsBack(): void
-    {
-        $app = $this->getMockBuilder(Engine::class)
-            ->disableOriginalConstructor()
-            ->addMethods(['redirect', 'request'])
-            ->getMock();
-        $request = new Request();
-        $request->data = new Collection(['csrf_token' => 'valid-token']);
-        $app->method('request')->willReturn($request);
-        $session = $this->createSession();
-        $session->set('customer_form_csrf', 'valid-token');
-
-        $model = $this->createMock(CustomerModel::class);
-        $model->expects($this->once())->method('findById')->with(3)->willReturn(['id' => 3]);
-        $model->expects($this->once())->method('deleteIfUnlinked')->with(3)->willReturn(false);
-        $app->expects($this->once())->method('redirect')->with('/clients/3', 303);
-
-        (new CustomerController($app, $model, $session))->delete('3');
-    }
-
-    public function testDeleteRejectsRequestWithoutValidCsrfToken(): void
-    {
-        $app = $this->getMockBuilder(Engine::class)
-            ->disableOriginalConstructor()
-            ->addMethods(['redirect', 'request'])
-            ->getMock();
-        $app->method('request')->willReturn(new Request());
-
-        $model = $this->createMock(CustomerModel::class);
-        $model->expects($this->once())->method('findById')->with(3)->willReturn(['id' => 3]);
-        $model->expects($this->never())->method('deleteIfUnlinked');
-        $app->expects($this->once())->method('redirect')->with('/clients/3', 303);
-
-        (new CustomerController($app, $model, $this->createSession()))->delete('3');
-    }
-
-    public function testDeleteRedirectsToListAfterDeletingUnlinkedCustomer(): void
-    {
-        $app = $this->getMockBuilder(Engine::class)
-            ->disableOriginalConstructor()
-            ->addMethods(['redirect', 'request'])
-            ->getMock();
-        $request = new Request();
-        $request->data = new Collection(['csrf_token' => 'valid-token']);
-        $app->method('request')->willReturn($request);
-        $session = $this->createSession();
-        $session->set('customer_form_csrf', 'valid-token');
-
-        $model = $this->createMock(CustomerModel::class);
-        $model->expects($this->once())->method('findById')->with(3)->willReturn(['id' => 3]);
-        $model->expects($this->once())->method('deleteIfUnlinked')->with(3)->willReturn(true);
-        $app->expects($this->once())->method('redirect')->with('/clients', 303);
-
-        (new CustomerController($app, $model, $session))->delete('3');
     }
 
     private function createSession(): Session

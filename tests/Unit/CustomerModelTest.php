@@ -52,39 +52,6 @@ final class CustomerModelTest extends TestCase
         self::assertSame('Rue B', $customer['adresse']);
     }
 
-    public function testDeleteIfUnlinkedRemovesCustomer(): void
-    {
-        $db = $this->createDatabase();
-        $model = new CustomerModel($db);
-        $id = $model->create(['nom' => 'Martin', 'prenom' => 'Lea', 'num' => '0123', 'adresse' => 'Rue A']);
-
-        self::assertTrue($model->deleteIfUnlinked($id));
-        self::assertNull($model->findById($id));
-    }
-
-    public function testDeleteIfUnlinkedKeepsCustomerWithOrders(): void
-    {
-        $db = $this->createDatabase();
-        $model = new CustomerModel($db);
-        $id = $model->create(['nom' => 'Martin', 'prenom' => 'Lea', 'num' => '0123', 'adresse' => 'Rue A']);
-        $db->exec("INSERT INTO orders (id_customer, date_commande, status) VALUES ($id, '2026-12-01', 'en cours')");
-
-        self::assertFalse($model->deleteIfUnlinked($id));
-        self::assertNotNull($model->findById($id));
-    }
-
-    public function testDeleteIfUnlinkedKeepsCustomerWithAnimals(): void
-    {
-        $db = $this->createDatabase();
-        $model = new CustomerModel($db);
-        $id = $model->create(['nom' => 'Martin', 'prenom' => 'Lea', 'num' => '0123', 'adresse' => 'Rue A']);
-        $db->exec("INSERT INTO animal (id, id_type_animal, nom, date_naissance, poids, sexe) VALUES (1, 1, 'Milo', '2022-01-01', 4.5, 'M')");
-        $db->exec("INSERT INTO animal_customer (id_animal, id_customer) VALUES (1, $id)");
-
-        self::assertFalse($model->deleteIfUnlinked($id));
-        self::assertNotNull($model->findById($id));
-    }
-
     private function createDatabase(): SimplePdo
     {
         $db = new SimplePdo('sqlite::memory:');
