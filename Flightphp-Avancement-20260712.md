@@ -97,8 +97,8 @@ Le navigateur envoie une requete a public/index.php qui demarre l application. F
 | Identifiant inexistant | L'identifiant est recherche avec une requete preparee. S'il n'existe pas, la page renvoie une erreur 404. | [HTTP 404](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/404), [PDO](https://www.php.net/manual/fr/pdo.prepare.php) |
 | Validation des donnees | Les contrôles HTML sont contournables : le serveur doit valider les champs avant l'ecriture. Le modèle utilise ensuite une requête SQL preparee. | [Validation](https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html), [Formulaires](https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Forms/Form_validation) |
 | Double envoi d'un formulaire | Apres un POST, une redirection 303 evite de renvoyer le formulaire au rafraichissement. Les envois simultanes demandent une protection supplementaire, comme une cle de deduplication. | [HTTP 303](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/303) |
-| Suppression logique ou definitive | La suppression definitive est simple, mais irreparable. Nous la permettons seulement si le client n'a ni commande ni animal associe; sinon, l'operation est refusee. Une suppression logique conviendrait si l'application devait conserver et restaurer les clients archives. | [SQL DELETE](https://www.php.net/manual/fr/pdo.exec.php), [Soft delete](https://www.atlassian.com/data/sql/deleting-data-soft-hard-delete) |
-| Donnees liees | Les commandes et associations d'animaux referencent le client. Elles sont conservees : la suppression du client est bloquee tant qu'elles existent, afin de proteger l'historique et l'integrite des relations. | [Cles etrangeres](https://www.sqlite.org/foreignkeys.html) |
+| Indicateurs pour une clinique veterinaire | Le suivi peut inclure les clients, les animaux, les rendez-vous et les consultations. Le schema actuel permet d'afficher les clients, animaux et commandes; les rendez-vous et consultations restent a ajouter. | [AVMA](https://www.avma.org/resources-tools/practice-management) |
+| Graphique selon les donnees | Un histogramme compare des nombres par periode. Le tableau de bord affiche donc les commandes de chacun des six derniers mois; une courbe conviendrait mieux pour suivre une tendance continue. | [Data-to-Viz](https://www.data-to-viz.com/graph/barplot.html) |
 
 ---
 
@@ -129,7 +129,7 @@ Le navigateur envoie une requete a public/index.php qui demarre l application. F
 | Page 404 pour un identifiant inexistant | [x] | … | … |
 | Formulaire de création avec validation côté serveur | [x] | … | … |
 | Modification | [x] | … | … |
-| Suppression avec confirmation | [x] | … | … |
+| Suppression avec confirmation | [ ] | … | … |
 
 **Choix techniques justifiés (organisation du code, gestion des erreurs, validation) :**
 
@@ -155,6 +155,9 @@ Le navigateur envoie une requete a public/index.php qui demarre l application. F
 
 ## Étape 8 : Maquettes et retours visuels
 
+- [x] Quelques indicateurs clés du tableau de bord
+- [x] Graphique des commandes mensuelles
+- [x] Recherche sur les indicateurs métier et le choix du graphique
 - [ ] Croquis ou maquettes des écrans principaux ajoutés au dépôt
 - [ ] Messages de succès et d'erreur présents
 - [ ] État « liste vide » présent
