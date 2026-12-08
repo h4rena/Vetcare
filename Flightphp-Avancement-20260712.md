@@ -7,13 +7,13 @@
 
 | Champ | Valeur |
 |---|---|
-| Membre 1 (nom, prénom) | … |
-| ETU 1 (numéro étudiant du membre 1) | … |
-| Membre 2 (nom, prénom) | … |
-| ETU 2 (numéro étudiant du membre 2) | … |
-| Contexte choisi (gargote, papeterie, autre) | … |
-| Nom du projet | … |
-| Adresse du dépôt Git | … |
+| Membre 1 (nom, prénom) | h4rena |
+| ETU 1 (numéro étudiant du membre 1) | ETU003958 |
+| Membre 2 (nom, prénom) | Panini-Tacos |
+| ETU 2 (numéro étudiant du membre 2) | ETU003945 |
+| Contexte choisi (gargote, papeterie, autre) | veterinaire |
+| Nom du projet | clinique-veterinaire |
+| Adresse du dépôt Git | https://github.com/h4rena/clinique-veterinaire |
 
 **Légende des statuts :** `À faire` · `En cours` · `Terminé` · `Bloqué`
 
