@@ -1,0 +1,66 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Commandes — Clinique veterinaire{% endblock %}
+
+{% block body %}
+<div class="card">
+    <h1>Commandes</h1>
+
+    <form method="get" action="{{ base_url }}commandes">
+        <label for="q">Recherche</label><br>
+        <input type="text" id="q" name="q" value="{{ q }}" placeholder="Client ou numero de commande">
+
+        <label for="status">Statut</label>
+        <select id="status" name="status">
+            <option value="">Tous</option>
+            {% for s in statuses %}
+                <option value="{{ s }}" {% if status == s %}selected{% endif %}>{{ s }}</option>
+            {% endfor %}
+        </select>
+
+        <input type="hidden" name="sort" value="{{ sort }}">
+        <input type="hidden" name="dir" value="{{ dir }}">
+        <button type="submit">Filtrer</button>
+        {% if q or status %}<a href="{{ base_url }}commandes?sort={{ sort }}&dir={{ dir }}">Effacer</a>{% endif %}
+    </form>
+</div>
+
+<div class="card">
+    <p class="muted">{{ total }} commande(s)</p>
+
+    {% if items is empty %}
+        <p>Aucune commande trouvee.</p>
+    {% else %}
+        <table>
+            <thead>
+                <tr>
+                    <th><a href="{{ base_url }}commandes?sort=id&dir={{ sort == 'id' and dir == 'asc' ? 'desc' : 'asc' }}&q={{ q|url_encode }}&status={{ status|url_encode }}&page=1">ID</a></th>
+                    <th><a href="{{ base_url }}commandes?sort=date_commande&dir={{ sort == 'date_commande' and dir == 'asc' ? 'desc' : 'asc' }}&q={{ q|url_encode }}&status={{ status|url_encode }}&page=1">Date</a></th>
+                    <th><a href="{{ base_url }}commandes?sort=client&dir={{ sort == 'client' and dir == 'asc' ? 'desc' : 'asc' }}&q={{ q|url_encode }}&status={{ status|url_encode }}&page=1">Client</a></th>
+                    <th><a href="{{ base_url }}commandes?sort=status&dir={{ sort == 'status' and dir == 'asc' ? 'desc' : 'asc' }}&q={{ q|url_encode }}&status={{ status|url_encode }}&page=1">Statut</a></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for o in items %}
+                    <tr>
+                        <td>{{ o.id }}</td>
+                        <td>{{ o.date_commande }}</td>
+                        <td>{{ o.client_prenom }} {{ o.client_nom }}</td>
+                        <td>{{ o.status }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <p>
+            {% if page > 1 %}
+                <a href="{{ base_url }}commandes?page={{ page - 1 }}&sort={{ sort }}&dir={{ dir }}&q={{ q|url_encode }}&status={{ status|url_encode }}">Precedent</a>
+            {% endif %}
+            Page {{ page }} / {{ pages }}
+            {% if page < pages %}
+                <a href="{{ base_url }}commandes?page={{ page + 1 }}&sort={{ sort }}&dir={{ dir }}&q={{ q|url_encode }}&status={{ status|url_encode }}">Suivant</a>
+            {% endif %}
+        </p>
+    {% endif %}
+</div>
+{% endblock %}

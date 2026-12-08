@@ -1,0 +1,70 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Model;
+
+use App\Utils\ListQuery;
+use App\Utils\Paginator;
+use flight\database\SimplePdo;
+
+class OrderModel
+{
+    /** @var array<string, string> */
+    private const SORT_COLUMNS = [
+        'id' => 'o.id',
+        'date_commande' => 'o.date_commande',
+        'status' => 'o.status',
+        'client' => 'cu.nom',
+    ];
+
+    /** @var string[] */
+    public const STATUSES = ['en cours', 'expédiée', 'livrée', 'annulée'];
+
+    public function __construct(private SimplePdo $db) {}
+
+    /** @return string[] */
+    public static function allowedSorts(): array
+    {
+        return array_keys(self::SORT_COLUMNS);
+    }
+
+    /**
+     * @return array{items: array<int, array<string, mixed>>, total: int, page: int, perPage: int, pages: int, q: string, sort: string, dir: string, status: string}
+     */
+    public function paginate(ListQuery $query, string $status): array
+    {
+        $status = in_array($status, self::STATUSES, true) ? $status : '';
+
+        $conditions = [];
+        $params = [];
+        if ($query->q !== '') {
+            $conditions[] = '(cu.nom LIKE :q1 OR cu.prenom LIKE :q2 OR CAST(o.id AS TEXT) LIKE :q3)';
+            $like = '%' . $query->q . '%';
+            $params[':q1'] = $like;
+            $params[':q2'] = $like;
+            $params[':q3'] = $like;
+        }
+        if ($status !== '') {
+            $conditions[] = 'o.status = :status';
+            $params[':status'] = $status;
+        }
+        $where = $conditions === [] ? '' : ' WHERE ' . implode(' AND ', $conditions);
+
+        $orderBy = self::SORT_COLUMNS[$query->sort] ?? self::SORT_COLUMNS['id'];
+        $countSql = 'SELECT COUNT(*) FROM orders o LEFT JOIN customer cu ON cu.id = o.id_customer' . $where;
+        $selectSql = 'SELECT o.id, o.date_commande, o.status, o.id_customer, cu.nom AS client_nom, cu.prenom AS client_prenom'
+            . ' FROM orders o LEFT JOIN customer cu ON cu.id = o.id_customer'
+            . $where
+            . ' ORDER BY ' . $orderBy . ' ' . $query->sqlDir() . ', o.id DESC';
+
+        $result = Paginator::paginate($this->db, $countSql, $selectSql, $params, $query);
+
+        return $result + [
+            'q' => $query->q,
+            'sort' => $query->sort,
+            'dir' => $query->dir,
+            'status' => $status,
+        ];
+    }
+}

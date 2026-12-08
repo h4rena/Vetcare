@@ -9,8 +9,11 @@
  */
 
 use App\Controller\AuthController;
+use App\Controller\CustomerController;
 use App\Controller\HomeController;
+use App\Controller\OrderController;
 use App\Controller\PostController;
+use App\Controller\ProductController;
 use App\Middleware\SecurityHeadersMiddleware;
 use App\Utils\DatabaseFactory;
 use flight\net\Router;
@@ -28,6 +31,11 @@ $router->group('', function (Router $router) use ($config) {
         //     $router->get('/posts', [PostController::class, 'apiIndex']);
         //     $router->get('/posts/@id:[0-9]+', [PostController::class, 'apiShow']);
         // });
+
+        // Listes (require DB)
+        $router->get('/clients', [CustomerController::class, 'index']);
+        $router->get('/produits', [ProductController::class, 'index']);
+        $router->get('/commandes', [OrderController::class, 'index']);
 
         // Auth routes (require DB)
         $router->get('/connexion', [AuthController::class, 'connexion']);
