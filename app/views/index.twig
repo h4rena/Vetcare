@@ -1,8 +1,10 @@
+
 {% extends 'layout.twig' %}
 
 {% block title %}Accueil — Clinique vétérinaire{% endblock %}
 
 {% block body %}
+
     <div class="card">
         <h1>Clinique vétérinaire</h1>
 
@@ -12,6 +14,35 @@
 
         <p class="muted">
             Bienvenue sur l’application de gestion de la clinique vétérinaire.
+            Nous prenons soin de vos animaux avec professionnalisme et passion.
         </p>
     </div>
+
+    <div class="card">
+        <h2>Nous consulter</h2>
+
+        <p>
+            Votre animal a besoin de soins, d'un suivi médical ou d'une consultation ?
+            Notre équipe vétérinaire est à votre disposition pour prendre soin de lui.
+        </p>
+
+        <a href="/consultations" class="btn">
+            Prendre une consultation
+        </a>
+    </div>
+
+    {# Section Liste de nos produits #}
+    <div class="card">
+        <h2>Liste de nos produits</h2>
+
+        <p>
+            Découvrez nos différents produits vétérinaires :
+            aliments, accessoires, produits d'hygiène et soins pour animaux.
+        </p>
+
+        <a href="/produits" class="btn">
+            Voir nos produits
+        </a>
+    </div>
+
 {% endblock %}

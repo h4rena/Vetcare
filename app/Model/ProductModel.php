@@ -32,7 +32,7 @@ class ProductModel
      */
     public function categories(): array
     {
-        $stmt = $this->db->prepare('SELECT id, libelle FROM category ORDER BY libelle ASC');
+        $stmt = $this->db->prepare('SELECT id, libelle FROM category ORDER BY libelle DESC');
         $stmt->execute();
         /** @var array<int, array<string, mixed>> $rows */
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);

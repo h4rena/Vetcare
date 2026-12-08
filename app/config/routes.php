@@ -48,6 +48,8 @@ $router->group('', function (Router $router) use ($config) {
         $router->post('/mot-de-passe-oublie', [AuthController::class, 'traiterMotDePasseOublie']);
         $router->get('/reinitialisation/@token', [AuthController::class, 'reinitialiser']);
         $router->post('/reinitialisation', [AuthController::class, 'traiterReinitialisation']);
+
+        $router->get('/consultations', [CustomerController::class, 'index']);
     }
 }, [SecurityHeadersMiddleware::class]);
 
