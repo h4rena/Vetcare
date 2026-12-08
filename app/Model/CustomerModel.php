@@ -56,14 +56,8 @@ class CustomerModel
      */
     public function detail(int $id): ?array
     {
-        $customerStatement = $this->db->prepare(
-            'SELECT id, nom, prenom, num, adresse FROM customer WHERE id = :id'
-        );
-        $customerStatement->execute([':id' => $id]);
-        /** @var array<string, mixed>|false $customer */
-        $customer = $customerStatement->fetch(PDO::FETCH_ASSOC);
-
-        if ($customer === false) {
+        $customer = $this->findById($id);
+        if ($customer === null) {
             return null;
         }
 
@@ -94,5 +88,54 @@ class CustomerModel
             'animals' => $animals,
             'orders' => $orders,
         ];
+    }
+
+    /** @return array<string, mixed>|null */
+    public function findById(int $id): ?array
+    {
+        $statement = $this->db->prepare(
+            'SELECT id, nom, prenom, num, adresse FROM customer WHERE id = :id'
+        );
+        $statement->execute([':id' => $id]);
+        /** @var array<string, mixed>|false $customer */
+        $customer = $statement->fetch(PDO::FETCH_ASSOC);
+
+        return $customer === false ? null : $customer;
+    }
+
+    /**
+     * @param array{nom: string, prenom: string, num: string, adresse: string} $values
+     */
+    public function create(array $values): int
+    {
+        $statement = $this->db->prepare(
+            'INSERT INTO customer (nom, prenom, num, adresse)'
+                . ' VALUES (:nom, :prenom, :num, :adresse)'
+        );
+        $statement->execute([
+            ':nom' => $values['nom'],
+            ':prenom' => $values['prenom'],
+            ':num' => $values['num'],
+            ':adresse' => $values['adresse'],
+        ]);
+
+        return (int) $this->db->lastInsertId();
+    }
+
+    /**
+     * @param array{nom: string, prenom: string, num: string, adresse: string} $values
+     */
+    public function update(int $id, array $values): void
+    {
+        $statement = $this->db->prepare(
+            'UPDATE customer SET nom = :nom, prenom = :prenom, num = :num, adresse = :adresse WHERE id = :id'
+        );
+        $statement->execute([
+            ':id' => $id,
+            ':nom' => $values['nom'],
+            ':prenom' => $values['prenom'],
+            ':num' => $values['num'],
+            ':adresse' => $values['adresse'],
+        ]);
     }
 }

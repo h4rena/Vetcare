@@ -34,6 +34,10 @@ $router->group('', function (Router $router) use ($config) {
 
         // Listes (require DB)
         $router->get('/clients', [CustomerController::class, 'index']);
+        $router->get('/clients/nouveau', [CustomerController::class, 'create']);
+        $router->post('/clients', [CustomerController::class, 'store']);
+        $router->get('/clients/@id:[0-9]+/modifier', [CustomerController::class, 'edit']);
+        $router->post('/clients/@id:[0-9]+', [CustomerController::class, 'update']);
         $router->get('/clients/@id:[0-9]+', [CustomerController::class, 'show']);
         $router->get('/produits', [ProductController::class, 'index']);
         $router->get('/commandes', [OrderController::class, 'index']);

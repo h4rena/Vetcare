@@ -93,8 +93,10 @@ Le navigateur envoie une requete a public/index.php qui demarre l application. F
 
 | Piste | Réponse en 3 à 5 lignes | Source consultée |
 |---|---|---|
-| Problème N+1 | Une requête charge une liste, puis une requête supplémentaire par élément charge ses données liées : pour N éléments, cela fait 1 + N requêtes. Les allers-retours augmentent avec la taille de la liste. On peut utiliser une jointure ou charger les relations par lots. La fiche client utilise un nombre fixe de requêtes pour les animaux et commandes, quel que soit leur nombre. | [PlanetScale — N+1 query problem](https://planetscale.com/blog/what-is-n-1-query-problem-and-how-to-solve-it) |
-| Identifiant inexistant | On valide le format de l'identifiant, puis on recherche l'élément avec un paramètre SQL préparé. Si aucune ligne n'est trouvée, la page répond avec le statut HTTP 404 et n'affiche pas une fiche vide. Les paramètres préparés évitent de construire la requête avec une valeur utilisateur. | [MDN — HTTP 404](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/404), [PHP — PDO::prepare](https://www.php.net/manual/fr/pdo.prepare.php) |
+| Problème N+1 | Une requête charge la liste, puis une requête par élément charge ses relations (1 + N). Une jointure ou un chargement groupé évite cela; la fiche client utilise un nombre fixe de requêtes. | [N+1](https://planetscale.com/blog/what-is-n-1-query-problem-and-how-to-solve-it) |
+| Identifiant inexistant | L'identifiant est recherché avec une requête préparée. S'il n'existe pas, la page renvoie une erreur 404. | [HTTP 404](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/404), [PDO](https://www.php.net/manual/fr/pdo.prepare.php) |
+| Validation des données | Les contrôles HTML sont contournables : le serveur doit valider les champs avant l'écriture. Le modèle utilise ensuite une requête SQL préparée. | [Validation](https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html), [Formulaires](https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Forms/Form_validation) |
+| Double envoi d'un formulaire | Après un POST, une redirection 303 évite de renvoyer le formulaire au rafraîchissement. Les envois simultanés demandent une protection supplémentaire, comme une clé de déduplication. | [HTTP 303](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/303) |
 
 ---
 
@@ -123,8 +125,8 @@ Le navigateur envoie une requete a public/index.php qui demarre l application. F
 | Pagination | [ ] | … | … |
 | Détail | [x] | … | … |
 | Page 404 pour un identifiant inexistant | [x] | … | … |
-| Formulaire de création avec validation côté serveur | [ ] | … | … |
-| Modification | [ ] | … | … |
+| Formulaire de création avec validation côté serveur | [x] | … | … |
+| Modification | [x] | … | … |
 | Suppression avec confirmation | [ ] | … | … |
 
 **Choix techniques justifiés (organisation du code, gestion des erreurs, validation) :**

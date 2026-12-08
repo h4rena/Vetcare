@@ -36,6 +36,22 @@ final class CustomerModelTest extends TestCase
         self::assertNull($detail);
     }
 
+    public function testCreateAndUpdateCustomer(): void
+    {
+        $model = new CustomerModel($this->createDatabase());
+        $values = ['nom' => 'Martin', 'prenom' => 'Lea', 'num' => '0123', 'adresse' => 'Rue A'];
+
+        $id = $model->create($values);
+        self::assertSame(1, $id);
+
+        $values['adresse'] = 'Rue B';
+        $model->update($id, $values);
+
+        $customer = $model->findById($id);
+        self::assertNotNull($customer);
+        self::assertSame('Rue B', $customer['adresse']);
+    }
+
     private function createDatabase(): SimplePdo
     {
         $db = new SimplePdo('sqlite::memory:');
