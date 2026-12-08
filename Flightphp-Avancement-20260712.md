@@ -73,15 +73,21 @@ Le navigateur envoie une requete a public/index.php qui demarre l application. F
 
 ## Étape 4 : Cahier des charges et note de recherche
 
-- [ ] Cahier des charges lu par les deux membres
-- [ ] Rôles et droits de chaque rôle définis (tableau ci-dessous)
+- [x] Cahier des charges lu par les deux membres
+- [x] Rôles et droits de chaque rôle définis (tableau ci-dessous)
 - [ ] Réponses aux pistes de recherche commencées
 
 **Droits par rôle :**
 
 | Action | Visiteur | Utilisateur | Gestionnaire | Administrateur |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| Consulter la page d’accueil | x | x | x | x |
+| Créer un compte | x | . | . | . |
+| Se connecter / se déconnecter | x | x | x | x |
+| Modifier son mot de passe| . | x | x | x |
+| Demander une réinitialisation de mot de passe | x | x | x | x |
+| Créer ou modifier un compte utilisateur| . | . | . | x |
+| Attribuer ou modifier un rôle | . | . | . | x |
 
 **Pistes de recherche traitées :**
 
