@@ -73,15 +73,17 @@ Le navigateur envoie une requete a public/index.php qui demarre l application. F
 
 ## Étape 4 : Cahier des charges et note de recherche
 
-- [ ] Cahier des charges lu par les deux membres
-- [ ] Rôles et droits de chaque rôle définis (tableau ci-dessous)
+- [x] Cahier des charges lu par les deux membres
+- [x] Rôles et droits de chaque rôle définis (tableau ci-dessous)
 - [ ] Réponses aux pistes de recherche commencées
 
 **Droits par rôle :**
 
 | Action | Visiteur | Utilisateur | Gestionnaire | Administrateur |
 |---|---|---|---|---|
-| … | … | … | … | … |
+|delete produit| … | … | x | x |
+|ajouter produit| … | … | x | x |
+|| … | … | … |  |
 
 **Pistes de recherche traitées :**
 

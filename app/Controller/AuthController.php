@@ -209,4 +209,5 @@ final class AuthController
 
         return $result;
     }
+
 }
