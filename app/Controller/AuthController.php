@@ -54,7 +54,7 @@ final class AuthController
             'role_id' => $user['role_id'],
         ]);
 
-        $this->app->redirect('/home');
+        $this->app->redirect('/');
     }
 
     public function deconnexion(): void
