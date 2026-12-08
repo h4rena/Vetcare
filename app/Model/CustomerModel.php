@@ -32,20 +32,16 @@ class CustomerModel
      */
     public function paginate(ListQuery $query): array
     {
-        $where = '';
-        $params = [];
-        if ($query->q !== '') {
-            $where = ' WHERE nom LIKE :q1 OR prenom LIKE :q2 OR num LIKE :q3 OR adresse LIKE :q4';
-            $like = '%' . $query->q . '%';
-            $params = [':q1' => $like, ':q2' => $like, ':q3' => $like, ':q4' => $like];
-        }
-
-        $orderBy = self::SORT_COLUMNS[$query->sort] ?? self::SORT_COLUMNS['id'];
-        $countSql = 'SELECT COUNT(*) FROM customer' . $where;
-        $selectSql = 'SELECT id, nom, prenom, num, adresse FROM customer' . $where
-            . ' ORDER BY ' . $orderBy . ' ' . $query->sqlDir() . ', id DESC';
-
-        $result = Paginator::paginate($this->db, $countSql, $selectSql, $params, $query);
+        $result = Paginator::paginateList(
+            $this->db,
+            $query,
+            'SELECT COUNT(*) FROM customer',
+            'SELECT id, nom, prenom, num, adresse FROM customer',
+            ['nom', 'prenom', 'num', 'adresse'],
+            self::SORT_COLUMNS,
+            'id',
+            'id DESC'
+        );
 
         return $result + [
             'q' => $query->q,
