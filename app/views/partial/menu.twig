@@ -5,7 +5,9 @@
         <a href="{{ base_url }}">Accueil</a>
 
         {% if utilisateur %}
-            <a href="{{ base_url }}dashboard">Mon espace</a>
+            {% if utilisateur.role is defined and utilisateur.role == 'admin' %}
+                <a href="{{ base_url }}dashboard">Tableau de bord</a>
+            {% endif %}
 
             <form action="{{ base_url }}deconnexion" method="post">
                 <button type="submit">Déconnexion</button>
