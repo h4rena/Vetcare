@@ -16,7 +16,8 @@ use App\Utils\DatabaseFactory;
 use flight\net\Router;
 
 $router->group('', function (Router $router) use ($config) {
-    $router->get('/', [AuthController::class, 'connexion']);
+    $router->get('/', [HomeController::class, 'index']);
+    $router->get('/home', [HomeController::class, 'index']);
 
     // Posts demo requires SimplePdo (PostController). Skip when DB is disabled.
     if (DatabaseFactory::isEnabled($config)) {
@@ -41,3 +42,11 @@ $router->group('', function (Router $router) use ($config) {
         $router->post('/reinitialisation', [AuthController::class, 'traiterReinitialisation']);
     }
 }, [SecurityHeadersMiddleware::class]);
+
+$app->map('notFound', function () use ($app): void {
+    // Apply security headers on 404 responses as well.
+    (new SecurityHeadersMiddleware($app))->before([]);
+    $app->response()->clearBody();
+    $app->response()->status(404);
+    $app->render('errors/404');
+});

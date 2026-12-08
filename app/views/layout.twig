@@ -1,9 +1,9 @@
-{# <!DOCTYPE html>
-<html lang="en">
+<!DOCTYPE html>
+<html lang="fr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}FlightPHP Skeleton{% endblock %}</title>
+    <title>{% block title %}Clinique veterinaire{% endblock %}</title>
     <style nonce="{{ csp_nonce }}">
         :root {
             --bg: #0f1419;
@@ -33,7 +33,17 @@
             background: var(--panel);
         }
         header .brand { font-weight: 700; letter-spacing: 0.02em; }
-        header nav { display: flex; gap: 1rem; font-size: 0.95rem; }
+        header nav { display: flex; gap: 1rem; font-size: 0.95rem; align-items: center; flex-wrap: wrap; }
+        header nav form { margin: 0; }
+        header nav button {
+            background: none;
+            border: none;
+            color: var(--accent);
+            cursor: pointer;
+            font: inherit;
+            padding: 0;
+        }
+        header nav button:hover { text-decoration: underline; }
         main { max-width: 720px; margin: 2rem auto; padding: 0 1.5rem; }
         .card {
             background: var(--panel);
@@ -44,25 +54,27 @@
         }
         h1 { margin-top: 0; font-size: 1.75rem; }
         .muted { color: var(--muted); font-size: 0.9rem; }
-        ul.posts { list-style: none; padding: 0; margin: 0; }
-        ul.posts li { padding: 0.75rem 0; border-bottom: 1px solid var(--border); }
-        ul.posts li:last-child { border-bottom: none; }
         code {
             background: #0b1018;
             padding: 0.15rem 0.4rem;
             border-radius: 4px;
             font-size: 0.9em;
         }
+        input { padding: 0.4rem; margin-top: 0.2rem; }
+        button[type="submit"].btn, .card button[type="submit"] { margin-top: 0.5rem; }
     </style>
     {% block head %}{% endblock %}
 </head>
 <body>
     <header>
-        <div class="brand">FlightPHP</div>
+        <div class="brand">Clinique veterinaire</div>
         <nav>
-            {# <a href="{{ base_url }}">Home</a>
-            <a href="{{ base_url }}posts">Posts</a>
-            <a href="{{ base_url }}api/posts">API</a> #}
+            <a href="{{ base_url }}">Accueil</a>
+            <a href="{{ base_url }}connexion">Connexion</a>
+            <a href="{{ base_url }}inscription">Inscription</a>
+            <form action="{{ base_url }}deconnexion" method="post">
+                <button type="submit">Deconnexion</button>
+            </form>
         </nav>
     </header>
     <main>
