@@ -91,12 +91,12 @@ Le navigateur envoie une requete a public/index.php qui demarre l application. F
 
 **Pistes de recherche traitées :**
 
-| Piste | Réponse en 3 à 5 lignes | Source consultée |
+| Piste | Reponse en 3 à 5 lignes | Source consultee |
 |---|---|---|
 | Problème N+1 | Une requête charge la liste, puis une requête par élément charge ses relations (1 + N). Une jointure ou un chargement groupé évite cela; la fiche client utilise un nombre fixe de requêtes. | [N+1](https://planetscale.com/blog/what-is-n-1-query-problem-and-how-to-solve-it) |
-| Identifiant inexistant | L'identifiant est recherché avec une requête préparée. S'il n'existe pas, la page renvoie une erreur 404. | [HTTP 404](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/404), [PDO](https://www.php.net/manual/fr/pdo.prepare.php) |
-| Validation des données | Les contrôles HTML sont contournables : le serveur doit valider les champs avant l'écriture. Le modèle utilise ensuite une requête SQL préparée. | [Validation](https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html), [Formulaires](https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Forms/Form_validation) |
-| Double envoi d'un formulaire | Après un POST, une redirection 303 évite de renvoyer le formulaire au rafraîchissement. Les envois simultanés demandent une protection supplémentaire, comme une clé de déduplication. | [HTTP 303](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/303) |
+| Identifiant inexistant | L'identifiant est recherché avec une requête preparee. S'il n'existe pas, la page renvoie une erreur 404. | [HTTP 404](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/404), [PDO](https://www.php.net/manual/fr/pdo.prepare.php) |
+| Validation des donnees | Les contrôles HTML sont contournables : le serveur doit valider les champs avant l'ecriture. Le modèle utilise ensuite une requête SQL preparee. | [Validation](https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html), [Formulaires](https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Forms/Form_validation) |
+| Double envoi d'un formulaire | Après un POST, une redirection 303 evite de renvoyer le formulaire au rafraîchissement. Les envois simultanes demandent une protection supplémentaire, comme une cle de deduplication. | [HTTP 303](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/303) |
 
 ---
 
