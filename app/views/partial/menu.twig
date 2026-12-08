@@ -1,0 +1,18 @@
+<header class="header">
+    <div class="brand">Clinique vétérinaire</div>
+
+    <nav class="nav">
+        <a href="{{ base_url }}">Accueil</a>
+
+        {% if utilisateur %}
+            <a href="{{ base_url }}dashboard">Mon espace</a>
+
+            <form action="{{ base_url }}deconnexion" method="post">
+                <button type="submit">Déconnexion</button>
+            </form>
+        {% else %}
+            <a href="{{ base_url }}connexion">Connexion</a>
+            <a href="{{ base_url }}inscription">Inscription</a>
+        {% endif %}
+    </nav>
+</header>

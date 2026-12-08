@@ -66,17 +66,7 @@
     {% block head %}{% endblock %}
 </head>
 <body>
-    <header>
-        <div class="brand">Clinique veterinaire</div>
-        <nav>
-            <a href="{{ base_url }}">Accueil</a>
-            <a href="{{ base_url }}connexion">Connexion</a>
-            <a href="{{ base_url }}inscription">Inscription</a>
-            <form action="{{ base_url }}deconnexion" method="post">
-                <button type="submit">Deconnexion</button>
-            </form>
-        </nav>
-    </header>
+   {{ include('partial/menu.twig') }}
     <main>
         {% block body %}{% endblock %}
     </main>
