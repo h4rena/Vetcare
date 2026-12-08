@@ -8,6 +8,7 @@ use App\Controller\CustomerController;
 use App\Model\CustomerModel;
 use App\Utils\ListQuery;
 use flight\Engine;
+use flight\net\Response;
 use flight\net\Request;
 use PHPUnit\Framework\TestCase;
 
@@ -57,5 +58,52 @@ final class CustomerControllerTest extends TestCase
 
         $controller = new CustomerController($app, $model);
         $controller->index();
+    }
+
+    public function testShowRendersCustomerDetail(): void
+    {
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['render', 'response'])
+            ->getMock();
+        $detail = [
+            'customer' => ['id' => 3, 'nom' => 'Martin', 'prenom' => 'Lea', 'num' => '0123', 'adresse' => 'Rue A'],
+            'animals' => [],
+            'orders' => [],
+        ];
+
+        $model = $this->createMock(CustomerModel::class);
+        $model->expects($this->once())
+            ->method('detail')
+            ->with(3)
+            ->willReturn($detail);
+        $app->expects($this->once())
+            ->method('render')
+            ->with('customers/show', $detail);
+
+        (new CustomerController($app, $model))->show('3');
+    }
+
+    public function testShowReturnsNotFoundWhenCustomerDoesNotExist(): void
+    {
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['render', 'response'])
+            ->getMock();
+        $response = new Response();
+
+        $model = $this->createMock(CustomerModel::class);
+        $model->expects($this->once())
+            ->method('detail')
+            ->with(999)
+            ->willReturn(null);
+        $app->method('response')->willReturn($response);
+        $app->expects($this->once())
+            ->method('render')
+            ->with('errors/404');
+
+        (new CustomerController($app, $model))->show('999');
+
+        self::assertSame(404, $response->status());
     }
 }

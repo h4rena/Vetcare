@@ -75,7 +75,7 @@ Le navigateur envoie une requete a public/index.php qui demarre l application. F
 
 - [x] Cahier des charges lu par les deux membres
 - [x] Rôles et droits de chaque rôle définis (tableau ci-dessous)
-- [ ] Réponses aux pistes de recherche commencées
+- [x] Réponses aux pistes de recherche commencées
 
 **Droits par rôle :**
 
@@ -93,7 +93,8 @@ Le navigateur envoie une requete a public/index.php qui demarre l application. F
 
 | Piste | Réponse en 3 à 5 lignes | Source consultée |
 |---|---|---|
-| … | … | … |
+| Problème N+1 | Une requête charge une liste, puis une requête supplémentaire par élément charge ses données liées : pour N éléments, cela fait 1 + N requêtes. Les allers-retours augmentent avec la taille de la liste. On peut utiliser une jointure ou charger les relations par lots. La fiche client utilise un nombre fixe de requêtes pour les animaux et commandes, quel que soit leur nombre. | [PlanetScale — N+1 query problem](https://planetscale.com/blog/what-is-n-1-query-problem-and-how-to-solve-it) |
+| Identifiant inexistant | On valide le format de l'identifiant, puis on recherche l'élément avec un paramètre SQL préparé. Si aucune ligne n'est trouvée, la page répond avec le statut HTTP 404 et n'affiche pas une fiche vide. Les paramètres préparés évitent de construire la requête avec une valeur utilisateur. | [MDN — HTTP 404](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/404), [PHP — PDO::prepare](https://www.php.net/manual/fr/pdo.prepare.php) |
 
 ---
 
@@ -120,8 +121,8 @@ Le navigateur envoie une requete a public/index.php qui demarre l application. F
 |---|---|---|---|
 | Liste | [ ] | … | … |
 | Pagination | [ ] | … | … |
-| Détail | [ ] | … | … |
-| Page 404 pour un identifiant inexistant | [ ] | … | … |
+| Détail | [x] | … | … |
+| Page 404 pour un identifiant inexistant | [x] | … | … |
 | Formulaire de création avec validation côté serveur | [ ] | … | … |
 | Modification | [ ] | … | … |
 | Suppression avec confirmation | [ ] | … | … |
