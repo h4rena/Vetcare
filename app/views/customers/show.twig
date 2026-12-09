@@ -20,7 +20,9 @@
             <h1>{{ customer.prenom }} {{ customer.nom }}</h1>
             <p class="muted">Fiche client</p>
         </div>
-        <a class="btn btn-secondary" href="{{ base_url }}clients/{{ customer.id }}/modifier?{{ context|url_encode }}">Modifier</a>
+        {% if can_manage %}
+            <a class="btn btn-secondary" href="{{ base_url }}clients/{{ customer.id }}/modifier?{{ context|url_encode }}">Modifier</a>
+        {% endif %}
     </div>
 
     <div class="detail-grid">

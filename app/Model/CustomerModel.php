@@ -38,7 +38,7 @@ class CustomerModel
      */
     public function getCustomers(ListQuery $query): array
     {
-        $conditions = [];
+        $conditions = ['deleted_at IS NULL'];
         $params = [];
 
         if ($query->q !== '') {
@@ -50,7 +50,7 @@ class CustomerModel
             $params[':q4'] = $like;
         }
 
-        $where = $conditions === [] ? '' : ' WHERE ' . implode(' AND ', $conditions);
+        $where = ' WHERE ' . implode(' AND ', $conditions);
         $orderBy = self::SORT_COLUMNS[$query->sort] ?? self::SORT_COLUMNS['id'];
 
         $result = Paginator::paginate(
@@ -87,7 +87,7 @@ class CustomerModel
                 . ' INNER JOIN animal a ON a.id = ac.id_animal'
                 . ' INNER JOIN type_animal t ON t.id = a.id_type_animal'
                 . ' INNER JOIN race r ON r.id = t.id_race'
-                . ' WHERE ac.id_customer = :id'
+                . ' WHERE ac.id_customer = :id AND a.deleted_at IS NULL'
                 . ' ORDER BY a.nom ASC, a.id ASC'
         );
         $animalsStatement->execute([':id' => $id]);
@@ -96,7 +96,7 @@ class CustomerModel
 
         $ordersStatement = $this->db->prepare(
             'SELECT id, date_commande, status FROM orders'
-                . ' WHERE id_customer = :id'
+                . ' WHERE id_customer = :id AND deleted_at IS NULL'
                 . ' ORDER BY date_commande DESC, id DESC'
         );
         $ordersStatement->execute([':id' => $id]);
@@ -114,7 +114,7 @@ class CustomerModel
     public function findById(int $id): ?array
     {
         $statement = $this->db->prepare(
-            'SELECT id, nom, prenom, num, adresse FROM customer WHERE id = :id'
+            'SELECT id, nom, prenom, num, adresse FROM customer WHERE id = :id AND deleted_at IS NULL'
         );
         $statement->execute([':id' => $id]);
         /** @var array<string, mixed>|false $customer */
@@ -157,6 +157,44 @@ class CustomerModel
             ':num' => $values['num'],
             ':adresse' => $values['adresse'],
         ]);
+    }
+
+    public function softDelete(int $id): bool
+    {
+        $statement = $this->db->prepare(
+            'UPDATE customer SET deleted_at = CURRENT_TIMESTAMP WHERE id = :id AND deleted_at IS NULL'
+        );
+        $statement->execute([':id' => $id]);
+
+        return $statement->rowCount() > 0;
+    }
+
+    /**
+     * @return 'deleted'|'not_found'|'has_relations'
+     */
+    public function hardDelete(int $id): string
+    {
+        if ($this->hasRelation('animal_customer', 'id_customer', $id)
+            || $this->hasRelation('orders', 'id_customer', $id)
+            || $this->hasRelation('consultation', 'id_customer', $id)
+        ) {
+            return 'has_relations';
+        }
+
+        $statement = $this->db->prepare('DELETE FROM customer WHERE id = :id');
+        $statement->execute([':id' => $id]);
+
+        return $statement->rowCount() > 0 ? 'deleted' : 'not_found';
+    }
+
+    private function hasRelation(string $table, string $column, int $id): bool
+    {
+        $statement = $this->db->prepare(
+            'SELECT 1 FROM ' . $table . ' WHERE ' . $column . ' = :id LIMIT 1'
+        );
+        $statement->execute([':id' => $id]);
+
+        return $statement->fetchColumn() !== false;
     }
 
 }

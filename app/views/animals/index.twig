@@ -1,0 +1,117 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Animaux — VetCare{% endblock %}
+
+{% block body %}
+{% include 'partial/flash.twig' with {flash: flash} only %}
+<div class="card">
+    <div class="page-header">
+        <div>
+            <h1>Animaux</h1>
+            <p class="muted">Animaux et propriétaires enregistrés à la clinique.</p>
+        </div>
+    </div>
+
+    <form method="get" action="{{ base_url }}animaux" class="form-inline">
+        <div class="form-group">
+            <label for="q">Recherche</label>
+            <input type="text" id="q" name="q" value="{{ q }}" placeholder="Animal, type, race ou propriétaire">
+        </div>
+        <input type="hidden" name="sort" value="{{ sort }}">
+        <input type="hidden" name="dir" value="{{ dir }}">
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Rechercher</button>
+            {% if q %}
+                <a class="btn btn-secondary" href="{{ base_url }}animaux">Effacer</a>
+            {% endif %}
+        </div>
+    </form>
+</div>
+
+<div class="card">
+    <p class="muted">{{ total }} animal(aux)</p>
+    {% if items is empty %}
+        {% include 'partial/empty_state.twig' with {
+            icon: 'A',
+            title: q ? 'Aucun animal ne correspond à cette recherche.' : 'Aucun animal enregistré.',
+            message: q ? 'Essayez un autre nom, type, race ou propriétaire.' : 'Les animaux apparaîtront ici après l’enregistrement d’une demande de consultation.'
+        } only %}
+    {% else %}
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th><a href="{{ base_url }}animaux?sort=id&dir={{ sort == 'id' and dir == 'asc' ? 'desc' : 'asc' }}&q={{ q|url_encode }}">ID</a></th>
+                        <th><a href="{{ base_url }}animaux?sort=nom&dir={{ sort == 'nom' and dir == 'asc' ? 'desc' : 'asc' }}&q={{ q|url_encode }}">Nom</a></th>
+                        <th><a href="{{ base_url }}animaux?sort=type&dir={{ sort == 'type' and dir == 'asc' ? 'desc' : 'asc' }}&q={{ q|url_encode }}">Type</a></th>
+                        <th><a href="{{ base_url }}animaux?sort=race&dir={{ sort == 'race' and dir == 'asc' ? 'desc' : 'asc' }}&q={{ q|url_encode }}">Race</a></th>
+                        <th><a href="{{ base_url }}animaux?sort=date_naissance&dir={{ sort == 'date_naissance' and dir == 'asc' ? 'desc' : 'asc' }}&q={{ q|url_encode }}">Naissance</a></th>
+                        <th>Poids</th>
+                        <th>Sexe</th>
+                        <th>Propriétaire(s)</th>
+                        {% if can_manage %}<th>Actions</th>{% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for animal in items %}
+                        <tr>
+                            <td>{{ animal.id }}</td>
+                            <td>{{ animal.nom }}</td>
+                            <td>{{ animal.type_animal }}</td>
+                            <td>{{ animal.race }}</td>
+                            <td>{{ animal.date_naissance }}</td>
+                            <td>{{ animal.poids }} kg</td>
+                            <td>{{ animal.sexe == 'M' ? 'Mâle' : 'Femelle' }}</td>
+                            <td>
+                                {% if animal.owners is empty %}
+                                    <span class="muted">Aucun propriétaire associé</span>
+                                {% else %}
+                                    <ul class="owner-list">
+                                        {% for owner in animal.owners %}
+                                            <li>
+                                                {% if owner.deleted %}
+                                                    {{ owner.prenom }} {{ owner.nom }} <span class="badge">Client supprimé</span>
+                                                {% else %}
+                                                    <a href="{{ base_url }}clients/{{ owner.id }}">{{ owner.prenom }} {{ owner.nom }}</a>
+                                                {% endif %}
+                                            </li>
+                                        {% endfor %}
+                                    </ul>
+                                {% endif %}
+                            </td>
+                            {% if can_manage %}
+                                <td class="actions">
+                                    <form action="{{ base_url }}animaux/{{ animal.id }}/supprimer" method="post" data-loading data-confirm="Supprimer cet animal ? Ses propriétaires et ses consultations seront conservés.">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                        <input type="hidden" name="q" value="{{ q }}">
+                                        <input type="hidden" name="sort" value="{{ sort }}">
+                                        <input type="hidden" name="dir" value="{{ dir }}">
+                                        <input type="hidden" name="page" value="{{ page }}">
+                                        <button class="btn btn-danger btn-sm" type="submit">Supprimer</button>
+                                    </form>
+                                    {% if can_delete_permanently %}
+                                        <form action="{{ base_url }}animaux/{{ animal.id }}/supprimer-definitivement" method="post" data-loading data-confirm="Supprimer définitivement cet animal ? Cette action est irréversible.">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                            <input type="hidden" name="q" value="{{ q }}">
+                                            <input type="hidden" name="sort" value="{{ sort }}">
+                                            <input type="hidden" name="dir" value="{{ dir }}">
+                                            <input type="hidden" name="page" value="{{ page }}">
+                                            <button class="btn btn-danger btn-sm" type="submit">Suppression définitive</button>
+                                        </form>
+                                    {% endif %}
+                                </td>
+                            {% endif %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% include 'partial/pagination.twig' with {
+            path: 'animaux',
+            page: page,
+            pages: pages,
+            query: {q: q, sort: sort, dir: dir}
+        } %}
+    {% endif %}
+</div>
+{% endblock %}

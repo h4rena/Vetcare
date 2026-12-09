@@ -1,0 +1,38 @@
+{% extends 'layout.twig' %}
+
+{% block title %}{{ product.libelle }} — Produits — VetCare{% endblock %}
+
+{% block body %}
+{% include 'partial/breadcrumbs.twig' with {breadcrumbs: [
+    {label: 'Accueil', url: '/'},
+    {label: 'Produits', url: '/produits'},
+    {label: product.libelle}
+]} only %}
+
+<p><a href="{{ base_url }}produits">&larr; Retour au catalogue</a></p>
+
+<section class="card">
+    <div class="page-header">
+        <div>
+            <span class="badge">{{ product.categorie ?? 'Sans categorie' }}</span>
+            <h1>{{ product.libelle }}</h1>
+            <p class="product-card__price">{{ product.prix_unitaire }} €</p>
+        </div>
+        {% if product.image %}
+            {% if product.image starts with 'http' %}
+                {% set imageSrc = product.image %}
+            {% else %}
+                {% set imageSrc = base_url ~ product.image|trim('/') %}
+            {% endif %}
+            <img src="{{ imageSrc }}" alt="{{ product.libelle }}" loading="lazy" class="product-detail__image">
+        {% endif %}
+    </div>
+
+    <h2>Description</h2>
+    {% if product.description %}
+        <p>{{ product.description }}</p>
+    {% else %}
+        <p class="muted">Aucune description n'est disponible pour ce produit.</p>
+    {% endif %}
+</section>
+{% endblock %}

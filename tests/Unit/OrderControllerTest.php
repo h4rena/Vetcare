@@ -9,6 +9,7 @@ use App\Model\OrderModel;
 use App\Utils\ListQuery;
 use flight\Engine;
 use flight\net\Request;
+use flight\Session;
 use PHPUnit\Framework\TestCase;
 
 final class OrderControllerTest extends TestCase
@@ -59,10 +60,14 @@ final class OrderControllerTest extends TestCase
             ->method('render')
             ->with('orders/index', $this->callback(static function (array $data): bool {
                 return $data['status'] === 'en cours'
-                    && $data['statuses'] === OrderModel::STATUSES;
+                    && $data['statuses'] === OrderModel::STATUSES
+                    && $data['can_manage'] === false
+                    && $data['can_delete_permanently'] === false
+                    && is_string($data['csrf_token']);
             }));
 
-        $controller = new OrderController($app, $model);
+        $session = new Session(['test_mode' => true, 'auto_commit' => false]);
+        $controller = new OrderController($app, $model, $session);
         $controller->index();
     }
 }

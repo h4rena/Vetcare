@@ -94,7 +94,7 @@
                     </div>
                     <div class="product-card__body">
                         <span class="badge">{{ p.categorie ?? 'Sans categorie' }}</span>
-                        <h2>{{ p.libelle }}</h2>
+                        <h2><a href="{{ base_url }}produits/{{ p.id }}">{{ p.libelle }}</a></h2>
                         <p class="product-card__price">{{ p.prix_unitaire }}</p>
                         {% if p.description %}
                             <p class="product-card__description">{{ p.description }}</p>

@@ -41,7 +41,7 @@ class OrderModel
     {
         $status = in_array($status, self::STATUSES, true) ? $status : '';
 
-        $conditions = [];
+        $conditions = ['o.deleted_at IS NULL'];
         $params = [];
         if ($query->q !== '') {
             $conditions[] = '(cu.nom LIKE :q1 OR cu.prenom LIKE :q2 OR CAST(o.id AS TEXT) LIKE :q3)';
@@ -54,11 +54,12 @@ class OrderModel
             $conditions[] = 'o.status = :status';
             $params[':status'] = $status;
         }
-        $where = $conditions === [] ? '' : ' WHERE ' . implode(' AND ', $conditions);
+        $where = ' WHERE ' . implode(' AND ', $conditions);
 
         $orderBy = self::SORT_COLUMNS[$query->sort] ?? self::SORT_COLUMNS['id'];
         $countSql = 'SELECT COUNT(*) FROM orders o LEFT JOIN customer cu ON cu.id = o.id_customer' . $where;
-        $selectSql = 'SELECT o.id, o.date_commande, o.status, o.id_customer, cu.nom AS client_nom, cu.prenom AS client_prenom'
+        $selectSql = 'SELECT o.id, o.date_commande, o.status, o.id_customer, cu.nom AS client_nom,'
+            . ' cu.prenom AS client_prenom, cu.deleted_at AS client_deleted_at'
             . ' FROM orders o LEFT JOIN customer cu ON cu.id = o.id_customer'
             . $where
             . ' ORDER BY ' . $orderBy . ' ' . $query->sqlDir() . ', o.id DESC';
@@ -78,5 +79,32 @@ class OrderModel
             'dir' => $query->dir,
             'status' => $status,
         ];
+    }
+
+    public function softDelete(int $id): bool
+    {
+        $statement = $this->db->prepare(
+            'UPDATE orders SET deleted_at = CURRENT_TIMESTAMP WHERE id = :id AND deleted_at IS NULL'
+        );
+        $statement->execute([':id' => $id]);
+
+        return $statement->rowCount() > 0;
+    }
+
+    /**
+     * @return 'deleted'|'not_found'|'has_relations'
+     */
+    public function hardDelete(int $id): string
+    {
+        $relation = $this->db->prepare('SELECT 1 FROM order_line WHERE id_order = :id LIMIT 1');
+        $relation->execute([':id' => $id]);
+        if ($relation->fetchColumn() !== false) {
+            return 'has_relations';
+        }
+
+        $statement = $this->db->prepare('DELETE FROM orders WHERE id = :id');
+        $statement->execute([':id' => $id]);
+
+        return $statement->rowCount() > 0 ? 'deleted' : 'not_found';
     }
 }

@@ -30,6 +30,12 @@ class CustomerController
         );
 
         $result = $this->model->getCustomers($query);
+        $result['flash'] = $this->pullFlash();
+        $result['csrf_token'] = $this->csrfToken();
+        $user = $this->session->get('user');
+        $role = is_array($user) ? ($user['role'] ?? null) : null;
+        $result['can_manage'] = in_array($role, ['gestionnaire', 'admin'], true);
+        $result['can_delete_permanently'] = $role === 'admin';
 
         $this->app->render('customers/index', $result);
     }
@@ -51,7 +57,51 @@ class CustomerController
         $detail['flash'] = $this->pullFlash();
         $detail['context'] = $context;
         $detail['list_url'] = $this->listPath($context);
+        $user = $this->session->get('user');
+        $role = is_array($user) ? ($user['role'] ?? null) : null;
+        $detail['can_manage'] = in_array($role, ['gestionnaire', 'admin'], true);
         $this->app->render('customers/show', $detail);
+    }
+
+    /**
+     * @param string|int $id
+     */
+    public function softDelete($id): void
+    {
+        $context = $this->submittedContext();
+
+        if (!$this->hasValidCsrfToken()) {
+            $this->setFlash('error', 'Le formulaire a expiré. Aucune suppression effectuée.');
+        } elseif ($this->model->softDelete((int) $id)) {
+            $this->setFlash('success', 'Le client a été supprimé. Ses données liées sont conservées.');
+        } else {
+            $this->setFlash('error', 'Ce client est introuvable ou déjà supprimé.');
+        }
+
+        $this->app->redirect($this->listPath($context), 303);
+    }
+
+    /**
+     * @param string|int $id
+     */
+    public function hardDelete($id): void
+    {
+        $context = $this->submittedContext();
+
+        if (!$this->hasValidCsrfToken()) {
+            $this->setFlash('error', 'Le formulaire a expiré. Aucune suppression effectuée.');
+        } else {
+            $result = $this->model->hardDelete((int) $id);
+            if ($result === 'deleted') {
+                $this->setFlash('success', 'Le client a été supprimé définitivement.');
+            } elseif ($result === 'has_relations') {
+                $this->setFlash('error', 'Suppression définitive refusée : ce client est lié à des animaux, commandes ou consultations.');
+            } else {
+                $this->setFlash('error', 'Ce client est introuvable.');
+            }
+        }
+
+        $this->app->redirect($this->listPath($context), 303);
     }
 
     public function create(): void

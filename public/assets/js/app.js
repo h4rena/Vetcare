@@ -69,7 +69,17 @@
         var forms = document.querySelectorAll('form[data-loading]');
 
         Array.prototype.forEach.call(forms, function (form) {
-            form.addEventListener('submit', function () {
+            form.addEventListener('submit', function (event) {
+                if (form.dataset.confirm && !window.confirm(form.dataset.confirm)) {
+                    event.preventDefault();
+                }
+            });
+
+            form.addEventListener('submit', function (event) {
+                if (event.defaultPrevented) {
+                    return;
+                }
+
                 setLoading(form, true);
             });
         });

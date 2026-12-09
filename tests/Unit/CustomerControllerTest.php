@@ -56,7 +56,16 @@ final class CustomerControllerTest extends TestCase
 
         $app->expects($this->once())
             ->method('render')
-            ->with('customers/index', $result);
+            ->with('customers/index', $this->callback(static function (array $data) use ($result): bool {
+                return $data['items'] === $result['items']
+                    && $data['q'] === $result['q']
+                    && $data['sort'] === $result['sort']
+                    && $data['dir'] === $result['dir']
+                    && $data['page'] === $result['page']
+                    && $data['can_manage'] === false
+                    && $data['can_delete_permanently'] === false
+                    && is_string($data['csrf_token']);
+            }));
 
         $controller = new CustomerController($app, $model, $this->createSession());
         $controller->index();
@@ -97,7 +106,12 @@ final class CustomerControllerTest extends TestCase
             ->willReturn($detail);
         $app->expects($this->once())
             ->method('render')
-            ->with('customers/show', $detail);
+            ->with('customers/show', $this->callback(static function (array $data) use ($detail): bool {
+                return $data['customer'] === $detail['customer']
+                    && $data['animals'] === $detail['animals']
+                    && $data['orders'] === $detail['orders']
+                    && $data['can_manage'] === false;
+            }));
 
         (new CustomerController($app, $model, $this->createSession()))->show('3');
     }

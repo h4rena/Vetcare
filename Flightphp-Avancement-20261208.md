@@ -122,15 +122,17 @@
 
 ## Étape 5 : Suppression logique et suppression définitive
 
-- [ ] Champ `deleted_at` présent sur les entités concernées
-- [ ] La suppression normale remplit `deleted_at` au lieu d'effacer la ligne
-- [ ] Les listes et les recherches ignorent les lignes supprimées
-- [ ] Suppression définitive réservée à l'administrateur
-- [ ] Règle appliquée aux données liées (blocage, cascade ou autre) documentée
+- [x] Champ `deleted_at` présent sur les entités concernées
+- [x] La suppression normale remplit `deleted_at` au lieu d'effacer la ligne
+- [x] Les listes et les recherches ignorent les lignes supprimées
+- [x] Suppression définitive réservée à l'administrateur
+- [x] Règle appliquée aux données liées (blocage, cascade ou autre) documentée
 
 **Règle choisie pour les données liées et justification :**
 
-…
+La suppression définitive est bloquée si la donnée est encore référencée (client : animal, commande ou consultation; animal : propriétaire ou consultation; commande : ligne de commande). Aucune suppression en cascade n'est effectuée afin de préserver l'historique.
+
+La suppression normale est réservée aux rôles `gestionnaire` et `admin`; la suppression définitive est réservée à `admin`. Les listes filtrent les lignes supprimées; un propriétaire supprimé reste toutefois visible comme tel dans la liste des animaux.
 
 ---
 
