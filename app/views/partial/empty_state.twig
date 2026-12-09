@@ -1,0 +1,10 @@
+<div class="empty-state">
+    <span class="empty-state-icon" aria-hidden="true">{{ icon|default('·') }}</span>
+    <p class="empty-state-title">{{ title }}</p>
+    {% if message is defined and message %}
+        <p class="muted">{{ message }}</p>
+    {% endif %}
+    {% if action_url is defined and action_url and action_label is defined and action_label %}
+        <a class="btn btn-secondary" href="{{ action_url }}">{{ action_label }}</a>
+    {% endif %}
+</div>

@@ -58,6 +58,11 @@ $router->group('', function (Router $router) use ($config) {
         $router->get('/reinitialisation/@token', [AuthController::class, 'reinitialiser']);
         $router->post('/reinitialisation', [AuthController::class, 'traiterReinitialisation']);
 
+        // Profil du compte connecté
+        $router->get('/profil', [AuthController::class, 'profil']);
+        $router->post('/profil', [AuthController::class, 'traiterProfil']);
+        $router->post('/profil/mot-de-passe', [AuthController::class, 'traiterMotDePasseProfil']);
+
         // Demande de consultation publique (sans compte obligatoire)
         $router->get('/consultations', [ConsultationController::class, 'create']);
         $router->post('/consultations', [ConsultationController::class, 'store']);
@@ -71,4 +76,14 @@ $app->map('notFound', function () use ($app): void {
     $app->response()->clearBody();
     $app->response()->status(404);
     $app->render('errors/404');
+});
+
+// Erreurs inattendues : page dédiée, sans aucune trace technique.
+$app->map('error', function (\Throwable $exception) use ($app): void {
+    error_log('Application error: ' . $exception->getMessage());
+    (new SecurityHeadersMiddleware($app))->before([]);
+    $app->response()->clearBody();
+    $app->response()->status(500);
+    $app->render('errors/500');
+    $app->response()->send();
 });

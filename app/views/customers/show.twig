@@ -3,11 +3,16 @@
 {% block title %}Fiche client — VetCare{% endblock %}
 
 {% block body %}
-<p><a href="{{ base_url }}clients">Retour a la liste des clients</a></p>
+{% set backUrl = base_url ~ (list_url starts with '/' ? list_url|slice(1) : list_url) %}
+{% include 'partial/breadcrumbs.twig' with {breadcrumbs: [
+    {label: 'Accueil', url: '/'},
+    {label: 'Clients', url: list_url},
+    {label: customer.prenom ~ ' ' ~ customer.nom}
+]} only %}
 
-{% if flash %}
-    <div class="alert alert-{{ flash.type }}">{{ flash.message }}</div>
-{% endif %}
+<p><a href="{{ backUrl }}">&larr; Retour à la liste des clients</a></p>
+
+{% include 'partial/flash.twig' with {flash: flash} only %}
 
 <section class="card">
     <div class="page-header">
@@ -15,7 +20,7 @@
             <h1>{{ customer.prenom }} {{ customer.nom }}</h1>
             <p class="muted">Fiche client</p>
         </div>
-        <a class="btn btn-secondary" href="{{ base_url }}clients/{{ customer.id }}/modifier">Modifier</a>
+        <a class="btn btn-secondary" href="{{ base_url }}clients/{{ customer.id }}/modifier?{{ context|url_encode }}">Modifier</a>
     </div>
 
     <div class="detail-grid">
@@ -29,7 +34,11 @@
 <section class="card">
     <h2>Animaux associes</h2>
     {% if animals is empty %}
-        <p class="empty-state">Aucun animal associe a ce client.</p>
+        {% include 'partial/empty_state.twig' with {
+            icon: 'A',
+            title: 'Aucun animal associé à ce client.',
+            message: 'Les animaux ajoutés à la fiche de ce client apparaîtront ici.'
+        } only %}
     {% else %}
         <div class="table-wrap">
             <table>
@@ -63,7 +72,11 @@
 <section class="card">
     <h2>Commandes</h2>
     {% if orders is empty %}
-        <p class="empty-state">Aucune commande pour ce client.</p>
+        {% include 'partial/empty_state.twig' with {
+            icon: 'O',
+            title: 'Aucune commande pour ce client.',
+            message: 'Les commandes passées par ce client apparaîtront ici.'
+        } only %}
     {% else %}
         <div class="table-wrap">
             <table>

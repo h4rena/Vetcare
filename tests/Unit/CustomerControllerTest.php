@@ -66,13 +66,28 @@ final class CustomerControllerTest extends TestCase
     {
         $app = $this->getMockBuilder(Engine::class)
             ->disableOriginalConstructor()
-            ->addMethods(['render', 'response'])
+            ->addMethods(['render', 'response', 'request'])
             ->getMock();
+
+        $request = new Request();
+        $request->query['q'] = 'mart';
+        $request->query['sort'] = 'nom';
+        $request->query['dir'] = 'asc';
+        $request->query['page'] = '2';
+        $app->method('request')->willReturn($request);
+
         $detail = [
             'customer' => ['id' => 3, 'nom' => 'Martin', 'prenom' => 'Lea', 'num' => '0123', 'adresse' => 'Rue A'],
             'animals' => [],
             'orders' => [],
             'flash' => null,
+            'context' => [
+                'q' => 'mart',
+                'sort' => 'nom',
+                'dir' => 'asc',
+                'page' => 2,
+            ],
+            'list_url' => '/clients?q=mart&sort=nom&dir=asc&page=2',
         ];
 
         $model = $this->createMock(CustomerModel::class);
@@ -165,6 +180,37 @@ final class CustomerControllerTest extends TestCase
         $app->expects($this->once())
             ->method('redirect')
             ->with('/clients/8', 303);
+
+        (new CustomerController($app, $model, $session))->store();
+    }
+
+    public function testStoreKeepsTheListContextAfterCreation(): void
+    {
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['redirect', 'request'])
+            ->getMock();
+        $request = new Request();
+        $request->data = new Collection([
+            'csrf_token' => 'valid-token',
+            'nom' => 'Martin',
+            'prenom' => 'Lea',
+            'num' => '0123',
+            'adresse' => 'Rue A',
+            'q' => 'mart',
+            'sort' => 'nom',
+            'dir' => 'asc',
+            'page' => '2',
+        ]);
+        $app->method('request')->willReturn($request);
+
+        $session = $this->createSession();
+        $session->set('customer_form_csrf', 'valid-token');
+        $model = $this->createMock(CustomerModel::class);
+        $model->expects($this->once())->method('create')->willReturn(8);
+        $app->expects($this->once())
+            ->method('redirect')
+            ->with('/clients/8?q=mart&sort=nom&dir=asc&page=2', 303);
 
         (new CustomerController($app, $model, $session))->store();
     }

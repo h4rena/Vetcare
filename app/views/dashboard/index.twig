@@ -48,7 +48,11 @@
             {% endfor %}
         </svg>
     {% else %}
-        <p class="empty-state">Aucune commande sur cette periode.</p>
+        {% include 'partial/empty_state.twig' with {
+            icon: 'G',
+            title: 'Aucune commande sur cette période.',
+            message: 'Le graphique se remplira dès que des commandes seront enregistrées.'
+        } only %}
     {% endif %}
 </section>
 {% endblock %}

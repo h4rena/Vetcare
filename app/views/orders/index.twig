@@ -42,7 +42,21 @@
     <p class="muted">{{ total }} commande(s)</p>
 
     {% if items is empty %}
-        <p class="empty-state">Aucune commande trouvee.</p>
+        {% if q or status %}
+            {% include 'partial/empty_state.twig' with {
+                icon: 'O',
+                title: 'Aucune commande ne correspond à ces filtres.',
+                message: 'Vérifiez le client recherché ou le statut sélectionné, puis réessayez.',
+                action_url: base_url ~ 'commandes?sort=' ~ sort ~ '&dir=' ~ dir,
+                action_label: 'Afficher toutes les commandes'
+            } only %}
+        {% else %}
+            {% include 'partial/empty_state.twig' with {
+                icon: 'O',
+                title: 'Aucune commande enregistrée.',
+                message: 'Les commandes passées par les clients apparaîtront ici.'
+            } only %}
+        {% endif %}
     {% else %}
         <div class="table-wrap">
             <table>
@@ -67,15 +81,12 @@
             </table>
         </div>
 
-        <div class="pagination">
-            {% if page > 1 %}
-                <a href="{{ base_url }}commandes?page={{ page - 1 }}&sort={{ sort }}&dir={{ dir }}&q={{ q|url_encode }}&status={{ status|url_encode }}">Precedent</a>
-            {% endif %}
-            <span class="muted">Page {{ page }} / {{ pages }}</span>
-            {% if page < pages %}
-                <a href="{{ base_url }}commandes?page={{ page + 1 }}&sort={{ sort }}&dir={{ dir }}&q={{ q|url_encode }}&status={{ status|url_encode }}">Suivant</a>
-            {% endif %}
-        </div>
+        {% include 'partial/pagination.twig' with {
+            path: 'commandes',
+            page: page,
+            pages: pages,
+            query: {q: q, sort: sort, dir: dir, status: status}
+        } %}
     {% endif %}
 </div>
 {% endblock %}

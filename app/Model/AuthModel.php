@@ -25,6 +25,55 @@ class AuthModel
         return $user === false ? null : $user;
     }
 
+    /** @return array<string, mixed>|null */
+    public function findById(int $userId): ?array
+    {
+        $sql = 'SELECT u.*, COALESCE(r.libelle, \'\') AS role'
+            . ' FROM user u LEFT JOIN role r ON r.id = u.role_id'
+            . ' WHERE u.id = :id';
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([':id' => $userId]);
+        $user = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        return $user === false ? null : $user;
+    }
+
+    /**
+     * Indique si l'adresse e-mail est déjà utilisée par un autre compte.
+     */
+    public function emailExists(string $email, ?int $exceptUserId = null): bool
+    {
+        if ($exceptUserId === null) {
+            $sql = 'SELECT 1 FROM user WHERE email = :email LIMIT 1';
+            $params = [':email' => $email];
+        } else {
+            $sql = 'SELECT 1 FROM user WHERE email = :email AND id <> :id LIMIT 1';
+            $params = [':email' => $email, ':id' => $exceptUserId];
+        }
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+
+        return $stmt->fetch(PDO::FETCH_ASSOC) !== false;
+    }
+
+    /**
+     * Met à jour uniquement le nom et l'e-mail.
+     *
+     * Le rôle n'est volontairement pas modifiable depuis le profil.
+     */
+    public function updateProfile(int $userId, string $nom, string $email): bool
+    {
+        $sql = 'UPDATE user SET nom = :nom, email = :email WHERE id = :id';
+        $stmt = $this->db->prepare($sql);
+
+        return $stmt->execute([
+            ':nom' => $nom,
+            ':email' => $email,
+            ':id' => $userId,
+        ]);
+    }
+
     public function createUser(string $nom, string $email, string $motDePasse): bool
     {
         $sqlRole = "SELECT id FROM role WHERE libelle = :libelle";

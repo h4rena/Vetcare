@@ -4,12 +4,19 @@
 {% block main_class %}page-main page-main-narrow{% endblock %}
 
 {% block body %}
+{% include 'partial/breadcrumbs.twig' with {breadcrumbs: [
+    {label: 'Accueil', url: '/'},
+    {label: 'Inscription'}
+]} only %}
+
 <div class="card auth-card">
     <p class="hero-kicker">Nouveau compte</p>
     <h1>Creer un compte</h1>
     <p class="muted">Creez votre acces pour utiliser l application VetCare.</p>
 
-    <form action="{{ base_url }}inscription" method="POST">
+    {% include 'partial/flash.twig' with {flash: flash} only %}
+
+    <form action="{{ base_url }}inscription" method="POST" data-loading>
         <div class="form-group">
             <label for="nom">Nom</label>
             <input type="text" id="nom" name="nom" required>

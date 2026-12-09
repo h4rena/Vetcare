@@ -4,21 +4,20 @@
 {% block main_class %}page-main page-main-narrow{% endblock %}
 
 {% block body %}
+{% include 'partial/breadcrumbs.twig' with {breadcrumbs: [
+    {label: 'Accueil', url: '/'},
+    {label: 'Connexion', url: '/connexion'},
+    {label: 'Mot de passe oublié'}
+]} only %}
+
 <div class="card auth-card">
     <p class="hero-kicker">Securite</p>
     <h1>Mot de passe oublie</h1>
     <p class="muted">Indiquez votre adresse e-mail pour recevoir un lien de reinitialisation.</p>
 
-    {% if flash %}
-        <div class="alert alert-{{ flash.type }}">
-            {{ flash.message }}
-            {% if flash.link %}
-                <div><a href="{{ flash.link }}">Reinitialiser mon mot de passe</a></div>
-            {% endif %}
-        </div>
-    {% endif %}
+    {% include 'partial/flash.twig' with {flash: flash} only %}
 
-    <form action="{{ base_url }}mot-de-passe-oublie" method="POST">
+    <form action="{{ base_url }}mot-de-passe-oublie" method="POST" data-loading>
         <div class="form-group">
             <label for="email">Adresse e-mail</label>
             <input type="email" id="email" name="email" required>

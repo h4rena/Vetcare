@@ -4,6 +4,8 @@
 {% block title %}Accueil — VetCare{% endblock %}
 
 {% block body %}
+{% include 'partial/flash.twig' with {flash: flash} only %}
+
 <section class="hero">
     <div>
         <span class="hero-kicker">Clinique veterinaire</span>

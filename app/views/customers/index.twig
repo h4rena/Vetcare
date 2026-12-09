@@ -3,13 +3,14 @@
 {% block title %}Clients — VetCare{% endblock %}
 
 {% block body %}
+{% set listQuery = {q: q, sort: sort, dir: dir, page: page} %}
 <div class="card">
     <div class="page-header">
         <div>
             <h1>Clients</h1>
             <p class="muted">Gerez les fiches clients de la clinique.</p>
         </div>
-        <a class="btn btn-primary" href="{{ base_url }}clients/nouveau">Ajouter un client</a>
+        <a class="btn btn-primary" href="{{ base_url }}clients/nouveau?{{ listQuery|url_encode }}">Ajouter un client</a>
     </div>
 
     <form method="get" action="{{ base_url }}clients" class="form-inline">
@@ -32,7 +33,23 @@
     <p class="muted">{{ total }} client(s)</p>
 
     {% if items is empty %}
-        <p class="empty-state">Aucun client trouve. Ajoutez un premier client pour commencer.</p>
+        {% if q %}
+            {% include 'partial/empty_state.twig' with {
+                icon: 'C',
+                title: 'Aucun client ne correspond à votre recherche.',
+                message: 'Vérifiez l’orthographe du nom, du prénom, du numéro ou de l’adresse, ou effacez la recherche pour afficher tous les clients.',
+                action_url: base_url ~ 'clients?sort=' ~ sort ~ '&dir=' ~ dir,
+                action_label: 'Effacer la recherche'
+            } only %}
+        {% else %}
+            {% include 'partial/empty_state.twig' with {
+                icon: 'C',
+                title: 'Aucun client enregistré pour le moment.',
+                message: 'Ajoutez un premier client pour pouvoir ensuite associer ses animaux et ses commandes.',
+                action_url: base_url ~ 'clients/nouveau',
+                action_label: 'Ajouter un client'
+            } only %}
+        {% endif %}
     {% else %}
         <div class="table-wrap">
             <table>
@@ -50,13 +67,13 @@
                     {% for c in items %}
                         <tr>
                             <td>{{ c.id }}</td>
-                            <td><a href="{{ base_url }}clients/{{ c.id }}">{{ c.nom }}</a></td>
+                            <td><a href="{{ base_url }}clients/{{ c.id }}?{{ listQuery|url_encode }}">{{ c.nom }}</a></td>
                             <td>{{ c.prenom }}</td>
                             <td>{{ c.num }}</td>
                             <td>{{ c.adresse }}</td>
                             <td class="actions">
-                                <a href="{{ base_url }}clients/{{ c.id }}">Voir</a>
-                                <a href="{{ base_url }}clients/{{ c.id }}/modifier">Modifier</a>
+                                <a href="{{ base_url }}clients/{{ c.id }}?{{ listQuery|url_encode }}">Voir</a>
+                                <a href="{{ base_url }}clients/{{ c.id }}/modifier?{{ listQuery|url_encode }}">Modifier</a>
                             </td>
                         </tr>
                     {% endfor %}

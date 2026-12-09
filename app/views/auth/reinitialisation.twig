@@ -4,16 +4,20 @@
 {% block main_class %}page-main page-main-narrow{% endblock %}
 
 {% block body %}
+{% include 'partial/breadcrumbs.twig' with {breadcrumbs: [
+    {label: 'Accueil', url: '/'},
+    {label: 'Connexion', url: '/connexion'},
+    {label: 'Nouveau mot de passe'}
+]} only %}
+
 <div class="card auth-card">
     <p class="hero-kicker">Securite</p>
     <h1>Nouveau mot de passe</h1>
     <p class="muted">Choisissez un nouveau mot de passe pour votre compte.</p>
 
-    {% if flash %}
-        <div class="alert alert-{{ flash.type }}">{{ flash.message }}</div>
-    {% endif %}
+    {% include 'partial/flash.twig' with {flash: flash} only %}
 
-    <form action="{{ base_url }}reinitialisation" method="POST">
+    <form action="{{ base_url }}reinitialisation" method="POST" data-loading>
         <input type="hidden" name="token" value="{{ token }}">
 
         <div class="form-group">

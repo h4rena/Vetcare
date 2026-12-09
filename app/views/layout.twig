@@ -8,8 +8,10 @@
     {% block styles %}{% endblock %}
 </head>
 <body>
+    <a class="skip-link" href="#main-content">Aller au contenu principal</a>
     {{ include('partial/menu.twig') }}
-    <main class="{% block main_class %}page-main{% endblock %}">
+    <div id="action-status" class="sr-only" role="status" aria-live="polite"></div>
+    <main id="main-content" class="{% block main_class %}page-main{% endblock %}">
         {% block body %}{% endblock %}
     </main>
     <footer class="site-footer">
@@ -25,5 +27,6 @@
             </div>
         </div>
     </footer>
+    <script src="{{ base_url }}assets/js/app.js" nonce="{{ csp_nonce }}" defer></script>
 </body>
 </html>

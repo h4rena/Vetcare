@@ -47,7 +47,10 @@ class CustomerController
             return;
         }
 
+        $context = $this->listContext();
         $detail['flash'] = $this->pullFlash();
+        $detail['context'] = $context;
+        $detail['list_url'] = $this->listPath($context);
         $this->app->render('customers/show', $detail);
     }
 
@@ -57,7 +60,8 @@ class CustomerController
             '/clients',
             'Ajouter un client',
             ['nom' => '', 'prenom' => '', 'num' => '', 'adresse' => ''],
-            []
+            [],
+            $this->listContext()
         );
     }
 
@@ -65,21 +69,22 @@ class CustomerController
     {
         $values = $this->customerValues();
         $errors = $this->validateCustomer($values);
+        $context = $this->submittedContext();
 
         if (!$this->hasValidCsrfToken()) {
             $errors['csrf_token'] = 'Le formulaire a expiré. Vérifiez les données puis réessayez.';
-            $this->renderForm('/clients', 'Ajouter un client', $values, $errors, 403);
+            $this->renderForm('/clients', 'Ajouter un client', $values, $errors, $context, 403);
             return;
         }
 
         if ($errors !== []) {
-            $this->renderForm('/clients', 'Ajouter un client', $values, $errors, 422);
+            $this->renderForm('/clients', 'Ajouter un client', $values, $errors, $context, 422);
             return;
         }
 
         $id = $this->model->create($values);
         $this->setFlash('success', 'Le client a été créé.');
-        $this->app->redirect('/clients/' . $id, 303);
+        $this->app->redirect($this->detailPath($id, $context), 303);
     }
 
     /**
@@ -98,7 +103,7 @@ class CustomerController
             'prenom' => (string) $customer['prenom'],
             'num' => (string) $customer['num'],
             'adresse' => (string) $customer['adresse'],
-        ], []);
+        ], [], $this->listContext());
     }
 
     /**
@@ -115,29 +120,37 @@ class CustomerController
 
         $values = $this->customerValues();
         $errors = $this->validateCustomer($values);
+        $context = $this->submittedContext();
 
         if (!$this->hasValidCsrfToken()) {
             $errors['csrf_token'] = 'Le formulaire a expiré. Vérifiez les données puis réessayez.';
-            $this->renderForm('/clients/' . $customerId, 'Modifier un client', $values, $errors, 403);
+            $this->renderForm('/clients/' . $customerId, 'Modifier un client', $values, $errors, $context, 403);
             return;
         }
 
         if ($errors !== []) {
-            $this->renderForm('/clients/' . $customerId, 'Modifier un client', $values, $errors, 422);
+            $this->renderForm('/clients/' . $customerId, 'Modifier un client', $values, $errors, $context, 422);
             return;
         }
 
         $this->model->update($customerId, $values);
         $this->setFlash('success', 'Le client a été modifié.');
-        $this->app->redirect('/clients/' . $customerId, 303);
+        $this->app->redirect($this->detailPath($customerId, $context), 303);
     }
 
     /**
      * @param array{nom: string, prenom: string, num: string, adresse: string} $values
      * @param array<string, string> $errors
+     * @param array{q: string, sort: string, dir: string, page: int} $context
      */
-    private function renderForm(string $action, string $title, array $values, array $errors, int $status = 200): void
-    {
+    private function renderForm(
+        string $action,
+        string $title,
+        array $values,
+        array $errors,
+        array $context,
+        int $status = 200
+    ): void {
         if ($status !== 200) {
             $this->app->response()->status($status);
         }
@@ -147,6 +160,8 @@ class CustomerController
             'title' => $title,
             'customer' => $values,
             'errors' => $errors,
+            'context' => $context,
+            'list_url' => $this->listPath($context),
             'csrf_token' => $this->csrfToken(),
         ]);
     }
@@ -199,6 +214,80 @@ class CustomerController
         }
 
         return $errors;
+    }
+
+    /**
+     * @return array{q: string, sort: string, dir: string, page: int}
+     */
+    private function listContext(): array
+    {
+        return $this->contextFrom($this->app->request()->query);
+    }
+
+    /**
+     * @return array{q: string, sort: string, dir: string, page: int}
+     */
+    private function submittedContext(): array
+    {
+        return $this->contextFrom($this->app->request()->data);
+    }
+
+    /**
+     * @param mixed $raw
+     * @return array{q: string, sort: string, dir: string, page: int}
+     */
+    private function contextFrom($raw): array
+    {
+        $query = ListQuery::fromRequest(
+            $raw,
+            CustomerModel::allowedSorts(),
+            'id',
+            'desc',
+            ListQuery::DEFAULT_PER_PAGE
+        );
+
+        return [
+            'q' => $query->q,
+            'sort' => $query->sort,
+            'dir' => $query->dir,
+            'page' => $query->page,
+        ];
+    }
+
+    /**
+     * @param array{q: string, sort: string, dir: string, page: int} $context
+     */
+    private function listPath(array $context): string
+    {
+        $params = [];
+        if ($context['q'] !== '') {
+            $params['q'] = $context['q'];
+        }
+        if ($context['sort'] !== '' && $context['sort'] !== 'id') {
+            $params['sort'] = $context['sort'];
+        }
+        if ($context['dir'] !== '' && $context['dir'] !== 'desc') {
+            $params['dir'] = $context['dir'];
+        }
+        if ($context['page'] > 1) {
+            $params['page'] = $context['page'];
+        }
+
+        $queryString = http_build_query($params, '', '&', PHP_QUERY_RFC3986);
+
+        return '/clients' . ($queryString === '' ? '' : '?' . $queryString);
+    }
+
+    /**
+     * @param array{q: string, sort: string, dir: string, page: int} $context
+     */
+    private function detailPath(int $id, array $context): string
+    {
+        $listPath = $this->listPath($context);
+        $queryString = parse_url($listPath, PHP_URL_QUERY);
+
+        return '/clients/' . $id
+            . (is_string($queryString) && $queryString !== '' ? '?' . $queryString : '');
     }
 
     private function csrfToken(): string

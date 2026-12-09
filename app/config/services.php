@@ -46,7 +46,12 @@ if ($config->isDebug()) {
 Debugger::$logDirectory = $logDir;
 Debugger::$strictMode = true;
 
-if (Debugger::$showBar === true && PHP_SAPI !== 'cli' && class_exists(TracyExtensionLoader::class)) {
+if (
+    $config->isDebug()
+    && Debugger::$showBar === true
+    && PHP_SAPI !== 'cli'
+    && class_exists(TracyExtensionLoader::class)
+) {
     new TracyExtensionLoader($app);
 }
 
