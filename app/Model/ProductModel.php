@@ -11,6 +11,9 @@ use PDO;
 
 class ProductModel
 {
+    /** Nombre de produits affichés par page. */
+    public const PER_PAGE = 20;
+
     /** @var array<string, string> */
     private const SORT_COLUMNS = [
         'id' => 'p.id',
@@ -32,7 +35,7 @@ class ProductModel
      */
     public function categories(): array
     {
-        $stmt = $this->db->prepare('SELECT id, libelle FROM category ORDER BY libelle ASC');
+        $stmt = $this->db->prepare('SELECT id, libelle FROM category ORDER BY libelle DESC');
         $stmt->execute();
         /** @var array<int, array<string, mixed>> $rows */
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -40,26 +43,45 @@ class ProductModel
     }
 
     /**
+     * Retourne une page de produits.
+     *
+     * page 1 → OFFSET 0  (produits 1 à 20)
+     * page 2 → OFFSET 20 (produits 21 à 40)
+     *
      * @return array{items: array<int, array<string, mixed>>, total: int, page: int, perPage: int, pages: int, q: string, sort: string, dir: string, category: int}
      */
-    public function paginate(ListQuery $query, int $category): array
+    public function getProduct(ListQuery $query, int $category = 0): array
     {
         $category = max(0, $category);
 
-        $filters = $category > 0 ? [
-            ':category' => ['condition' => 'p.id_category = :category', 'value' => $category],
-        ] : [];
-        $result = Paginator::paginateList(
+        $conditions = [];
+        $params = [];
+
+        if ($query->q !== '') {
+            $conditions[] = '(p.libelle LIKE :q1 OR p.description LIKE :q2)';
+            $like = '%' . $query->q . '%';
+            $params[':q1'] = $like;
+            $params[':q2'] = $like;
+        }
+
+        if ($category > 0) {
+            $conditions[] = 'p.id_category = :category';
+            $params[':category'] = $category;
+        }
+
+        $where = $conditions === [] ? '' : ' WHERE ' . implode(' AND ', $conditions);
+        $orderBy = self::SORT_COLUMNS[$query->sort] ?? self::SORT_COLUMNS['id'];
+
+        $result = Paginator::paginate(
             $this->db,
-            $query,
-            'SELECT COUNT(*) FROM product p LEFT JOIN category c ON c.id = p.id_category',
-            'SELECT p.id, p.libelle, p.description, p.prix_unitaire, p.id_category, c.libelle AS categorie'
-                . ' FROM product p LEFT JOIN category c ON c.id = p.id_category',
-            ['p.libelle', 'p.description'],
-            self::SORT_COLUMNS,
-            'id',
-            'p.id DESC',
-            $filters
+            'SELECT COUNT(*) FROM product p LEFT JOIN category c ON c.id = p.id_category' . $where,
+            'SELECT p.id, p.libelle, p.description, p.prix_unitaire, p.image, p.id_category, c.libelle AS categorie'
+                . ' FROM product p LEFT JOIN category c ON c.id = p.id_category'
+                . $where
+                . ' ORDER BY ' . $orderBy . ' ' . $query->sqlDir() . ', p.id DESC',
+            $params,
+            $query->page,
+            $query->perPage
         );
 
         return $result + [

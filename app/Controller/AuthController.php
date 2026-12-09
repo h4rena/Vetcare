@@ -172,7 +172,6 @@ final class AuthController
         $this->app->redirect('/connexion');
     }
 
-    /** @param array{type:string,message:string,link?:string} $flash */
     private function setFlash(string $type, string $message): void
     {
         $this->session->set('flash', [

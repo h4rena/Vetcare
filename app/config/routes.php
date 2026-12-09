@@ -4,11 +4,12 @@
  * Application routes.
  *
  * @var \flight\net\Router $router
- * @var \flight\Engine<object> $app
+ * @var \flight\Engine $app
  * @var \App\Utils\Config $config
  */
 
 use App\Controller\AuthController;
+use App\Controller\ConsultationController;
 use App\Controller\CustomerController;
 use App\Controller\DashboardController;
 use App\Controller\HomeController;
@@ -56,6 +57,11 @@ $router->group('', function (Router $router) use ($config) {
         $router->post('/mot-de-passe-oublie', [AuthController::class, 'traiterMotDePasseOublie']);
         $router->get('/reinitialisation/@token', [AuthController::class, 'reinitialiser']);
         $router->post('/reinitialisation', [AuthController::class, 'traiterReinitialisation']);
+
+        // Demande de consultation publique (sans compte obligatoire)
+        $router->get('/consultations', [ConsultationController::class, 'create']);
+        $router->post('/consultations', [ConsultationController::class, 'store']);
+        $router->get('/consultations/merci', [ConsultationController::class, 'confirmation']);
     }
 }, [SecurityHeadersMiddleware::class]);
 

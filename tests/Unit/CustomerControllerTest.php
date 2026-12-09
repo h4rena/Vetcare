@@ -35,7 +35,7 @@ final class CustomerControllerTest extends TestCase
             'items' => [['id' => 1, 'nom' => 'Dupont', 'prenom' => 'Jean', 'num' => '1', 'adresse' => 'Rue A']],
             'total' => 1,
             'page' => 2,
-            'perPage' => 10,
+            'perPage' => 20,
             'pages' => 1,
             'q' => 'dup',
             'sort' => 'nom',
@@ -44,13 +44,13 @@ final class CustomerControllerTest extends TestCase
 
         $model = $this->createMock(CustomerModel::class);
         $model->expects($this->once())
-            ->method('paginate')
+            ->method('getCustomers')
             ->with($this->callback(static function (ListQuery $query): bool {
                 return $query->q === 'dup'
                     && $query->sort === 'nom'
                     && $query->dir === 'asc'
                     && $query->page === 2
-                    && $query->perPage === 10;
+                    && $query->perPage === 20;
             }))
             ->willReturn($result);
 

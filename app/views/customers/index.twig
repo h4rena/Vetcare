@@ -64,15 +64,14 @@
             </table>
         </div>
 
-        <div class="pagination">
-            {% if page > 1 %}
-                <a href="{{ base_url }}clients?page={{ page - 1 }}&sort={{ sort }}&dir={{ dir }}&q={{ q|url_encode }}">Precedent</a>
-            {% endif %}
-            <span class="muted">Page {{ page }} / {{ pages }}</span>
-            {% if page < pages %}
-                <a href="{{ base_url }}clients?page={{ page + 1 }}&sort={{ sort }}&dir={{ dir }}&q={{ q|url_encode }}">Suivant</a>
-            {% endif %}
-        </div>
+        <p>
+            {% include 'partial/pagination.twig' with {
+                path: 'clients',
+                page: page,
+                pages: pages,
+                query: {q: q, sort: sort, dir: dir}
+            } %}
+        </p>
     {% endif %}
 </div>
 {% endblock %}

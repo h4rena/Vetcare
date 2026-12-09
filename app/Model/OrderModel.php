@@ -30,26 +30,46 @@ class OrderModel
     }
 
     /**
+     * Retourne une page de commandes.
+     *
+     * page 1 → OFFSET 0  (commandes 1 à 20)
+     * page 2 → OFFSET 20 (commandes 21 à 40)
+     *
      * @return array{items: array<int, array<string, mixed>>, total: int, page: int, perPage: int, pages: int, q: string, sort: string, dir: string, status: string}
      */
-    public function paginate(ListQuery $query, string $status): array
+    public function getOrders(ListQuery $query, string $status): array
     {
         $status = in_array($status, self::STATUSES, true) ? $status : '';
 
-        $filters = $status === '' ? [] : [
-            ':status' => ['condition' => 'o.status = :status', 'value' => $status],
-        ];
-        $result = Paginator::paginateList(
+        $conditions = [];
+        $params = [];
+        if ($query->q !== '') {
+            $conditions[] = '(cu.nom LIKE :q1 OR cu.prenom LIKE :q2 OR CAST(o.id AS TEXT) LIKE :q3)';
+            $like = '%' . $query->q . '%';
+            $params[':q1'] = $like;
+            $params[':q2'] = $like;
+            $params[':q3'] = $like;
+        }
+        if ($status !== '') {
+            $conditions[] = 'o.status = :status';
+            $params[':status'] = $status;
+        }
+        $where = $conditions === [] ? '' : ' WHERE ' . implode(' AND ', $conditions);
+
+        $orderBy = self::SORT_COLUMNS[$query->sort] ?? self::SORT_COLUMNS['id'];
+        $countSql = 'SELECT COUNT(*) FROM orders o LEFT JOIN customer cu ON cu.id = o.id_customer' . $where;
+        $selectSql = 'SELECT o.id, o.date_commande, o.status, o.id_customer, cu.nom AS client_nom, cu.prenom AS client_prenom'
+            . ' FROM orders o LEFT JOIN customer cu ON cu.id = o.id_customer'
+            . $where
+            . ' ORDER BY ' . $orderBy . ' ' . $query->sqlDir() . ', o.id DESC';
+
+        $result = Paginator::paginate(
             $this->db,
-            $query,
-            'SELECT COUNT(*) FROM orders o LEFT JOIN customer cu ON cu.id = o.id_customer',
-            'SELECT o.id, o.date_commande, o.status, o.id_customer, cu.nom AS client_nom, cu.prenom AS client_prenom'
-                . ' FROM orders o LEFT JOIN customer cu ON cu.id = o.id_customer',
-            ['cu.nom', 'cu.prenom', 'CAST(o.id AS TEXT)'],
-            self::SORT_COLUMNS,
-            'id',
-            'o.id DESC',
-            $filters
+            $countSql,
+            $selectSql,
+            $params,
+            $query->page,
+            $query->perPage
         );
 
         return $result + [
