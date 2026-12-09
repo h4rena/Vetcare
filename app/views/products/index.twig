@@ -80,26 +80,28 @@
         <div class="product-grid">
             {% for p in items %}
                 <article class="product-card">
-                    <div class="product-card__media">
-                        {% if p.image %}
-                            {% if p.image starts with 'http' %}
-                                {% set imageSrc = p.image %}
+                    <a class="product-card__link" href="{{ base_url }}produits/{{ p.id }}">
+                        <div class="product-card__media">
+                            {% if p.image %}
+                                {% if p.image starts with 'http' %}
+                                    {% set imageSrc = p.image %}
+                                {% else %}
+                                    {% set imageSrc = base_url ~ p.image|trim('/') %}
+                                {% endif %}
+                                <img src="{{ imageSrc }}" alt="{{ p.libelle }}" loading="lazy">
                             {% else %}
-                                {% set imageSrc = base_url ~ p.image|trim('/') %}
+                                <span>Image à venir</span>
                             {% endif %}
-                            <img src="{{ imageSrc }}" alt="{{ p.libelle }}" loading="lazy">
-                        {% else %}
-                            <span>Image a venir</span>
-                        {% endif %}
-                    </div>
-                    <div class="product-card__body">
-                        <span class="badge">{{ p.categorie ?? 'Sans categorie' }}</span>
-                        <h2><a href="{{ base_url }}produits/{{ p.id }}">{{ p.libelle }}</a></h2>
-                        <p class="product-card__price">{{ p.prix_unitaire }}</p>
-                        {% if p.description %}
-                            <p class="product-card__description">{{ p.description }}</p>
-                        {% endif %}
-                    </div>
+                        </div>
+                        <div class="product-card__body">
+                            <span class="badge">{{ p.categorie ?? 'Sans categorie' }}</span>
+                            <h2>{{ p.libelle }}</h2>
+                            <p class="product-card__price">{{ p.prix_unitaire }}</p>
+                            {% if p.description %}
+                                <p class="product-card__description">{{ p.description }}</p>
+                            {% endif %}
+                        </div>
+                    </a>
                 </article>
             {% endfor %}
         </div>

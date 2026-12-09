@@ -23,8 +23,10 @@
                 <a href="{{ base_url }}">Accueil</a>
                 <a href="{{ base_url }}produits">Produits</a>
                 {% if utilisateur and utilisateur.role is defined and utilisateur.role in ['utilisateur', 'gestionnaire', 'admin'] %}
-                    <a href="{{ base_url }}clients">Clients</a>
                     <a href="{{ base_url }}animaux">Animaux</a>
+                {% endif %}
+                {% if utilisateur and utilisateur.role is defined and utilisateur.role in ['gestionnaire', 'admin'] %}
+                    <a href="{{ base_url }}clients">Clients</a>
                     <a href="{{ base_url }}commandes">Commandes</a>
                 {% endif %}
             </div>

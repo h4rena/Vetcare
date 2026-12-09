@@ -35,6 +35,7 @@ class CustomerController
         $user = $this->session->get('user');
         $role = is_array($user) ? ($user['role'] ?? null) : null;
         $result['can_manage'] = in_array($role, ['gestionnaire', 'admin'], true);
+        $result['can_delete'] = $role === 'admin';
         $result['can_delete_permanently'] = $role === 'admin';
 
         $this->app->render('customers/index', $result);
@@ -60,6 +61,7 @@ class CustomerController
         $user = $this->session->get('user');
         $role = is_array($user) ? ($user['role'] ?? null) : null;
         $detail['can_manage'] = in_array($role, ['gestionnaire', 'admin'], true);
+        $detail['can_delete'] = $role === 'admin';
         $this->app->render('customers/show', $detail);
     }
 

@@ -7,10 +7,32 @@
     <div class="page-header">
         <div>
             <h1>Tableau de bord</h1>
-            <p class="muted">Activite de la clinique veterinaire</p>
+            <p class="muted">Activité de la clinique vétérinaire</p>
         </div>
         <a class="btn btn-secondary" href="{{ base_url }}clients">Voir les clients</a>
     </div>
+
+    <form method="get" action="{{ base_url }}dashboard" class="form-inline dashboard-period">
+        <div class="form-group form-group-sm">
+            <label for="period-from">Du</label>
+            <input id="period-from" type="date" name="from" value="{{ period_start }}" required>
+        </div>
+        <div class="form-group form-group-sm">
+            <label for="period-to">Au</label>
+            <input id="period-to" type="date" name="to" value="{{ period_end }}" required>
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Appliquer la période</button>
+            <a class="btn btn-secondary" href="{{ base_url }}dashboard">Période par défaut</a>
+        </div>
+    </form>
+
+    {% if period_error %}
+        <div class="alert alert-error" role="alert">
+            <span class="alert-icon" aria-hidden="true">!</span>
+            <div class="alert-content"><p>{{ period_error }} La période du mois en cours est affichée.</p></div>
+        </div>
+    {% endif %}
 
     <div class="dashboard-metrics">
         <article class="metric">
@@ -22,36 +44,55 @@
             <p>{{ metrics.animals }}</p>
         </article>
         <article class="metric">
-            <h2>Commandes en cours</h2>
-            <p>{{ metrics.open_orders }}</p>
+            <h2>Commandes aujourd'hui</h2>
+            <p>{{ metrics.today_orders }}</p>
         </article>
         <article class="metric">
-            <h2>Commandes ce mois</h2>
-            <p>{{ metrics.month_orders }}</p>
+            <h2>Commandes sur la période</h2>
+            <p>{{ metrics.period_orders }}</p>
+        </article>
+        <article class="metric">
+            <h2>Chiffre d'affaires livré</h2>
+            <p>{{ metrics.revenue|number_format(0, ',', ' ') }}</p>
+        </article>
+        <article class="metric">
+            <h2>Commandes en attente</h2>
+            <p>{{ metrics.open_orders }}</p>
         </article>
     </div>
 </section>
 
 <section class="card">
-    <h2>Commandes par mois</h2>
-    <p class="muted">Six derniers mois</p>
+    <h2>Évolution du chiffre d'affaires livré</h2>
+    <p class="muted">
+        Du {{ period_start }} au {{ period_end }} ·
+        {% if chart_grouping == 'day' %}par jour{% else %}par mois{% endif %}
+    </p>
 
-    {% if has_orders %}
-        <svg viewBox="0 0 620 230" role="img" aria-labelledby="orders-chart-title orders-chart-description" class="dashboard-chart">
-            <title id="orders-chart-title">Commandes par mois</title>
-            <desc id="orders-chart-description">Nombre de commandes creees pour chacun des six derniers mois.</desc>
+    {% if has_chart_data %}
+        <svg viewBox="0 0 620 230" role="img" aria-labelledby="revenue-chart-title revenue-chart-description" class="dashboard-chart">
+            <title id="revenue-chart-title">Évolution du chiffre d'affaires livré</title>
+            <desc id="revenue-chart-description">Montant des commandes livrées sur la période sélectionnée. Les commandes supprimées ou annulées sont exclues.</desc>
             <line x1="30" y1="178" x2="600" y2="178" class="chart-line" />
             {% for point in chart %}
-                <rect x="{{ point.x }}" y="{{ point.y }}" width="48" height="{{ point.height }}" rx="4" class="chart-bar" />
-                <text x="{{ point.x + 24 }}" y="{{ point.value_y }}" text-anchor="middle">{{ point.count }}</text>
-                <text x="{{ point.x + 24 }}" y="207" text-anchor="middle">{{ point.label }}</text>
+                <rect x="{{ point.x }}" y="{{ point.y }}" width="{{ point.width }}" height="{{ point.height }}" rx="4" class="chart-bar">
+                    <title>{{ point.label }} : {{ point.revenue|number_format(0, ',', ' ') }} · {{ point.orders }} commande(s) livrée(s)</title>
+                </rect>
+                {% if point.axis_label %}
+                    <text x="{{ point.x + (point.width / 2) }}" y="207" text-anchor="middle">{{ point.axis_label }}</text>
+                {% endif %}
             {% endfor %}
         </svg>
+        <ul class="sr-only">
+            {% for point in chart %}
+                <li>{{ point.label }} : {{ point.revenue|number_format(0, ',', ' ') }} pour {{ point.orders }} commande(s) livrée(s).</li>
+            {% endfor %}
+        </ul>
     {% else %}
         {% include 'partial/empty_state.twig' with {
-            icon: 'G',
-            title: 'Aucune commande sur cette période.',
-            message: 'Le graphique se remplira dès que des commandes seront enregistrées.'
+            icon: '€',
+            title: 'Aucune commande livrée sur cette période.',
+            message: 'Le graphique se remplira dès qu’une commande sera livrée.'
         } only %}
     {% endif %}
 </section>

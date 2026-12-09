@@ -12,6 +12,7 @@ use flight\Session;
 class OrderController
 {
     private const CSRF_SESSION_KEY = 'order_delete_csrf';
+    private const FORM_CSRF_SESSION_KEY = 'order_form_csrf';
     private const FLASH_SESSION_KEY = 'order_flash';
 
     public function __construct(
@@ -37,10 +38,75 @@ class OrderController
         $result['csrf_token'] = $this->csrfToken();
         $user = $this->session->get('user');
         $role = is_array($user) ? ($user['role'] ?? null) : null;
-        $result['can_manage'] = in_array($role, ['gestionnaire', 'admin'], true);
-        $result['can_delete_permanently'] = $role === 'admin';
+        $result['can_delete'] = $role === 'admin';
 
         $this->app->render('orders/index', $result);
+    }
+
+    public function create(): void
+    {
+        $this->renderForm([
+            'customer_id' => '',
+            'product_id' => '',
+            'quantity' => '1',
+            'date_commande' => date('Y-m-d'),
+        ], [], 200);
+    }
+
+    public function store(): void
+    {
+        $data = $this->app->request()->data;
+        $values = [
+            'customer_id' => $this->requestString($data->customer_id ?? null),
+            'product_id' => $this->requestString($data->product_id ?? null),
+            'quantity' => $this->requestString($data->quantity ?? null),
+            'date_commande' => $this->requestString($data->date_commande ?? null),
+        ];
+        $errors = [];
+
+        if (!$this->hasValidFormCsrfToken()) {
+            $errors['csrf_token'] = 'Le formulaire a expiré. Vérifiez les données puis réessayez.';
+        }
+
+        if (!ctype_digit($values['customer_id']) || (int) $values['customer_id'] < 1) {
+            $errors['customer_id'] = 'Sélectionnez un client valide.';
+        } elseif (!$this->optionExists($this->model->availableCustomers(), (int) $values['customer_id'])) {
+            $errors['customer_id'] = 'Ce client est introuvable ou supprimé.';
+        }
+
+        if (!ctype_digit($values['product_id']) || (int) $values['product_id'] < 1) {
+            $errors['product_id'] = 'Sélectionnez un produit valide.';
+        } elseif (!$this->optionExists($this->model->availableProducts(), (int) $values['product_id'])) {
+            $errors['product_id'] = 'Ce produit est introuvable.';
+        }
+
+        if (!ctype_digit($values['quantity']) || (int) $values['quantity'] < 1 || (int) $values['quantity'] > 999) {
+            $errors['quantity'] = 'La quantité doit être comprise entre 1 et 999.';
+        }
+
+        if (!$this->isValidDate($values['date_commande'])) {
+            $errors['date_commande'] = 'Saisissez une date valide.';
+        }
+
+        if ($errors !== []) {
+            $this->renderForm($values, $errors, isset($errors['csrf_token']) ? 403 : 422);
+            return;
+        }
+
+        $id = $this->model->createOrder(
+            (int) $values['customer_id'],
+            $values['date_commande'],
+            (int) $values['product_id'],
+            (int) $values['quantity']
+        );
+        if ($id === null) {
+            $this->setFlash('error', 'Le client ou le produit sélectionné n’est plus disponible.');
+            $this->app->redirect('/commandes/nouveau', 303);
+            return;
+        }
+
+        $this->setFlash('success', 'La commande a été créée.');
+        $this->app->redirect('/commandes', 303);
     }
 
     /**
@@ -104,6 +170,65 @@ class OrderController
             && $expected !== ''
             && $submitted !== ''
             && hash_equals($expected, $submitted);
+    }
+
+    private function hasValidFormCsrfToken(): bool
+    {
+        $expected = $this->session->get(self::FORM_CSRF_SESSION_KEY);
+        $submitted = $this->requestString($this->app->request()->data->csrf_token ?? null);
+
+        return is_string($expected)
+            && $expected !== ''
+            && $submitted !== ''
+            && hash_equals($expected, $submitted);
+    }
+
+    /**
+     * @param array{customer_id: string, product_id: string, quantity: string, date_commande: string} $values
+     * @param array<string, string> $errors
+     */
+    private function renderForm(array $values, array $errors, int $status): void
+    {
+        if ($status !== 200) {
+            $this->app->response()->status($status);
+        }
+
+        $formToken = $this->session->get(self::FORM_CSRF_SESSION_KEY);
+        if (!is_string($formToken) || $formToken === '') {
+            $formToken = bin2hex(random_bytes(32));
+            $this->session->set(self::FORM_CSRF_SESSION_KEY, $formToken);
+        }
+
+        $this->app->render('orders/form', [
+            'values' => $values,
+            'errors' => $errors,
+            'csrf_token' => $formToken,
+            'customers' => $this->model->availableCustomers(),
+            'products' => $this->model->availableProducts(),
+        ]);
+    }
+
+    /**
+     * @param list<array{id: int, nom?: string, prenom?: string, libelle?: string, prix_unitaire?: float}> $options
+     */
+    private function optionExists(array $options, int $id): bool
+    {
+        foreach ($options as $option) {
+            if ($option['id'] === $id) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function isValidDate(string $date): bool
+    {
+        if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $matches)) {
+            return false;
+        }
+
+        return checkdate((int) $matches[2], (int) $matches[3], (int) $matches[1]);
     }
 
     private function deleteQuery(): ListQuery

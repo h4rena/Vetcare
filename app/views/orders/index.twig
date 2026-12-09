@@ -10,6 +10,7 @@
             <h1>Commandes</h1>
             <p class="muted">Suivi des commandes clients.</p>
         </div>
+        <a class="btn btn-primary" href="{{ base_url }}commandes/nouveau">Ajouter une commande</a>
     </div>
 
     <form method="get" action="{{ base_url }}commandes" class="form-inline">
@@ -55,7 +56,9 @@
             {% include 'partial/empty_state.twig' with {
                 icon: 'O',
                 title: 'Aucune commande enregistrée.',
-                message: 'Les commandes passées par les clients apparaîtront ici.'
+                message: 'Ajoutez une commande pour commencer le suivi des achats de vos clients.',
+                action_url: base_url ~ 'commandes/nouveau',
+                action_label: 'Ajouter une commande'
             } only %}
         {% endif %}
     {% else %}
@@ -67,7 +70,7 @@
                         <th><a href="{{ base_url }}commandes?sort=date_commande&dir={{ sort == 'date_commande' and dir == 'asc' ? 'desc' : 'asc' }}&q={{ q|url_encode }}&status={{ status|url_encode }}&page=1">Date</a></th>
                         <th><a href="{{ base_url }}commandes?sort=client&dir={{ sort == 'client' and dir == 'asc' ? 'desc' : 'asc' }}&q={{ q|url_encode }}&status={{ status|url_encode }}&page=1">Client</a></th>
                         <th><a href="{{ base_url }}commandes?sort=status&dir={{ sort == 'status' and dir == 'asc' ? 'desc' : 'asc' }}&q={{ q|url_encode }}&status={{ status|url_encode }}&page=1">Statut</a></th>
-                        {% if can_manage %}<th>Actions</th>{% endif %}
+                        {% if can_delete %}<th>Actions</th>{% endif %}
                     </tr>
                 </thead>
                 <tbody>
@@ -77,7 +80,7 @@
                             <td>{{ o.date_commande }}</td>
                             <td>{{ o.client_prenom }} {{ o.client_nom }}{% if o.client_deleted_at %} <span class="badge">Client supprimé</span>{% endif %}</td>
                             <td><span class="badge">{{ o.status }}</span></td>
-                            {% if can_manage %}
+                            {% if can_delete %}
                                 <td class="actions">
                                     <form action="{{ base_url }}commandes/{{ o.id }}/supprimer" method="post" data-loading data-confirm="Supprimer cette commande ? Ses lignes seront conservées.">
                                         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
@@ -88,7 +91,7 @@
                                         <input type="hidden" name="page" value="{{ page }}">
                                         <button class="btn btn-danger btn-sm" type="submit">Supprimer</button>
                                     </form>
-                                    {% if can_delete_permanently %}
+                                    {% if can_delete %}
                                         <form action="{{ base_url }}commandes/{{ o.id }}/supprimer-definitivement" method="post" data-loading data-confirm="Supprimer définitivement cette commande ? Cette action est irréversible.">
                                             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                                             <input type="hidden" name="q" value="{{ q }}">

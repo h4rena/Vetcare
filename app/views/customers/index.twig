@@ -78,15 +78,15 @@
                                 <td class="actions">
                                     <a href="{{ base_url }}clients/{{ c.id }}?{{ listQuery|url_encode }}">Voir</a>
                                     <a href="{{ base_url }}clients/{{ c.id }}/modifier?{{ listQuery|url_encode }}">Modifier</a>
-                                    <form action="{{ base_url }}clients/{{ c.id }}/supprimer" method="post" data-loading data-confirm="Supprimer ce client ? Ses données liées seront conservées.">
-                                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                                        <input type="hidden" name="q" value="{{ q }}">
-                                        <input type="hidden" name="sort" value="{{ sort }}">
-                                        <input type="hidden" name="dir" value="{{ dir }}">
-                                        <input type="hidden" name="page" value="{{ page }}">
-                                        <button class="btn btn-danger btn-sm" type="submit">Supprimer</button>
-                                    </form>
-                                    {% if can_delete_permanently %}
+                                    {% if can_delete %}
+                                        <form action="{{ base_url }}clients/{{ c.id }}/supprimer" method="post" data-loading data-confirm="Supprimer ce client ? Ses données liées seront conservées.">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                            <input type="hidden" name="q" value="{{ q }}">
+                                            <input type="hidden" name="sort" value="{{ sort }}">
+                                            <input type="hidden" name="dir" value="{{ dir }}">
+                                            <input type="hidden" name="page" value="{{ page }}">
+                                            <button class="btn btn-danger btn-sm" type="submit">Supprimer</button>
+                                        </form>
                                         <form action="{{ base_url }}clients/{{ c.id }}/supprimer-definitivement" method="post" data-loading data-confirm="Supprimer définitivement ce client ? Cette action est irréversible.">
                                             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                                             <input type="hidden" name="q" value="{{ q }}">

@@ -17,6 +17,7 @@ use App\Controller\HomeController;
 use App\Controller\OrderController;
 use App\Controller\PostController;
 use App\Controller\ProductController;
+use App\Controller\UserController;
 use App\Middleware\SecurityHeadersMiddleware;
 use App\Middleware\AdminAccessMiddleware;
 use App\Middleware\ListAccessMiddleware;
@@ -33,8 +34,13 @@ $router->group('', function (Router $router) use ($config) {
         $router->group('', function (Router $router) {
             $router->get('/clients', [CustomerController::class, 'index']);
             $router->get('/clients/@id:[0-9]+', [CustomerController::class, 'show']);
-            $router->get('/animaux', [AnimalController::class, 'index']);
             $router->get('/commandes', [OrderController::class, 'index']);
+            $router->get('/commandes/nouveau', [OrderController::class, 'create']);
+            $router->post('/commandes', [OrderController::class, 'store']);
+        }, [ManagerAccessMiddleware::class]);
+
+        $router->group('', function (Router $router) {
+            $router->get('/animaux', [AnimalController::class, 'index']);
         }, [ListAccessMiddleware::class]);
 
         // $router->get('/posts', [PostController::class, 'index']);
@@ -45,25 +51,26 @@ $router->group('', function (Router $router) use ($config) {
         //     $router->get('/posts/@id:[0-9]+', [PostController::class, 'apiShow']);
         // });
 
-        // Création, modification et suppression logique : gestionnaire et admin.
+        // Création et modification des clients : gestionnaire et admin.
         $router->group('', function (Router $router) {
             $router->get('/clients/nouveau', [CustomerController::class, 'create']);
             $router->post('/clients', [CustomerController::class, 'store']);
             $router->get('/clients/@id:[0-9]+/modifier', [CustomerController::class, 'edit']);
             $router->post('/clients/@id:[0-9]+', [CustomerController::class, 'update']);
-            $router->post('/clients/@id:[0-9]+/supprimer', [CustomerController::class, 'softDelete']);
             $router->post('/animaux/@id:[0-9]+/supprimer', [AnimalController::class, 'softDelete']);
-            $router->post('/commandes/@id:[0-9]+/supprimer', [OrderController::class, 'softDelete']);
         }, [ManagerAccessMiddleware::class]);
 
-        // La suppression définitive est réservée à l'administrateur.
+        // Toutes les suppressions et la gestion des comptes sont réservées à l'admin.
         $router->group('', function (Router $router) {
             $router->get('/dashboard', [DashboardController::class, 'index']);
+            $router->get('/utilisateurs', [UserController::class, 'index']);
+            $router->post('/utilisateurs/@id:[0-9]+/role', [UserController::class, 'updateRole']);
+            $router->post('/clients/@id:[0-9]+/supprimer', [CustomerController::class, 'softDelete']);
             $router->post('/clients/@id:[0-9]+/supprimer-definitivement', [CustomerController::class, 'hardDelete']);
             $router->post('/animaux/@id:[0-9]+/supprimer-definitivement', [AnimalController::class, 'hardDelete']);
+            $router->post('/commandes/@id:[0-9]+/supprimer', [OrderController::class, 'softDelete']);
             $router->post('/commandes/@id:[0-9]+/supprimer-definitivement', [OrderController::class, 'hardDelete']);
         }, [AdminAccessMiddleware::class]);
-
         $router->get('/produits', [ProductController::class, 'index']);
         $router->get('/produits/@id:[0-9]+', [ProductController::class, 'show']);
 

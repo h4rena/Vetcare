@@ -71,6 +71,35 @@ final class CustomerControllerTest extends TestCase
         $controller->index();
     }
 
+    public function testManagerCanManageCustomersButCannotDelete(): void
+    {
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['render', 'request'])
+            ->getMock();
+        $app->method('request')->willReturn(new Request());
+        $model = $this->createMock(CustomerModel::class);
+        $model->method('getCustomers')->willReturn([
+            'items' => [],
+            'total' => 0,
+            'page' => 1,
+            'perPage' => 20,
+            'pages' => 1,
+            'q' => '',
+            'sort' => 'id',
+            'dir' => 'desc',
+        ]);
+        $app->expects($this->once())
+            ->method('render')
+            ->with('customers/index', $this->callback(static function (array $data): bool {
+                return $data['can_manage'] === true
+                    && $data['can_delete'] === false
+                    && $data['can_delete_permanently'] === false;
+            }));
+
+        (new CustomerController($app, $model, $this->createSession('gestionnaire')))->index();
+    }
+
     public function testShowRendersCustomerDetail(): void
     {
         $app = $this->getMockBuilder(Engine::class)
@@ -229,8 +258,13 @@ final class CustomerControllerTest extends TestCase
         (new CustomerController($app, $model, $session))->store();
     }
 
-    private function createSession(): Session
+    private function createSession(?string $role = null): Session
     {
-        return new Session(['test_mode' => true, 'auto_commit' => false]);
+        $session = new Session(['test_mode' => true, 'auto_commit' => false]);
+        if ($role !== null) {
+            $session->set('user', ['id' => 1, 'role' => $role]);
+        }
+
+        return $session;
     }
 }

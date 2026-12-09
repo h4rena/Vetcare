@@ -7,6 +7,7 @@ namespace Tests\Unit;
 use App\Middleware\AdminAccessMiddleware;
 use App\Middleware\ListAccessMiddleware;
 use App\Middleware\ManagerAccessMiddleware;
+use App\Model\AuthModel;
 use flight\Engine;
 use flight\Session;
 use PHPUnit\Framework\TestCase;
@@ -23,6 +24,13 @@ final class RoleAccessMiddlewareTest extends TestCase
         $this->assertForbidden(ListAccessMiddleware::class, null);
     }
 
+    public function testCustomerAndOrderAccessIsRestrictedToManagerAndAdmin(): void
+    {
+        $this->assertForbidden(ManagerAccessMiddleware::class, 'utilisateur');
+        $this->assertAllowed(ManagerAccessMiddleware::class, 'gestionnaire');
+        $this->assertAllowed(ManagerAccessMiddleware::class, 'admin');
+    }
+
     public function testLogicalDeletionRequiresManagerOrAdmin(): void
     {
         $this->assertForbidden(ManagerAccessMiddleware::class, 'utilisateur');
@@ -34,6 +42,24 @@ final class RoleAccessMiddlewareTest extends TestCase
     {
         $this->assertForbidden(AdminAccessMiddleware::class, 'gestionnaire');
         $this->assertAllowed(AdminAccessMiddleware::class, 'admin');
+    }
+
+    public function testRoleChangesTakeEffectForAnExistingSession(): void
+    {
+        $app = $this->app();
+        $app->expects($this->once())
+            ->method('halt')
+            ->with(403, $this->stringContains('Erreur 403'));
+        $session = $this->createMock(Session::class);
+        $session->method('get')->with('user')->willReturn(['id' => 1, 'role' => 'admin']);
+        $authModel = $this->createMock(AuthModel::class);
+        $authModel->expects($this->once())
+            ->method('findById')
+            ->with(1)
+            ->willReturn(['id' => 1, 'role' => 'utilisateur']);
+        $twig = new Environment(new \Twig\Loader\FilesystemLoader(__DIR__ . '/../../app/views'));
+
+        (new AdminAccessMiddleware($app, $session, $twig, $authModel))->before([]);
     }
 
     /**
@@ -75,7 +101,17 @@ final class RoleAccessMiddlewareTest extends TestCase
         );
         $twig = new Environment(new \Twig\Loader\FilesystemLoader(__DIR__ . '/../../app/views'));
 
-        return new $middlewareClass($app, $session, $twig);
+        $authModel = $this->createMock(AuthModel::class);
+        if ($role !== null) {
+            $authModel->expects($this->once())
+                ->method('findById')
+                ->with(1)
+                ->willReturn(['id' => 1, 'role' => $role]);
+        } else {
+            $authModel->expects($this->never())->method('findById');
+        }
+
+        return new $middlewareClass($app, $session, $twig, $authModel);
     }
 
     /** @return Engine&\PHPUnit\Framework\MockObject\MockObject */

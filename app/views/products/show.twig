@@ -12,27 +12,31 @@
 <p><a href="{{ base_url }}produits">&larr; Retour au catalogue</a></p>
 
 <section class="card">
-    <div class="page-header">
-        <div>
+    <div class="product-detail">
+        <div class="product-detail__visual">
+            {% if product.image %}
+                {% if product.image starts with 'http' %}
+                    {% set imageSrc = product.image %}
+                {% else %}
+                    {% set imageSrc = base_url ~ product.image|trim('/') %}
+                {% endif %}
+                <img src="{{ imageSrc }}" alt="{{ product.libelle }}" class="product-detail__image">
+            {% else %}
+                <div class="product-detail__placeholder">Image du produit non disponible</div>
+            {% endif %}
+        </div>
+        <div class="product-detail__content">
             <span class="badge">{{ product.categorie ?? 'Sans categorie' }}</span>
             <h1>{{ product.libelle }}</h1>
-            <p class="product-card__price">{{ product.prix_unitaire }} €</p>
-        </div>
-        {% if product.image %}
-            {% if product.image starts with 'http' %}
-                {% set imageSrc = product.image %}
+            <p class="product-card__price">Prix unitaire : {{ product.prix_unitaire }}</p>
+            <p class="muted">Référence produit : {{ product.id }}</p>
+            <h2>Description</h2>
+            {% if product.description %}
+                <p>{{ product.description }}</p>
             {% else %}
-                {% set imageSrc = base_url ~ product.image|trim('/') %}
+                <p class="muted">Aucune description n'est disponible pour ce produit.</p>
             {% endif %}
-            <img src="{{ imageSrc }}" alt="{{ product.libelle }}" loading="lazy" class="product-detail__image">
-        {% endif %}
+        </div>
     </div>
-
-    <h2>Description</h2>
-    {% if product.description %}
-        <p>{{ product.description }}</p>
-    {% else %}
-        <p class="muted">Aucune description n'est disponible pour ce produit.</p>
-    {% endif %}
 </section>
 {% endblock %}

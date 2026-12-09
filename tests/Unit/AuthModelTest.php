@@ -62,6 +62,67 @@ final class AuthModelTest extends TestCase
         self::assertFalse($model->emailExists('autre@example.test', 1));
     }
 
+    public function testUserListDoesNotExposePasswordHashes(): void
+    {
+        $db = $this->createDatabase();
+        $db->exec("INSERT INTO role (id, libelle) VALUES (4, 'admin')");
+        $db->exec("INSERT INTO user (id, role_id, nom, email, mot_de_passe) VALUES (1, 4, 'Admin', 'admin@example.test', 'secret-hash')");
+
+        $users = (new AuthModel($db))->listUsers();
+
+        self::assertSame([['id' => 1, 'nom' => 'Admin', 'email' => 'admin@example.test', 'role' => 'admin']], $users);
+        self::assertArrayNotHasKey('mot_de_passe', $users[0]);
+    }
+
+    public function testRoleUpdatePreventsSelfDemotionAndRemovalOfLastAdmin(): void
+    {
+        $db = $this->createDatabase();
+        $db->exec("INSERT INTO role (id, libelle) VALUES (2, 'utilisateur'), (4, 'admin')");
+        $db->exec("INSERT INTO user (id, role_id, nom, email, mot_de_passe) VALUES (1, 4, 'Admin', 'admin@example.test', 'hash')");
+        $model = new AuthModel($db);
+
+        self::assertSame('self_demotion', $model->updateRole(1, 'utilisateur', 1));
+        self::assertSame('last_admin', $model->updateRole(1, 'utilisateur', 2));
+        self::assertSame(4, (int) $this->fetchUser($db)['role_id']);
+    }
+
+    public function testRoleUpdateCanChangeAnotherUserAndCanDemoteOneOfMultipleAdmins(): void
+    {
+        $db = $this->createDatabase();
+        $db->exec("INSERT INTO role (id, libelle) VALUES (2, 'utilisateur'), (3, 'gestionnaire'), (4, 'admin')");
+        $db->exec(
+            "INSERT INTO user (id, role_id, nom, email, mot_de_passe) VALUES"
+                . " (1, 4, 'Admin', 'admin@example.test', 'hash'),"
+                . " (2, 2, 'User', 'user@example.test', 'hash'),"
+                . " (3, 4, 'Second admin', 'second@example.test', 'hash')"
+        );
+        $model = new AuthModel($db);
+
+        self::assertSame('updated', $model->updateRole(2, 'gestionnaire', 1));
+        self::assertSame('updated', $model->updateRole(3, 'utilisateur', 1));
+
+        $statement = $db->prepare('SELECT role_id FROM user WHERE id = 2');
+        $statement->execute();
+        self::assertSame(3, (int) $statement->fetchColumn());
+        $statement = $db->prepare('SELECT role_id FROM user WHERE id = 3');
+        $statement->execute();
+        self::assertSame(2, (int) $statement->fetchColumn());
+    }
+
+    public function testFirstAdminBootstrapPromotesAnExistingAccountOnce(): void
+    {
+        $db = $this->createDatabase();
+        $db->exec("INSERT INTO role (id, libelle) VALUES (2, 'utilisateur'), (4, 'admin')");
+        $db->exec("INSERT INTO user (id, role_id, nom, email, mot_de_passe) VALUES (1, 2, 'Lea', 'lea@example.test', 'hash')");
+        $model = new AuthModel($db);
+
+        self::assertSame('updated', $model->bootstrapFirstAdmin('lea@example.test'));
+        self::assertSame('admin_exists', $model->bootstrapFirstAdmin('lea@example.test'));
+        $user = $model->findById(1);
+        self::assertNotNull($user);
+        self::assertSame('admin', $user['role']);
+    }
+
     private function createDatabase(): SimplePdo
     {
         $db = new SimplePdo('sqlite::memory:');
