@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Model\DashboardModel;
+use App\Utils\ListQuery;
 use flight\Engine;
 use flight\Session;
+use DateTimeImmutable;
 
 final class DashboardController
 {
@@ -25,6 +27,56 @@ final class DashboardController
             return;
         }
 
-        $this->app->render('dashboard/index', $this->model->overview());
+        $query = ListQuery::fromRequest($this->app->request()->query, []);
+        $today = new DateTimeImmutable('today');
+        $defaultFrom = $today->modify('first day of this month')->setTime(0, 0);
+        $fromValue = $query->string('from');
+        $toValue = $query->string('to');
+        $from = $fromValue === '' ? null : $this->parseDate($fromValue);
+        $to = $toValue === '' ? null : $this->parseDate($toValue);
+        $periodError = null;
+
+        if ($fromValue !== '' && $from === null) {
+            $periodError = 'La date de début est invalide.';
+        } elseif ($toValue !== '' && $to === null) {
+            $periodError = 'La date de fin est invalide.';
+        }
+
+        $from = $from ?? $defaultFrom;
+        $to = $to ?? $today;
+
+        if ($periodError === null && $from > $to) {
+            $periodError = 'La date de début doit précéder ou égaler la date de fin.';
+        } elseif ($periodError === null && (int) $from->diff($to)->format('%a') > 365) {
+            $periodError = 'La période sélectionnée ne peut pas dépasser 366 jours.';
+        }
+
+        if ($periodError !== null) {
+            $from = $defaultFrom;
+            $to = $today;
+        }
+
+        $overview = $this->model->overview($from, $to, $today);
+        $overview['period_start'] = $from->format('Y-m-d');
+        $overview['period_end'] = $to->format('Y-m-d');
+        $overview['period_error'] = $periodError;
+
+        $this->app->render('dashboard/index', $overview);
+    }
+
+    private function parseDate(string $value): ?DateTimeImmutable
+    {
+        $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+        $errors = DateTimeImmutable::getLastErrors();
+
+        if (
+            $date === false
+            || ($errors !== false && ($errors['warning_count'] > 0 || $errors['error_count'] > 0))
+            || $date->format('Y-m-d') !== $value
+        ) {
+            return null;
+        }
+
+        return $date;
     }
 }

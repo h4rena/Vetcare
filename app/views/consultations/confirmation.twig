@@ -1,20 +1,37 @@
 {% extends 'layout.twig' %}
 
-{% block title %}Demande enregistree — Clinique veterinaire{% endblock %}
+{% block title %}Demande enregistree — VetCare{% endblock %}
+{% block main_class %}page-main page-main-narrow{% endblock %}
 
 {% block body %}
+{% include 'partial/breadcrumbs.twig' with {breadcrumbs: [
+    {label: 'Accueil', url: '/'},
+    {label: 'Consultations', url: '/consultations'},
+    {label: 'Demande enregistrée'}
+]} only %}
+
 <section class="card">
+    <span class="hero-kicker">Demande envoyee</span>
     <h1>Demande enregistree</h1>
-    <p>Merci {{ flash.nom }}, votre demande de consultation a bien ete enregistree.</p>
-    <p>Reference : <strong>#{{ flash.reference }}</strong></p>
-    <p>
-        La clinique vous contactera au <strong>{{ flash.num }}</strong>
-        pour confirmer le rendez-vous.
-    </p>
-    <p>
-        <a href="{{ base_url }}consultations">Faire une autre demande</a>
-        &middot;
-        <a href="{{ base_url }}">Retour a l'accueil</a>
-    </p>
+
+    {% include 'partial/alert.twig' with {
+        type: 'success',
+        message: 'Merci ' ~ flash.nom ~ ', votre demande de consultation a bien été enregistrée.'
+    } only %}
+
+    <div class="detail-grid">
+        <span class="detail-label">Reference</span>
+        <span class="detail-value"><strong>#{{ flash.reference }}</strong></span>
+
+        <span class="detail-label">Telephone</span>
+        <span class="detail-value">{{ flash.num }}</span>
+    </div>
+
+    <p class="muted">La clinique vous contactera au numero indique pour confirmer le rendez-vous.</p>
+
+    <div class="form-actions">
+        <a class="btn btn-primary" href="{{ base_url }}consultations">Faire une autre demande</a>
+        <a class="btn btn-secondary" href="{{ base_url }}">Retour a l'accueil</a>
+    </div>
 </section>
 {% endblock %}

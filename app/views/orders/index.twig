@@ -3,12 +3,14 @@
 {% block title %}Commandes — VetCare{% endblock %}
 
 {% block body %}
+{% include 'partial/flash.twig' with {flash: flash} only %}
 <div class="card">
     <div class="page-header">
         <div>
             <h1>Commandes</h1>
             <p class="muted">Suivi des commandes clients.</p>
         </div>
+        <a class="btn btn-primary" href="{{ base_url }}commandes/nouveau">Ajouter une commande</a>
     </div>
 
     <form method="get" action="{{ base_url }}commandes" class="form-inline">
@@ -42,7 +44,23 @@
     <p class="muted">{{ total }} commande(s)</p>
 
     {% if items is empty %}
-        <p class="empty-state">Aucune commande trouvee.</p>
+        {% if q or status %}
+            {% include 'partial/empty_state.twig' with {
+                icon: 'O',
+                title: 'Aucune commande ne correspond à ces filtres.',
+                message: 'Vérifiez le client recherché ou le statut sélectionné, puis réessayez.',
+                action_url: base_url ~ 'commandes?sort=' ~ sort ~ '&dir=' ~ dir,
+                action_label: 'Afficher toutes les commandes'
+            } only %}
+        {% else %}
+            {% include 'partial/empty_state.twig' with {
+                icon: 'O',
+                title: 'Aucune commande enregistrée.',
+                message: 'Ajoutez une commande pour commencer le suivi des achats de vos clients.',
+                action_url: base_url ~ 'commandes/nouveau',
+                action_label: 'Ajouter une commande'
+            } only %}
+        {% endif %}
     {% else %}
         <div class="table-wrap">
             <table>
@@ -52,6 +70,7 @@
                         <th><a href="{{ base_url }}commandes?sort=date_commande&dir={{ sort == 'date_commande' and dir == 'asc' ? 'desc' : 'asc' }}&q={{ q|url_encode }}&status={{ status|url_encode }}&page=1">Date</a></th>
                         <th><a href="{{ base_url }}commandes?sort=client&dir={{ sort == 'client' and dir == 'asc' ? 'desc' : 'asc' }}&q={{ q|url_encode }}&status={{ status|url_encode }}&page=1">Client</a></th>
                         <th><a href="{{ base_url }}commandes?sort=status&dir={{ sort == 'status' and dir == 'asc' ? 'desc' : 'asc' }}&q={{ q|url_encode }}&status={{ status|url_encode }}&page=1">Statut</a></th>
+                        {% if can_delete %}<th>Actions</th>{% endif %}
                     </tr>
                 </thead>
                 <tbody>
@@ -59,23 +78,44 @@
                         <tr>
                             <td>{{ o.id }}</td>
                             <td>{{ o.date_commande }}</td>
-                            <td>{{ o.client_prenom }} {{ o.client_nom }}</td>
+                            <td>{{ o.client_prenom }} {{ o.client_nom }}{% if o.client_deleted_at %} <span class="badge">Client supprimé</span>{% endif %}</td>
                             <td><span class="badge">{{ o.status }}</span></td>
+                            {% if can_delete %}
+                                <td class="actions">
+                                    <form action="{{ base_url }}commandes/{{ o.id }}/supprimer" method="post" data-loading data-confirm="Supprimer cette commande ? Ses lignes seront conservées.">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                        <input type="hidden" name="q" value="{{ q }}">
+                                        <input type="hidden" name="sort" value="{{ sort }}">
+                                        <input type="hidden" name="dir" value="{{ dir }}">
+                                        <input type="hidden" name="status" value="{{ status }}">
+                                        <input type="hidden" name="page" value="{{ page }}">
+                                        <button class="btn btn-danger btn-sm" type="submit">Supprimer</button>
+                                    </form>
+                                    {% if can_delete %}
+                                        <form action="{{ base_url }}commandes/{{ o.id }}/supprimer-definitivement" method="post" data-loading data-confirm="Supprimer définitivement cette commande ? Cette action est irréversible.">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                            <input type="hidden" name="q" value="{{ q }}">
+                                            <input type="hidden" name="sort" value="{{ sort }}">
+                                            <input type="hidden" name="dir" value="{{ dir }}">
+                                            <input type="hidden" name="status" value="{{ status }}">
+                                            <input type="hidden" name="page" value="{{ page }}">
+                                            <button class="btn btn-danger btn-sm" type="submit">Supprimer définitivement</button>
+                                        </form>
+                                    {% endif %}
+                                </td>
+                            {% endif %}
                         </tr>
                     {% endfor %}
                 </tbody>
             </table>
         </div>
 
-        <div class="pagination">
-            {% if page > 1 %}
-                <a href="{{ base_url }}commandes?page={{ page - 1 }}&sort={{ sort }}&dir={{ dir }}&q={{ q|url_encode }}&status={{ status|url_encode }}">Precedent</a>
-            {% endif %}
-            <span class="muted">Page {{ page }} / {{ pages }}</span>
-            {% if page < pages %}
-                <a href="{{ base_url }}commandes?page={{ page + 1 }}&sort={{ sort }}&dir={{ dir }}&q={{ q|url_encode }}&status={{ status|url_encode }}">Suivant</a>
-            {% endif %}
-        </div>
+        {% include 'partial/pagination.twig' with {
+            path: 'commandes',
+            page: page,
+            pages: pages,
+            query: {q: q, sort: sort, dir: dir, status: status}
+        } %}
     {% endif %}
 </div>
 {% endblock %}

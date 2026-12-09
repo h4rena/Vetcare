@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Unit;
 
-use App\Utils\Config;
 use App\Controller\HomeController;
 use flight\Engine;
+use flight\Session;
 use PHPUnit\Framework\TestCase;
 
 class HomeControllerTest extends TestCase
@@ -21,16 +21,30 @@ class HomeControllerTest extends TestCase
 
         $app->expects($this->once())
             ->method('render')
-            ->with('index');
+            ->with('index', ['flash' => null]);
 
-        $config = new Config([
-            'app' => [
-                'env' => 'testing',
-                'debug' => true,
-            ],
-        ]);
-
-        $controller = new HomeController($app, $config);
+        $session = new Session(['test_mode' => true, 'auto_commit' => false]);
+        $controller = new HomeController($app, $session);
         $controller->index();
+    }
+
+    public function testIndexPassesAndConsumesFlashMessage(): void
+    {
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['render'])
+            ->getMock();
+        $session = new Session(['test_mode' => true, 'auto_commit' => false]);
+        $session->set('flash', ['type' => 'success', 'message' => 'Connexion réussie.']);
+
+        $app->expects($this->once())
+            ->method('render')
+            ->with('index', [
+                'flash' => ['type' => 'success', 'message' => 'Connexion réussie.'],
+            ]);
+
+        (new HomeController($app, $session))->index();
+
+        self::assertNull($session->get('flash'));
     }
 }

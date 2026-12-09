@@ -1,0 +1,84 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Mon profil — VetCare{% endblock %}
+{% block main_class %}page-main page-main-narrow{% endblock %}
+
+{% block body %}
+{% include 'partial/breadcrumbs.twig' with {breadcrumbs: [
+    {label: 'Accueil', url: '/'},
+    {label: 'Mon profil'}
+]} only %}
+
+<div class="card auth-card">
+    <p class="hero-kicker">Mon compte</p>
+    <h1>Profil</h1>
+    <p class="muted">Modifiez votre nom et votre adresse e-mail.</p>
+
+    {% include 'partial/flash.twig' with {flash: flash} only %}
+    {% include 'partial/form_errors.twig' with {errors: errors} only %}
+
+    <form action="{{ base_url }}profil" method="post" data-loading>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+        <div class="form-group">
+            <label for="nom">Nom</label>
+            <input type="text" id="nom" name="nom" value="{{ values.nom }}" maxlength="255" required>
+            {% if errors.nom %}<p class="field-error">{{ errors.nom }}</p>{% endif %}
+        </div>
+
+        <div class="form-group">
+            <label for="email">Adresse e-mail</label>
+            <input type="email" id="email" name="email" value="{{ values.email }}" maxlength="255" required>
+            {% if errors.email %}<p class="field-error">{{ errors.email }}</p>{% endif %}
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Enregistrer</button>
+        </div>
+    </form>
+
+    <div class="form-footer">
+        <p><a href="{{ base_url }}">Retour a l'accueil</a></p>
+    </div>
+</div>
+
+<div class="card auth-card">
+    <p class="hero-kicker">Securite</p>
+    <h2>Changer le mot de passe</h2>
+    <p class="muted">Saisissez votre mot de passe actuel, puis choisissez un nouveau mot de passe.</p>
+
+    {% include 'partial/form_errors.twig' with {errors: password_errors} only %}
+
+    <form action="{{ base_url }}profil/mot-de-passe" method="post" data-loading>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+        <div class="form-group">
+            <label for="ancien_mot_de_passe">Ancien mot de passe</label>
+            <input type="password" id="ancien_mot_de_passe" name="ancien_mot_de_passe" autocomplete="current-password" required>
+            {% if password_errors.ancien_mot_de_passe %}
+                <p class="field-error">{{ password_errors.ancien_mot_de_passe }}</p>
+            {% endif %}
+        </div>
+
+        <div class="form-group">
+            <label for="mot_de_passe">Nouveau mot de passe</label>
+            <input type="password" id="mot_de_passe" name="mot_de_passe" autocomplete="new-password" minlength="8" required>
+            {% if password_errors.mot_de_passe %}
+                <p class="field-error">{{ password_errors.mot_de_passe }}</p>
+            {% endif %}
+        </div>
+
+        <div class="form-group">
+            <label for="confirmation">Confirmer le nouveau mot de passe</label>
+            <input type="password" id="confirmation" name="confirmation" autocomplete="new-password" minlength="8" required>
+            {% if password_errors.confirmation %}
+                <p class="field-error">{{ password_errors.confirmation }}</p>
+            {% endif %}
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Modifier le mot de passe</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

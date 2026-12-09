@@ -8,6 +8,7 @@ use App\Controller\ProductController;
 use App\Model\ProductModel;
 use App\Utils\ListQuery;
 use flight\Engine;
+use flight\net\Response;
 use flight\net\Request;
 use PHPUnit\Framework\TestCase;
 
@@ -70,5 +71,39 @@ final class ProductControllerTest extends TestCase
 
         $controller = new ProductController($app, $model);
         $controller->index();
+    }
+
+    public function testShowRendersProductDetails(): void
+    {
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['render'])
+            ->getMock();
+        $product = ['id' => 4, 'libelle' => 'Croquettes', 'categorie' => 'Aliment'];
+
+        $model = $this->createMock(ProductModel::class);
+        $model->expects($this->once())->method('detail')->with(4)->willReturn($product);
+        $app->expects($this->once())
+            ->method('render')
+            ->with('products/show', ['product' => $product]);
+
+        (new ProductController($app, $model))->show('4');
+    }
+
+    public function testShowRendersNotFoundPageWhenProductDoesNotExist(): void
+    {
+        $response = $this->createMock(Response::class);
+        $response->expects($this->once())->method('status')->with(404);
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['render', 'response'])
+            ->getMock();
+        $app->method('response')->willReturn($response);
+        $app->expects($this->once())->method('render')->with('errors/404');
+
+        $model = $this->createMock(ProductModel::class);
+        $model->expects($this->once())->method('detail')->with(404)->willReturn(null);
+
+        (new ProductController($app, $model))->show('404');
     }
 }

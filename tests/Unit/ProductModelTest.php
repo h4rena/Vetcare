@@ -61,6 +61,25 @@ final class ProductModelTest extends TestCase
         self::assertSame(1, $result['category']);
     }
 
+    public function testDetailReturnsProductAndCategoryOrNullWhenMissing(): void
+    {
+        $db = $this->createDatabase();
+        $db->exec("INSERT INTO category (id, libelle) VALUES (1, 'Aliment')");
+        $db->exec(
+            "INSERT INTO product (id, id_category, libelle, description, prix_unitaire)"
+            . " VALUES (1, 1, 'Croquettes', 'Boeuf', 10)"
+        );
+
+        $model = new ProductModel($db);
+        $product = $model->detail(1);
+
+        self::assertNotNull($product);
+        self::assertSame(1, $product['id']);
+        self::assertSame('Croquettes', $product['libelle']);
+        self::assertSame('Aliment', $product['categorie']);
+        self::assertNull($model->detail(999));
+    }
+
     private function createDatabase(): SimplePdo
     {
         $db = new SimplePdo('sqlite::memory:');

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit;
 
 use App\Model\CustomerModel;
+use App\Utils\ListQuery;
 use flight\database\SimplePdo;
 use PHPUnit\Framework\TestCase;
 
@@ -52,15 +53,40 @@ final class CustomerModelTest extends TestCase
         self::assertSame('Rue B', $customer['adresse']);
     }
 
+    public function testSoftDeleteHidesCustomerFromListsAndDetails(): void
+    {
+        $db = $this->createDatabase();
+        $db->exec("INSERT INTO customer (id, nom, prenom, num, adresse) VALUES (1, 'Martin', 'Lea', '0123', 'Rue A')");
+        $model = new CustomerModel($db);
+
+        self::assertTrue($model->softDelete(1));
+        self::assertFalse($model->softDelete(1));
+        self::assertSame(0, $model->getCustomers(new ListQuery([], CustomerModel::allowedSorts()))['total']);
+        self::assertNull($model->detail(1));
+    }
+
+    public function testPermanentDeleteIsBlockedWhenCustomerHasRelations(): void
+    {
+        $db = $this->createDatabase();
+        $db->exec("INSERT INTO customer (id, nom, prenom, num, adresse) VALUES (1, 'Martin', 'Lea', '0123', 'Rue A')");
+        $db->exec('INSERT INTO animal_customer (id_animal, id_customer) VALUES (1, 1)');
+
+        self::assertSame('has_relations', (new CustomerModel($db))->hardDelete(1));
+        $statement = $db->prepare('SELECT COUNT(*) FROM customer');
+        $statement->execute();
+        self::assertSame(1, (int) $statement->fetchColumn());
+    }
+
     private function createDatabase(): SimplePdo
     {
         $db = new SimplePdo('sqlite::memory:');
-        $db->exec('CREATE TABLE customer (id INTEGER PRIMARY KEY, nom TEXT, prenom TEXT, num TEXT, adresse TEXT)');
+        $db->exec('CREATE TABLE customer (id INTEGER PRIMARY KEY, nom TEXT, prenom TEXT, num TEXT, adresse TEXT, deleted_at TEXT)');
         $db->exec('CREATE TABLE race (id INTEGER PRIMARY KEY, libelle TEXT)');
         $db->exec('CREATE TABLE type_animal (id INTEGER PRIMARY KEY, id_race INTEGER, libelle TEXT)');
-        $db->exec('CREATE TABLE animal (id INTEGER PRIMARY KEY, id_type_animal INTEGER, nom TEXT, date_naissance TEXT, poids NUMERIC, sexe TEXT)');
+        $db->exec('CREATE TABLE animal (id INTEGER PRIMARY KEY, id_type_animal INTEGER, nom TEXT, date_naissance TEXT, poids NUMERIC, sexe TEXT, deleted_at TEXT)');
         $db->exec('CREATE TABLE animal_customer (id INTEGER PRIMARY KEY, id_animal INTEGER, id_customer INTEGER)');
-        $db->exec('CREATE TABLE orders (id INTEGER PRIMARY KEY, id_customer INTEGER, date_commande TEXT, status TEXT)');
+        $db->exec('CREATE TABLE orders (id INTEGER PRIMARY KEY, id_customer INTEGER, date_commande TEXT, status TEXT, deleted_at TEXT)');
+        $db->exec('CREATE TABLE consultation (id INTEGER PRIMARY KEY, id_customer INTEGER, id_animal INTEGER)');
 
         return $db;
     }

@@ -4,16 +4,19 @@
 {% block title %}Accueil — VetCare{% endblock %}
 
 {% block body %}
+{% include 'partial/flash.twig' with {flash: flash} only %}
+
 <section class="hero">
     <div>
         <span class="hero-kicker">Clinique veterinaire</span>
         <h1>Gerez votre clinique simplement, au quotidien.</h1>
         <p>VetCare centralise les clients, les animaux, les produits et les commandes dans une interface claire pour toute l equipe.</p>
         <div class="hero-actions">
-            {% if utilisateur %}
+            {% if utilisateur and utilisateur.role is defined and utilisateur.role in ['utilisateur', 'gestionnaire', 'admin'] %}
                 <a class="btn btn-primary" href="{{ base_url }}clients">Voir les clients</a>
+                <a class="btn btn-secondary" href="{{ base_url }}animaux">Voir les animaux</a>
                 <a class="btn btn-secondary" href="{{ base_url }}commandes">Voir les commandes</a>
-            {% else %}
+            {% elseif not utilisateur %}
                 <a class="btn btn-primary" href="{{ base_url }}connexion">Se connecter</a>
                 <a class="btn btn-secondary" href="{{ base_url }}inscription">Creer un compte</a>
             {% endif %}
@@ -38,7 +41,11 @@
             <div class="feature-icon">C</div>
             <h3>Clients</h3>
             <p>Consultez les coordonnees des clients, retrouvez leurs informations et gerez leurs fiches.</p>
-            <a class="link-arrow" href="{{ base_url }}clients">Acceder aux clients</a>
+            {% if utilisateur and utilisateur.role is defined and utilisateur.role in ['utilisateur', 'gestionnaire', 'admin'] %}
+                <a class="link-arrow" href="{{ base_url }}clients">Acceder aux clients</a>
+            {% elseif not utilisateur %}
+                <a class="link-arrow" href="{{ base_url }}connexion">Connexion requise</a>
+            {% endif %}
         </article>
         <article class="feature-card">
             <div class="feature-icon">P</div>
@@ -50,7 +57,11 @@
             <div class="feature-icon">O</div>
             <h3>Commandes</h3>
             <p>Suivez les commandes et leur statut pour garder une bonne organisation au quotidien.</p>
-            <a class="link-arrow" href="{{ base_url }}commandes">Acceder aux commandes</a>
+            {% if utilisateur and utilisateur.role is defined and utilisateur.role in ['utilisateur', 'gestionnaire', 'admin'] %}
+                <a class="link-arrow" href="{{ base_url }}commandes">Acceder aux commandes</a>
+            {% elseif not utilisateur %}
+                <a class="link-arrow" href="{{ base_url }}connexion">Connexion requise</a>
+            {% endif %}
         </article>
     </div>
 </section>

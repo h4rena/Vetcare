@@ -8,8 +8,10 @@
     {% block styles %}{% endblock %}
 </head>
 <body>
+    <a class="skip-link" href="#main-content">Aller au contenu principal</a>
     {{ include('partial/menu.twig') }}
-    <main class="{% block main_class %}page-main{% endblock %}">
+    <div id="action-status" class="sr-only" role="status" aria-live="polite"></div>
+    <main id="main-content" class="{% block main_class %}page-main{% endblock %}">
         {% block body %}{% endblock %}
     </main>
     <footer class="site-footer">
@@ -19,11 +21,17 @@
             </div>
             <div class="footer-links">
                 <a href="{{ base_url }}">Accueil</a>
-                <a href="{{ base_url }}clients">Clients</a>
                 <a href="{{ base_url }}produits">Produits</a>
-                <a href="{{ base_url }}commandes">Commandes</a>
+                {% if utilisateur and utilisateur.role is defined and utilisateur.role in ['utilisateur', 'gestionnaire', 'admin'] %}
+                    <a href="{{ base_url }}animaux">Animaux</a>
+                {% endif %}
+                {% if utilisateur and utilisateur.role is defined and utilisateur.role in ['gestionnaire', 'admin'] %}
+                    <a href="{{ base_url }}clients">Clients</a>
+                    <a href="{{ base_url }}commandes">Commandes</a>
+                {% endif %}
             </div>
         </div>
     </footer>
+    <script src="{{ base_url }}assets/js/app.js" nonce="{{ csp_nonce }}" defer></script>
 </body>
 </html>

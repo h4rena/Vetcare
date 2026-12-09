@@ -167,10 +167,18 @@ Full env→config map: **`AGENTS.md`**.
 | `composer analyse` | PHPStan level 8 |
 | `composer check` | PHPUnit + PHPStan |
 | `php runway migrate` | Apply migrations for active driver (`.sql` / `.mysql.sql`) |
+| `php runway admin:initialize <email>` | Promote an existing account to the first administrator (only when no admin exists) |
 | `php runway --help` | List CLI commands |
 | `php runway config:get` / `config:set` | File config helpers |
 
 Only rely on commands that actually appear in `php runway --help` for your install.
+
+### Roles des listes
+
+- Les rôles `gestionnaire` et `admin` peuvent consulter les clients et les commandes et en créer.
+- Seul `admin` peut supprimer les clients ou commandes; seul `admin` peut attribuer les rôles depuis `/utilisateurs`.
+- Pour initialiser le premier administrateur, inscrivez d’abord son compte puis lancez `php runway admin:initialize <email>`. La commande refuse de fonctionner si un admin existe déjà.
+- La migration `20261209120000_seed_demo_customers_orders` ajoute six clients et commandes fictifs; elle peut être relancée sans dupliquer ces exemples.
 
 ---
 

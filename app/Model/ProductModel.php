@@ -91,4 +91,20 @@ class ProductModel
             'category' => $category,
         ];
     }
+
+    /** @return array<string, mixed>|null */
+    public function detail(int $id): ?array
+    {
+        $statement = $this->db->prepare(
+            'SELECT p.id, p.libelle, p.description, p.prix_unitaire, p.image,'
+                . ' p.id_category, c.libelle AS categorie'
+                . ' FROM product p LEFT JOIN category c ON c.id = p.id_category'
+                . ' WHERE p.id = :id'
+        );
+        $statement->execute([':id' => $id]);
+        /** @var array<string, mixed>|false $product */
+        $product = $statement->fetch(PDO::FETCH_ASSOC);
+
+        return $product === false ? null : $product;
+    }
 }

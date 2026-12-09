@@ -2,48 +2,6 @@
 
 {% block title %}Produits — VetCare{% endblock %}
 
-{% block head %}
-<style nonce="{{ csp_nonce }}">
-    .product-sort { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin-bottom: 1rem; }
-    .product-sort a { font-size: 0.9rem; }
-    .product-sort a.active { font-weight: 700; text-decoration: underline; }
-    .product-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-        gap: 1rem;
-    }
-    .product-card {
-        background: var(--panel);
-        border: 1px solid var(--border);
-        border-radius: 10px;
-        overflow: hidden;
-        display: flex;
-        flex-direction: column;
-    }
-    .product-card__media {
-        aspect-ratio: 4 / 3;
-        background: #0b1018;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        color: var(--muted);
-        font-size: 0.85rem;
-        text-align: center;
-    }
-    .product-card__media img {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-        display: block;
-    }
-    .product-card__body { padding: 0.9rem 1rem 1.1rem; display: flex; flex-direction: column; gap: 0.35rem; }
-    .product-card__body h2 { font-size: 1.05rem; margin: 0; }
-    .product-card__category { color: var(--muted); font-size: 0.85rem; margin: 0; }
-    .product-card__price { font-weight: 700; color: var(--accent); margin: 0; }
-    .product-card__description { margin: 0; font-size: 0.9rem; }
-</style>
-{% endblock %}
-
 {% block body %}
 <div class="card">
     <div class="page-header">
@@ -81,10 +39,22 @@
 </div>
 
 <div class="card">
-    <p class="muted">{{ total }} produit(s)</p>
-
     {% if items is empty %}
-        <p class="empty-state">Aucun produit trouve.</p>
+        {% if q or category %}
+            {% include 'partial/empty_state.twig' with {
+                icon: 'P',
+                title: 'Aucun produit ne correspond à ces filtres.',
+                message: 'Essayez un autre libellé, une autre catégorie, ou affichez tout le catalogue.',
+                action_url: base_url ~ 'produits?sort=' ~ sort ~ '&dir=' ~ dir,
+                action_label: 'Afficher tout le catalogue'
+            } only %}
+        {% else %}
+            {% include 'partial/empty_state.twig' with {
+                icon: 'P',
+                title: 'Le catalogue est vide pour le moment.',
+                message: 'Les produits ajoutés à la clinique apparaîtront ici automatiquement.'
+            } only %}
+        {% endif %}
     {% else %}
         {% set sortLinks = [
             {'key': 'id', 'label': 'ID'},
@@ -92,53 +62,56 @@
             {'key': 'categorie', 'label': 'Categorie'},
             {'key': 'prix_unitaire', 'label': 'Prix'}
         ] %}
-        <nav class="product-sort" aria-label="Trier les produits">
-            <span class="muted">Trier :</span>
-            {% for link in sortLinks %}
-                {% set nextDir = sort == link.key and dir == 'asc' ? 'desc' : 'asc' %}
-                <a href="{{ base_url }}produits?sort={{ link.key }}&dir={{ nextDir }}&q={{ q|url_encode }}&category={{ category }}&page=1"
-                   class="{{ sort == link.key ? 'active' }}"
-                   {% if sort == link.key %}aria-current="true"{% endif %}>
-                    {{ link.label }}{% if sort == link.key %} {{ dir == 'asc' ? '↑' : '↓' }}{% endif %}
-                </a>
-            {% endfor %}
-        </nav>
+        <div class="catalog-toolbar">
+            <div class="catalog-sort">
+                <span class="muted">Trier :</span>
+                {% for link in sortLinks %}
+                    {% set nextDir = sort == link.key and dir == 'asc' ? 'desc' : 'asc' %}
+                    <a class="sort-chip {{ sort == link.key ? 'is-active' }}"
+                       href="{{ base_url }}produits?sort={{ link.key }}&dir={{ nextDir }}&q={{ q|url_encode }}&category={{ category }}&page=1"
+                       {% if sort == link.key %}aria-current="true"{% endif %}>
+                        {{ link.label }}{% if sort == link.key %} {{ dir == 'asc' ? '↑' : '↓' }}{% endif %}
+                    </a>
+                {% endfor %}
+            </div>
+            <span class="badge badge-info">{{ total }} produit(s)</span>
+        </div>
 
         <div class="product-grid">
             {% for p in items %}
                 <article class="product-card">
-                    <div class="product-card__media">
-                        {% if p.image %}
-                            {% if p.image starts with 'http' %}
-                                {% set imageSrc = p.image %}
+                    <a class="product-card__link" href="{{ base_url }}produits/{{ p.id }}">
+                        <div class="product-card__media">
+                            {% if p.image %}
+                                {% if p.image starts with 'http' %}
+                                    {% set imageSrc = p.image %}
+                                {% else %}
+                                    {% set imageSrc = base_url ~ p.image|trim('/') %}
+                                {% endif %}
+                                <img src="{{ imageSrc }}" alt="{{ p.libelle }}" loading="lazy">
                             {% else %}
-                                {% set imageSrc = base_url ~ p.image|trim('/') %}
+                                <span>Image à venir</span>
                             {% endif %}
-                            <img src="{{ imageSrc }}" alt="{{ p.libelle }}" loading="lazy">
-                        {% else %}
-                            <span>Image a venir</span>
-                        {% endif %}
-                    </div>
-                    <div class="product-card__body">
-                        <h2>{{ p.libelle }}</h2>
-                        <p class="product-card__category">{{ p.categorie ?? 'Sans categorie' }}</p>
-                        <p class="product-card__price">{{ p.prix_unitaire }}</p>
-                        {% if p.description %}
-                            <p class="product-card__description">{{ p.description }}</p>
-                        {% endif %}
-                    </div>
+                        </div>
+                        <div class="product-card__body">
+                            <span class="badge">{{ p.categorie ?? 'Sans categorie' }}</span>
+                            <h2>{{ p.libelle }}</h2>
+                            <p class="product-card__price">{{ p.prix_unitaire }}</p>
+                            {% if p.description %}
+                                <p class="product-card__description">{{ p.description }}</p>
+                            {% endif %}
+                        </div>
+                    </a>
                 </article>
             {% endfor %}
         </div>
 
-        <p>
-            {% include 'partial/pagination.twig' with {
-                path: 'produits',
-                page: page,
-                pages: pages,
-                query: {q: q, sort: sort, dir: dir, category: category}
-            } %}
-        </p>
+        {% include 'partial/pagination.twig' with {
+            path: 'produits',
+            page: page,
+            pages: pages,
+            query: {q: q, sort: sort, dir: dir, category: category}
+        } %}
     {% endif %}
 </div>
 {% endblock %}

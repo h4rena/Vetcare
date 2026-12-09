@@ -1,0 +1,16 @@
+{% if breadcrumbs is defined and breadcrumbs is not empty %}
+<nav class="breadcrumbs" aria-label="Fil d'Ariane">
+    <ol>
+        {% for crumb in breadcrumbs %}
+            <li>
+                {% if crumb.url is defined and crumb.url and not loop.last %}
+                    {% set crumbPath = crumb.url starts with '/' ? crumb.url|slice(1) : crumb.url %}
+                    <a href="{{ base_url }}{{ crumbPath }}">{{ crumb.label }}</a>
+                {% else %}
+                    <span{% if loop.last %} aria-current="page"{% endif %}>{{ crumb.label }}</span>
+                {% endif %}
+            </li>
+        {% endfor %}
+    </ol>
+</nav>
+{% endif %}

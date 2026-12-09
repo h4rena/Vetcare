@@ -14,80 +14,139 @@ class DashboardModel
 
     /**
      * @return array{
-     *     metrics: array{customers: int, animals: int, open_orders: int, month_orders: int},
-     *     chart: array<int, array{label: string, count: int, x: int, y: int, height: int, value_y: int}>,
-     *     has_orders: bool
+     *     metrics: array{customers: int, animals: int, open_orders: int, today_orders: int, period_orders: int, revenue: float},
+     *     chart: list<array{label: string, axis_label: string, orders: int, revenue: float, x: float, width: float, y: int, height: int}>,
+     *     has_chart_data: bool,
+     *     chart_grouping: 'day'|'month'
      * }
      */
-    public function overview(?DateTimeImmutable $now = null): array
-    {
-        $now = $now ?? new DateTimeImmutable();
-        $monthStart = $now->modify('first day of this month')->setTime(0, 0);
-        $periodStart = $monthStart->modify('-5 months');
-        $periodEnd = $monthStart->modify('+1 month');
-        $dateParams = [
-            ':start' => $monthStart->format('Y-m-d'),
-            ':end' => $periodEnd->format('Y-m-d'),
-        ];
+    public function overview(
+        DateTimeImmutable $from,
+        DateTimeImmutable $to,
+        DateTimeImmutable $today
+    ): array {
+        $from = $from->setTime(0, 0);
+        $to = $to->setTime(0, 0);
+        $today = $today->setTime(0, 0);
+        $periodEnd = $to->modify('+1 day');
+        $todayEnd = $today->modify('+1 day');
 
         $metrics = [
-            'customers' => $this->count('SELECT COUNT(*) FROM customer'),
-            'animals' => $this->count('SELECT COUNT(*) FROM animal'),
+            'customers' => $this->count('SELECT COUNT(*) FROM customer WHERE deleted_at IS NULL'),
+            'animals' => $this->count('SELECT COUNT(*) FROM animal WHERE deleted_at IS NULL'),
             'open_orders' => $this->count(
-                'SELECT COUNT(*) FROM orders WHERE status = :status',
+                'SELECT COUNT(*) FROM orders WHERE status = :status AND deleted_at IS NULL',
                 [':status' => 'en cours']
             ),
-            'month_orders' => $this->count(
-                'SELECT COUNT(*) FROM orders WHERE date_commande >= :start AND date_commande < :end',
-                $dateParams
+            'today_orders' => $this->count(
+                'SELECT COUNT(*) FROM orders'
+                    . ' WHERE date_commande >= :start AND date_commande < :end'
+                    . ' AND deleted_at IS NULL',
+                [
+                    ':start' => $today->format('Y-m-d'),
+                    ':end' => $todayEnd->format('Y-m-d'),
+                ]
+            ),
+            'period_orders' => $this->count(
+                'SELECT COUNT(*) FROM orders'
+                    . ' WHERE date_commande >= :start AND date_commande < :end'
+                    . ' AND deleted_at IS NULL',
+                [
+                    ':start' => $from->format('Y-m-d'),
+                    ':end' => $periodEnd->format('Y-m-d'),
+                ]
             ),
         ];
 
+        $days = (int) $from->diff($to)->format('%a') + 1;
+        $grouping = $days <= 31 ? 'day' : 'month';
+        $periodExpression = $grouping === 'day'
+            ? 'SUBSTR(o.date_commande, 1, 10)'
+            : 'SUBSTR(o.date_commande, 1, 7)';
+
         $statement = $this->db->prepare(
-            'SELECT SUBSTR(date_commande, 1, 7) AS month, COUNT(*) AS order_count'
-                . ' FROM orders'
-                . ' WHERE date_commande >= :start AND date_commande < :end'
-                . ' GROUP BY SUBSTR(date_commande, 1, 7)'
-                . ' ORDER BY month ASC'
+            'SELECT ' . $periodExpression . ' AS period,'
+                . ' COUNT(DISTINCT o.id) AS delivered_orders,'
+                . ' COALESCE(SUM(ol.sous_total), 0) AS revenue'
+                . ' FROM orders o'
+                . ' LEFT JOIN order_line ol ON ol.id_order = o.id'
+                . ' WHERE o.date_commande >= :start AND o.date_commande < :end'
+                . ' AND o.status = :status AND o.deleted_at IS NULL'
+                . ' GROUP BY ' . $periodExpression
+                . ' ORDER BY period ASC'
         );
         $statement->execute([
-            ':start' => $periodStart->format('Y-m-d'),
+            ':start' => $from->format('Y-m-d'),
             ':end' => $periodEnd->format('Y-m-d'),
+            ':status' => 'livrée',
         ]);
-        /** @var array<int, array{month: string, order_count: int|string}> $rows */
+        /** @var array<int, array{period: string, delivered_orders: int|string, revenue: int|float|string}> $rows */
         $rows = $statement->fetchAll(PDO::FETCH_ASSOC);
-        $counts = [];
-        foreach ($rows as $row) {
-            $counts[$row['month']] = (int) $row['order_count'];
-        }
 
-        $chart = [];
-        $maxCount = 1;
-        for ($index = 0; $index < 6; $index++) {
-            $month = $periodStart->modify('+' . $index . ' months');
-            $count = $counts[$month->format('Y-m')] ?? 0;
-            $maxCount = max($maxCount, $count);
-            $chart[] = [
-                'label' => $month->format('m/Y'),
-                'count' => $count,
-                'x' => 46 + ($index * 96),
-                'y' => 178,
-                'height' => 0,
-                'value_y' => 170,
+        $periodValues = [];
+        foreach ($rows as $row) {
+            $periodValues[$row['period']] = [
+                'orders' => (int) $row['delivered_orders'],
+                'revenue' => (float) $row['revenue'],
             ];
         }
 
-        foreach ($chart as $index => $point) {
-            $height = $point['count'] === 0 ? 0 : (int) round($point['count'] / $maxCount * 132);
-            $chart[$index]['height'] = $height;
-            $chart[$index]['y'] = 178 - $height;
-            $chart[$index]['value_y'] = max(18, 168 - $height);
+        $firstBucket = $grouping === 'day'
+            ? $from
+            : $from->modify('first day of this month');
+        $lastBucket = $grouping === 'day'
+            ? $to
+            : $to->modify('first day of this month');
+        $increment = $grouping === 'day' ? '+1 day' : '+1 month';
+
+        $buckets = [];
+        for ($date = $firstBucket; $date <= $lastBucket; $date = $date->modify($increment)) {
+            $key = $grouping === 'day' ? $date->format('Y-m-d') : $date->format('Y-m');
+            $buckets[] = [
+                'key' => $key,
+                'label' => $grouping === 'day' ? $date->format('d/m/Y') : $date->format('m/Y'),
+                'orders' => $periodValues[$key]['orders'] ?? 0,
+                'revenue' => $periodValues[$key]['revenue'] ?? 0.0,
+            ];
         }
+
+        $maxRevenue = 0.0;
+        foreach ($buckets as $bucket) {
+            $maxRevenue = max($maxRevenue, $bucket['revenue']);
+        }
+        $maxRevenue = max(1.0, $maxRevenue);
+        $slotWidth = 570 / count($buckets);
+        $barWidth = min(48.0, $slotWidth * 0.66);
+        $labelStep = max(1, (int) ceil(count($buckets) / 14));
+
+        $chart = [];
+        foreach ($buckets as $index => $bucket) {
+            $height = $bucket['revenue'] > 0
+                ? max(3, (int) round($bucket['revenue'] / $maxRevenue * 132))
+                : 0;
+            $chart[] = [
+                'label' => $bucket['label'],
+                'axis_label' => $index % $labelStep === 0 || $index === count($buckets) - 1
+                    ? $grouping === 'day'
+                        ? substr($bucket['label'], 0, 5)
+                        : $bucket['label']
+                    : '',
+                'orders' => $bucket['orders'],
+                'revenue' => $bucket['revenue'],
+                'x' => 30 + ($index * $slotWidth) + (($slotWidth - $barWidth) / 2),
+                'width' => $barWidth,
+                'y' => 178 - $height,
+                'height' => $height,
+            ];
+        }
+
+        $metrics['revenue'] = array_sum(array_column($chart, 'revenue'));
 
         return [
             'metrics' => $metrics,
             'chart' => $chart,
-            'has_orders' => array_sum(array_column($chart, 'count')) > 0,
+            'has_chart_data' => array_sum(array_column($chart, 'orders')) > 0,
+            'chart_grouping' => $grouping,
         ];
     }
 

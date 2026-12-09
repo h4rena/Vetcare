@@ -31,4 +31,20 @@ class ProductController
 
         $this->app->render('products/index', $result);
     }
+
+    /**
+     * @param string|int $id
+     */
+    public function show($id): void
+    {
+        $product = $this->model->detail((int) $id);
+
+        if ($product === null) {
+            $this->app->response()->status(404);
+            $this->app->render('errors/404');
+            return;
+        }
+
+        $this->app->render('products/show', ['product' => $product]);
+    }
 }
