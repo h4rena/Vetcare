@@ -1,11 +1,15 @@
 {% extends 'layout.twig' %}
 
-{% block title %}Acces refuse — Clinique veterinaire{% endblock %}
+{% block title %}Acces refuse — VetCare{% endblock %}
+{% block main_class %}page-main page-main-narrow{% endblock %}
 
 {% block body %}
-<section class="card">
+<div class="card">
+    <p class="hero-kicker">Erreur 403</p>
     <h1>Acces refuse</h1>
-    <p>Cette page est reservee aux administrateurs.</p>
-    <p><a href="{{ base_url }}">Retour a l'accueil</a></p>
-</section>
+    <p class="muted">Cette page est reservee aux utilisateurs autorises.</p>
+    <div class="form-actions">
+        <a class="btn btn-primary" href="{{ base_url }}">Retour a l accueil</a>
+    </div>
+</div>
 {% endblock %}

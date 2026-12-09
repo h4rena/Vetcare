@@ -1,39 +1,46 @@
 {% extends 'layout.twig' %}
 
-{% block title %}Connexion — FlightPHP Skeleton{% endblock %}
+{% block title %}Connexion — VetCare{% endblock %}
+{% block main_class %}page-main page-main-narrow{% endblock %}
 
 {% block body %}
-<div class="card">
+<div class="card auth-card">
+    <p class="hero-kicker">Espace equipe</p>
     <h1>Connexion</h1>
+    <p class="muted">Connectez-vous pour acceder a la gestion de la clinique.</p>
 
     {% if flash %}
-        <p class="flash flash-{{ flash.type }}">
+        <div class="alert alert-{{ flash.type }}">
             {{ flash.message }}
             {% if flash.link %}
-                <br><a href="{{ flash.link }}">Réinitialiser mon mot de passe</a>
+                <div><a href="{{ flash.link }}">Reinitialiser mon mot de passe</a></div>
             {% endif %}
-        </p>
+        </div>
     {% endif %}
 
     {% if deconnecte %}
-        <p class="flash flash-success">Vous êtes déconnecté.</p>
+        <div class="alert alert-success">Vous etes deconnecte.</div>
     {% endif %}
 
     <form action="{{ base_url }}connexion" method="POST">
-        <div>
-            <label for="email">Adresse e-mail</label><br>
+        <div class="form-group">
+            <label for="email">Adresse e-mail</label>
             <input type="email" id="email" name="email" required>
         </div>
 
-        <div>
-            <label for="mot_de_passe">Mot de passe</label><br>
+        <div class="form-group">
+            <label for="mot_de_passe">Mot de passe</label>
             <input type="password" id="mot_de_passe" name="mot_de_passe" required>
         </div>
 
-        <p><button type="submit">Se connecter</button></p>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Se connecter</button>
+        </div>
     </form>
 
-    <p><a href="{{ base_url }}mot-de-passe-oublie">Mot de passe oublié ?</a></p>
-    <p>Pas encore de compte ? <a href="{{ base_url }}inscription">Créer un compte</a></p>
+    <div class="form-footer">
+        <p><a href="{{ base_url }}mot-de-passe-oublie">Mot de passe oublie ?</a></p>
+        <p>Pas encore de compte ? <a href="{{ base_url }}inscription">Creer un compte</a></p>
+    </div>
 </div>
 {% endblock %}

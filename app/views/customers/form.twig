@@ -1,16 +1,18 @@
 {% extends 'layout.twig' %}
 
-{% block title %}{{ title }} — Clinique veterinaire{% endblock %}
+{% block title %}{{ title }} — VetCare{% endblock %}
+{% block main_class %}page-main page-main-narrow{% endblock %}
 
 {% block body %}
 <p><a href="{{ base_url }}clients">Retour a la liste des clients</a></p>
 
 <section class="card">
     <h1>{{ title }}</h1>
+    <p class="muted">Renseignez les informations du client.</p>
 
     {% if errors %}
-        <div role="alert">
-            <p>Le formulaire contient des erreurs :</p>
+        <div class="alert alert-error" role="alert">
+            <strong>Le formulaire contient des erreurs :</strong>
             <ul>
                 {% for error in errors %}
                     <li>{{ error }}</li>
@@ -22,24 +24,27 @@
     <form action="{{ base_url }}{{ action|trim('/') }}" method="post">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 
-        <div>
-            <label for="nom">Nom</label><br>
+        <div class="form-group">
+            <label for="nom">Nom</label>
             <input type="text" id="nom" name="nom" value="{{ customer.nom }}" maxlength="255" required>
         </div>
-        <div>
-            <label for="prenom">Prenom</label><br>
+        <div class="form-group">
+            <label for="prenom">Prenom</label>
             <input type="text" id="prenom" name="prenom" value="{{ customer.prenom }}" maxlength="255" required>
         </div>
-        <div>
-            <label for="num">Telephone</label><br>
+        <div class="form-group">
+            <label for="num">Telephone</label>
             <input type="tel" id="num" name="num" value="{{ customer.num }}" maxlength="20" required>
         </div>
-        <div>
-            <label for="adresse">Adresse</label><br>
+        <div class="form-group">
+            <label for="adresse">Adresse</label>
             <input type="text" id="adresse" name="adresse" value="{{ customer.adresse }}" maxlength="255" required>
         </div>
 
-        <p><button type="submit">Enregistrer</button></p>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Enregistrer</button>
+            <a class="btn btn-secondary" href="{{ base_url }}clients">Annuler</a>
+        </div>
     </form>
 </section>
 {% endblock %}

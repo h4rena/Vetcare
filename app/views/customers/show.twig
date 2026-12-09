@@ -1,80 +1,90 @@
 {% extends 'layout.twig' %}
 
-{% block title %}Fiche client — Clinique veterinaire{% endblock %}
+{% block title %}Fiche client — VetCare{% endblock %}
 
 {% block body %}
 <p><a href="{{ base_url }}clients">Retour a la liste des clients</a></p>
 
 {% if flash %}
-    <p role="status">{{ flash.message }}</p>
+    <div class="alert alert-{{ flash.type }}">{{ flash.message }}</div>
 {% endif %}
 
 <section class="card">
-    <h1>{{ customer.prenom }} {{ customer.nom }}</h1>
-    <p><a href="{{ base_url }}clients/{{ customer.id }}/modifier">Modifier ce client</a></p>
-    <dl>
-        <dt>Numero de telephone</dt>
-        <dd>{{ customer.num }}</dd>
-        <dt>Adresse</dt>
-        <dd>{{ customer.adresse }}</dd>
-    </dl>
+    <div class="page-header">
+        <div>
+            <h1>{{ customer.prenom }} {{ customer.nom }}</h1>
+            <p class="muted">Fiche client</p>
+        </div>
+        <a class="btn btn-secondary" href="{{ base_url }}clients/{{ customer.id }}/modifier">Modifier</a>
+    </div>
+
+    <div class="detail-grid">
+        <div class="detail-label">Numero de telephone</div>
+        <div class="detail-value">{{ customer.num }}</div>
+        <div class="detail-label">Adresse</div>
+        <div class="detail-value">{{ customer.adresse }}</div>
+    </div>
 </section>
 
 <section class="card">
     <h2>Animaux associes</h2>
     {% if animals is empty %}
-        <p>Aucun animal associe a ce client.</p>
+        <p class="empty-state">Aucun animal associe a ce client.</p>
     {% else %}
-        <table>
-            <thead>
-                <tr>
-                    <th>Nom</th>
-                    <th>Type</th>
-                    <th>Race</th>
-                    <th>Date de naissance</th>
-                    <th>Poids</th>
-                    <th>Sexe</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for animal in animals %}
+        <div class="table-wrap">
+            <table>
+                <thead>
                     <tr>
-                        <td>{{ animal.nom }}</td>
-                        <td>{{ animal.type_animal }}</td>
-                        <td>{{ animal.race }}</td>
-                        <td>{{ animal.date_naissance }}</td>
-                        <td>{{ animal.poids }}</td>
-                        <td>{{ animal.sexe }}</td>
+                        <th>Nom</th>
+                        <th>Type</th>
+                        <th>Race</th>
+                        <th>Date de naissance</th>
+                        <th>Poids</th>
+                        <th>Sexe</th>
                     </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+                </thead>
+                <tbody>
+                    {% for animal in animals %}
+                        <tr>
+                            <td>{{ animal.nom }}</td>
+                            <td>{{ animal.type_animal }}</td>
+                            <td>{{ animal.race }}</td>
+                            <td>{{ animal.date_naissance }}</td>
+                            <td>{{ animal.poids }}</td>
+                            <td>{{ animal.sexe }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
     {% endif %}
 </section>
 
 <section class="card">
     <h2>Commandes</h2>
     {% if orders is empty %}
-        <p>Aucune commande pour ce client.</p>
+        <p class="empty-state">Aucune commande pour ce client.</p>
     {% else %}
-        <table>
-            <thead>
-                <tr>
-                    <th>Numero</th>
-                    <th>Date</th>
-                    <th>Statut</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for order in orders %}
+        <div class="table-wrap">
+            <table>
+                <thead>
                     <tr>
-                        <td>{{ order.id }}</td>
-                        <td>{{ order.date_commande }}</td>
-                        <td>{{ order.status }}</td>
+                        <th>Numero</th>
+                        <th>Date</th>
+                        <th>Statut</th>
                     </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+                </thead>
+                <tbody>
+                    {% for order in orders %}
+                        <tr>
+                            <td>{{ order.id }}</td>
+                            <td>{{ order.date_commande }}</td>
+                            <td><span class="badge">{{ order.status }}</span></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
     {% endif %}
 </section>
 {% endblock %}
