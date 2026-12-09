@@ -1,6 +1,6 @@
 {% extends 'layout.twig' %}
 
-{% block title %}Produits — Clinique veterinaire{% endblock %}
+{% block title %}Produits — VetCare{% endblock %}
 
 {% block head %}
 <style nonce="{{ csp_nonce }}">
@@ -46,24 +46,37 @@
 
 {% block body %}
 <div class="card">
-    <h1>Produits</h1>
+    <div class="page-header">
+        <div>
+            <h1>Produits</h1>
+            <p class="muted">Catalogue des produits de la clinique.</p>
+        </div>
+    </div>
 
-    <form method="get" action="{{ base_url }}produits">
-        <label for="q">Recherche</label><br>
-        <input type="text" id="q" name="q" value="{{ q }}" placeholder="Libelle ou description">
+    <form method="get" action="{{ base_url }}produits" class="form-inline">
+        <div class="form-group">
+            <label for="q">Recherche</label>
+            <input type="text" id="q" name="q" value="{{ q }}" placeholder="Libelle ou description">
+        </div>
 
-        <label for="category">Categorie</label>
-        <select id="category" name="category">
-            <option value="0">Toutes</option>
-            {% for cat in categories %}
-                <option value="{{ cat.id }}" {% if category == cat.id %}selected{% endif %}>{{ cat.libelle }}</option>
-            {% endfor %}
-        </select>
+        <div class="form-group form-group-sm">
+            <label for="category">Categorie</label>
+            <select id="category" name="category">
+                <option value="0">Toutes</option>
+                {% for cat in categories %}
+                    <option value="{{ cat.id }}" {% if category == cat.id %}selected{% endif %}>{{ cat.libelle }}</option>
+                {% endfor %}
+            </select>
+        </div>
 
         <input type="hidden" name="sort" value="{{ sort }}">
         <input type="hidden" name="dir" value="{{ dir }}">
-        <button type="submit">Filtrer</button>
-        {% if q or category %}<a href="{{ base_url }}produits?sort={{ sort }}&dir={{ dir }}">Effacer</a>{% endif %}
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Filtrer</button>
+            {% if q or category %}
+                <a class="btn btn-secondary" href="{{ base_url }}produits?sort={{ sort }}&dir={{ dir }}">Effacer</a>
+            {% endif %}
+        </div>
     </form>
 </div>
 
@@ -71,7 +84,7 @@
     <p class="muted">{{ total }} produit(s)</p>
 
     {% if items is empty %}
-        <p>Aucun produit trouve.</p>
+        <p class="empty-state">Aucun produit trouve.</p>
     {% else %}
         {% set sortLinks = [
             {'key': 'id', 'label': 'ID'},
