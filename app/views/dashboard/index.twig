@@ -1,11 +1,16 @@
 {% extends 'layout.twig' %}
 
-{% block title %}Tableau de bord — Clinique veterinaire{% endblock %}
+{% block title %}Tableau de bord — VetCare{% endblock %}
 
 {% block body %}
 <section class="card">
-    <h1>Tableau de bord</h1>
-    <p class="muted">Activite de la clinique</p>
+    <div class="page-header">
+        <div>
+            <h1>Tableau de bord</h1>
+            <p class="muted">Activite de la clinique veterinaire</p>
+        </div>
+        <a class="btn btn-secondary" href="{{ base_url }}clients">Voir les clients</a>
+    </div>
 
     <div class="dashboard-metrics">
         <article class="metric">
@@ -35,31 +40,15 @@
         <svg viewBox="0 0 620 230" role="img" aria-labelledby="orders-chart-title orders-chart-description" class="dashboard-chart">
             <title id="orders-chart-title">Commandes par mois</title>
             <desc id="orders-chart-description">Nombre de commandes creees pour chacun des six derniers mois.</desc>
-            <line x1="30" y1="178" x2="600" y2="178" stroke="currentColor" stroke-opacity="0.35" />
+            <line x1="30" y1="178" x2="600" y2="178" class="chart-line" />
             {% for point in chart %}
-                <rect x="{{ point.x }}" y="{{ point.y }}" width="48" height="{{ point.height }}" rx="2" fill="#3d8bfd" />
+                <rect x="{{ point.x }}" y="{{ point.y }}" width="48" height="{{ point.height }}" rx="4" class="chart-bar" />
                 <text x="{{ point.x + 24 }}" y="{{ point.value_y }}" text-anchor="middle">{{ point.count }}</text>
                 <text x="{{ point.x + 24 }}" y="207" text-anchor="middle">{{ point.label }}</text>
             {% endfor %}
         </svg>
     {% else %}
-        <p>Aucune commande sur cette periode.</p>
+        <p class="empty-state">Aucune commande sur cette periode.</p>
     {% endif %}
 </section>
-
-<style nonce="{{ csp_nonce }}">
-    .dashboard-metrics {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
-        gap: 1rem;
-    }
-    .metric {
-        border-left: 3px solid var(--accent);
-        padding: 0.25rem 0.75rem;
-    }
-    .metric h2 { font-size: 1rem; margin: 0; }
-    .metric p { font-size: 1.75rem; font-weight: 700; margin: 0.25rem 0; }
-    .dashboard-chart { display: block; width: 100%; max-height: 300px; }
-    .dashboard-chart text { fill: currentColor; font: 12px system-ui, sans-serif; }
-</style>
 {% endblock %}
