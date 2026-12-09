@@ -22,11 +22,11 @@ class OrderController
             OrderModel::allowedSorts(),
             'id',
             'desc',
-            10
+            ListQuery::DEFAULT_PER_PAGE
         );
         $status = $query->enum('status', OrderModel::STATUSES, '');
 
-        $result = $this->model->paginate($query, $status);
+        $result = $this->model->getOrders($query, $status);
         $result['statuses'] = OrderModel::STATUSES;
 
         $this->app->render('orders/index', $result);

@@ -104,12 +104,12 @@ Le navigateur envoie une requete a public/index.php qui demarre l application. F
 
 ## Étape 5 : Modèle de données et base SQLite
 
-- [ ] Attributs, types, clés et contraintes définis pour chaque entité
+- [x] Attributs, types, clés et contraintes définis pour chaque entité
 - [ ] Schéma du modèle dessiné (image ou fichier ajouté au dépôt)
-- [ ] Fichier `schema.sql` écrit
-- [ ] Fichier `seed.sql` avec des données de démonstration
-- [ ] Base SQLite créée à partir des scripts
-- [ ] Connexion PDO fonctionnelle
+- [x] Fichier `schema.sql` écrit
+- [x] Fichier `seed.sql` avec des données de démonstration
+- [x] Base SQLite créée à partir des scripts
+- [x] Connexion PDO fonctionnelle
 
 **Entités retenues et choix importants (clés, contraintes, suppression logique ou non) :**
 
@@ -123,8 +123,8 @@ Le navigateur envoie une requete a public/index.php qui demarre l application. F
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Liste | [ ] | … | … |
-| Pagination | [ ] | … | … |
+| Liste | [x] | … | … |
+| Pagination | [x] | … | … |
 | Détail | [x] | … | … |
 | Page 404 pour un identifiant inexistant | [x] | … | … |
 | Formulaire de création avec validation côté serveur | [x] | … | … |
@@ -141,11 +141,11 @@ Le navigateur envoie une requete a public/index.php qui demarre l application. F
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Inscription | [ ] | … | … |
-| Connexion avec mot de passe haché | [ ] | … | … |
-| Déconnexion | [ ] | … | … |
-| Protection des pages selon le rôle | [ ] | … | … |
-| Contrôle des droits sur chaque route | [ ] | … | … |
+| Inscription | [x] | … | … |
+| Connexion avec mot de passe haché | [x] | … | … |
+| Déconnexion | [x] | … | … |
+| Protection des pages selon le rôle | [x] | … | … |
+| Contrôle des droits sur chaque route | [x] | … | … |
 
 **Test de sécurité réalisé (exemple : changer l'identifiant dans l'adresse) et résultat :**
 
@@ -160,7 +160,7 @@ Le navigateur envoie une requete a public/index.php qui demarre l application. F
 - [x] Recherche sur les indicateurs métier et le choix du graphique
 - [ ] Croquis ou maquettes des écrans principaux ajoutés au dépôt
 - [ ] Messages de succès et d'erreur présents
-- [ ] État « liste vide » présent
+- [x] État « liste vide » présent
 - [ ] Indicateur de chargement ou retour après une action
 
 **Décisions de design prises (couleurs, polices, composants) :** …

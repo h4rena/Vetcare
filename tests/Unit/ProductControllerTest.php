@@ -33,7 +33,7 @@ final class ProductControllerTest extends TestCase
             'items' => [],
             'total' => 0,
             'page' => 1,
-            'perPage' => 10,
+            'perPage' => 20,
             'pages' => 1,
             'q' => 'cro',
             'sort' => 'libelle',
@@ -44,7 +44,7 @@ final class ProductControllerTest extends TestCase
 
         $model = $this->createMock(ProductModel::class);
         $model->expects($this->once())
-            ->method('paginate')
+            ->method('getProduct')
             ->with(
                 $this->callback(static function (ListQuery $query): bool {
                     return $query->q === 'cro'

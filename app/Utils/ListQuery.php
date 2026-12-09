@@ -10,6 +10,9 @@ namespace App\Utils;
  */
 final class ListQuery
 {
+    /** Default number of rows displayed on paginated lists. */
+    public const DEFAULT_PER_PAGE = 20;
+
     public string $q;
     public string $sort;
     public string $dir;
@@ -28,7 +31,7 @@ final class ListQuery
         array $allowedSorts,
         string $defaultSort = 'id',
         string $defaultDir = 'desc',
-        int $perPage = 10
+        int $perPage = self::DEFAULT_PER_PAGE
     ) {
         $this->raw = $raw;
         $this->q = trim((string) ($raw['q'] ?? ''));
@@ -44,7 +47,7 @@ final class ListQuery
      * @param mixed $query Collection/array-like query params
      * @param string[] $allowedSorts
      */
-    public static function fromRequest($query, array $allowedSorts, string $defaultSort = 'id', string $defaultDir = 'desc', int $perPage = 10): self
+    public static function fromRequest($query, array $allowedSorts, string $defaultSort = 'id', string $defaultDir = 'desc', int $perPage = self::DEFAULT_PER_PAGE): self
     {
         $raw = [];
         if (is_array($query)) {

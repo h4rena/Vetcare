@@ -22,11 +22,11 @@ class ProductController
             ProductModel::allowedSorts(),
             'id',
             'desc',
-            10
+            ListQuery::DEFAULT_PER_PAGE
         );
         $category = max(0, $query->int('category', 0));
 
-        $result = $this->model->paginate($query, $category);
+        $result = $this->model->getProduct($query, $category);
         $result['categories'] = $this->model->categories();
 
         $this->app->render('products/index', $result);

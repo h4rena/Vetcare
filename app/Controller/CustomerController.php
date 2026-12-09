@@ -26,10 +26,10 @@ class CustomerController
             CustomerModel::allowedSorts(),
             'id',
             'desc',
-            10
+            ListQuery::DEFAULT_PER_PAGE
         );
 
-        $result = $this->model->paginate($query);
+        $result = $this->model->getCustomers($query);
 
         $this->app->render('customers/index', $result);
     }

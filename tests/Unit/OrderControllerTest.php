@@ -33,7 +33,7 @@ final class OrderControllerTest extends TestCase
             'items' => [],
             'total' => 0,
             'page' => 1,
-            'perPage' => 10,
+            'perPage' => 20,
             'pages' => 1,
             'q' => '12',
             'sort' => 'date_commande',
@@ -43,7 +43,7 @@ final class OrderControllerTest extends TestCase
 
         $model = $this->createMock(OrderModel::class);
         $model->expects($this->once())
-            ->method('paginate')
+            ->method('getOrders')
             ->with(
                 $this->callback(static function (ListQuery $query): bool {
                     return $query->q === '12'
