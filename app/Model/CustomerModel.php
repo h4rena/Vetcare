@@ -29,19 +29,39 @@ class CustomerModel
     }
 
     /**
+     * Retourne une page de clients.
+     *
+     * page 1 → OFFSET 0  (clients 1 à 20)
+     * page 2 → OFFSET 20 (clients 21 à 40)
+     *
      * @return array{items: array<int, array<string, mixed>>, total: int, page: int, perPage: int, pages: int, q: string, sort: string, dir: string}
      */
-    public function paginate(ListQuery $query): array
+    public function getCustomers(ListQuery $query): array
     {
-        $result = Paginator::paginateList(
+        $conditions = [];
+        $params = [];
+
+        if ($query->q !== '') {
+            $conditions[] = '(nom LIKE :q1 OR prenom LIKE :q2 OR num LIKE :q3 OR adresse LIKE :q4)';
+            $like = '%' . $query->q . '%';
+            $params[':q1'] = $like;
+            $params[':q2'] = $like;
+            $params[':q3'] = $like;
+            $params[':q4'] = $like;
+        }
+
+        $where = $conditions === [] ? '' : ' WHERE ' . implode(' AND ', $conditions);
+        $orderBy = self::SORT_COLUMNS[$query->sort] ?? self::SORT_COLUMNS['id'];
+
+        $result = Paginator::paginate(
             $this->db,
-            $query,
-            'SELECT COUNT(*) FROM customer',
-            'SELECT id, nom, prenom, num, adresse FROM customer',
-            ['nom', 'prenom', 'num', 'adresse'],
-            self::SORT_COLUMNS,
-            'id',
-            'id DESC'
+            'SELECT COUNT(*) FROM customer' . $where,
+            'SELECT id, nom, prenom, num, adresse FROM customer'
+                . $where
+                . ' ORDER BY ' . $orderBy . ' ' . $query->sqlDir() . ', id DESC',
+            $params,
+            $query->page,
+            $query->perPage
         );
 
         return $result + [

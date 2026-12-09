@@ -47,13 +47,12 @@
         </table>
 
         <p>
-            {% if page > 1 %}
-                <a href="{{ base_url }}clients?page={{ page - 1 }}&sort={{ sort }}&dir={{ dir }}&q={{ q|url_encode }}">Precedent</a>
-            {% endif %}
-            Page {{ page }} / {{ pages }}
-            {% if page < pages %}
-                <a href="{{ base_url }}clients?page={{ page + 1 }}&sort={{ sort }}&dir={{ dir }}&q={{ q|url_encode }}">Suivant</a>
-            {% endif %}
+            {% include 'partial/pagination.twig' with {
+                path: 'clients',
+                page: page,
+                pages: pages,
+                query: {q: q, sort: sort, dir: dir}
+            } %}
         </p>
     {% endif %}
 </div>

@@ -14,14 +14,14 @@ use flight\Engine;
  */
 class PostController
 {
-    /** @var Engine<object> */
+    /** @var Engine */
     private $app;
 
     /** @var SimplePdo */
     private $db;
 
     /**
-     * @param Engine<object> $app
+     * @param Engine $app
      */
     public function __construct(Engine $app, SimplePdo $db)
     {
@@ -32,7 +32,7 @@ class PostController
     public function index(): void
     {
         $post = new Post($this->db);
-        $posts = $post->orderByColumn('id', 'DESC')->findAll();
+        $posts = $post->latest();
 
         $this->app->render('posts/index', [
             'posts' => $posts,
@@ -44,10 +44,9 @@ class PostController
      */
     public function show($id): void
     {
-        $post = new Post($this->db);
-        $post->find((int) $id);
+        $post = (new Post($this->db))->findById((int) $id);
 
-        if (!$post->isHydrated()) {
+        if ($post === null) {
             $this->app->halt(404, 'Post not found');
             return;
         }
@@ -60,7 +59,7 @@ class PostController
     public function apiIndex(): void
     {
         $post = new Post($this->db);
-        $posts = $post->orderByColumn('id', 'DESC')->findAll();
+        $posts = $post->latest();
 
         $data = [];
         foreach ($posts as $row) {
@@ -84,10 +83,9 @@ class PostController
      */
     public function apiShow($id): void
     {
-        $post = new Post($this->db);
-        $post->find((int) $id);
+        $post = (new Post($this->db))->findById((int) $id);
 
-        if (!$post->isHydrated()) {
+        if ($post === null) {
             $this->app->json(['error' => 'Post not found'], 404);
             return;
         }

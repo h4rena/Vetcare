@@ -26,4 +26,24 @@ class Post extends ActiveRecord
     {
         parent::__construct($databaseConnection, 'posts');
     }
+
+    /**
+     * Latest posts first.
+     *
+     * @return array<int, \flight\ActiveRecord>
+     */
+    public function latest(): array
+    {
+        return $this->orderByColumn('id', 'DESC')->findAll();
+    }
+
+    /**
+     * Find one post by primary key.
+     */
+    public function findById(int $id): ?self
+    {
+        $found = $this->find($id);
+
+        return $found instanceof self && $found->isHydrated() ? $found : null;
+    }
 }

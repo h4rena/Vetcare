@@ -53,13 +53,12 @@
         </table>
 
         <p>
-            {% if page > 1 %}
-                <a href="{{ base_url }}commandes?page={{ page - 1 }}&sort={{ sort }}&dir={{ dir }}&q={{ q|url_encode }}&status={{ status|url_encode }}">Precedent</a>
-            {% endif %}
-            Page {{ page }} / {{ pages }}
-            {% if page < pages %}
-                <a href="{{ base_url }}commandes?page={{ page + 1 }}&sort={{ sort }}&dir={{ dir }}&q={{ q|url_encode }}&status={{ status|url_encode }}">Suivant</a>
-            {% endif %}
+            {% include 'partial/pagination.twig' with {
+                path: 'commandes',
+                page: page,
+                pages: pages,
+                query: {q: q, sort: sort, dir: dir, status: status}
+            } %}
         </p>
     {% endif %}
 </div>
