@@ -1,31 +1,40 @@
 {% extends 'layout.twig' %}
 
-{% block title %}Réinitialisation du mot de passe — FlightPHP Skeleton{% endblock %}
+{% block title %}Réinitialisation du mot de passe — VetCare{% endblock %}
+{% block main_class %}wrap{% endblock %}
 
 {% block body %}
-<div class="card">
+{% include 'partial/breadcrumbs.twig' with {breadcrumbs: [
+    {label: 'Accueil', url: '/'},
+    {label: 'Connexion', url: '/connexion'},
+    {label: 'Nouveau mot de passe'}
+]} only %}
+
+<div class="card auth-card">
+    <span class="eyebrow">Sécurité</span>
     <h1>Nouveau mot de passe</h1>
+    <p class="muted">Choisissez un nouveau mot de passe pour votre compte.</p>
 
-    {% if flash %}
-        <p class="flash flash-{{ flash.type }}">{{ flash.message }}</p>
-    {% endif %}
+    {% include 'partial/flash.twig' with {flash: flash} only %}
 
-    <form action="{{ base_url }}reinitialisation" method="POST">
+    <form action="{{ base_url }}reinitialisation" method="POST" data-loading>
         <input type="hidden" name="token" value="{{ token }}">
 
-        <div>
-            <label for="mot_de_passe">Nouveau mot de passe</label><br>
-            <input type="password" id="mot_de_passe" name="mot_de_passe" required minlength="8">
+        <div class="field">
+            <label for="mot_de_passe">Nouveau mot de passe</label>
+            <input class="input" type="password" id="mot_de_passe" name="mot_de_passe" autocomplete="new-password" required minlength="8">
         </div>
 
-        <div>
-            <label for="confirmation">Confirmer le mot de passe</label><br>
-            <input type="password" id="confirmation" name="confirmation" required minlength="8">
+        <div class="field">
+            <label for="confirmation">Confirmer le mot de passe</label>
+            <input class="input" type="password" id="confirmation" name="confirmation" autocomplete="new-password" required minlength="8">
         </div>
 
-        <p><button type="submit">Modifier le mot de passe</button></p>
+        <button type="submit" class="btn btn-block">Modifier le mot de passe</button>
     </form>
 
-    <p><a href="{{ base_url }}connexion">Retour à la connexion</a></p>
+    <div class="form-footer">
+        <p><a href="{{ base_url }}connexion">Retour à la connexion</a></p>
+    </div>
 </div>
 {% endblock %}

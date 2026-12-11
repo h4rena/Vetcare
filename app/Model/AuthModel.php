@@ -15,12 +15,203 @@ class AuthModel
     /** @return array<string, mixed>|null */
     public function findByEmail(string $email): ?array
     {
-        $sql = "SELECT * FROM user WHERE email = :email";
+        $sql = 'SELECT u.*, COALESCE(r.libelle, \'\') AS role'
+            . ' FROM user u LEFT JOIN role r ON r.id = u.role_id'
+            . ' WHERE u.email = :email';
         $stmt = $this->db->prepare($sql);
         $stmt->execute([':email' => $email]);
         $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
         return $user === false ? null : $user;
+    }
+
+    /** @return array<string, mixed>|null */
+    public function findById(int $userId): ?array
+    {
+        $sql = 'SELECT u.*, COALESCE(r.libelle, \'\') AS role'
+            . ' FROM user u LEFT JOIN role r ON r.id = u.role_id'
+            . ' WHERE u.id = :id';
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([':id' => $userId]);
+        $user = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        return $user === false ? null : $user;
+    }
+
+    /**
+     * @return list<array{id: int, nom: string, email: string, role: string}>
+     */
+    public function listUsers(): array
+    {
+        $statement = $this->db->prepare(
+            'SELECT u.id, u.nom, u.email, r.libelle AS role'
+                . ' FROM user u INNER JOIN role r ON r.id = u.role_id'
+                . ' ORDER BY u.nom ASC, u.id ASC'
+        );
+        $statement->execute();
+        /** @var list<array{id: int|string, nom: string, email: string, role: string}> $users */
+        $users = $statement->fetchAll(PDO::FETCH_ASSOC);
+
+        return array_map(static function (array $user): array {
+            return [
+                'id' => (int) $user['id'],
+                'nom' => $user['nom'],
+                'email' => $user['email'],
+                'role' => $user['role'],
+            ];
+        }, $users);
+    }
+
+    /** @return list<string> */
+    public function roles(): array
+    {
+        $statement = $this->db->prepare('SELECT libelle FROM role ORDER BY id ASC');
+        $statement->execute();
+        /** @var list<array{libelle: string}> $rows */
+        $rows = $statement->fetchAll(PDO::FETCH_ASSOC);
+
+        return array_column($rows, 'libelle');
+    }
+
+    /**
+     * @return 'updated'|'not_found'|'invalid_role'|'last_admin'|'self_demotion'
+     */
+    public function updateRole(int $userId, string $roleName, int $actorId): string
+    {
+        $this->db->beginTransaction();
+
+        try {
+            $userStatement = $this->db->prepare(
+                'SELECT u.id, r.libelle AS role'
+                    . ' FROM user u INNER JOIN role r ON r.id = u.role_id'
+                    . ' WHERE u.id = :id'
+            );
+            $userStatement->execute([':id' => $userId]);
+            /** @var array{id: int|string, role: string}|false $user */
+            $user = $userStatement->fetch(PDO::FETCH_ASSOC);
+
+            if ($user === false) {
+                $this->db->commit();
+                return 'not_found';
+            }
+
+            $roleStatement = $this->db->prepare('SELECT id FROM role WHERE libelle = :role');
+            $roleStatement->execute([':role' => $roleName]);
+            $roleId = $roleStatement->fetchColumn();
+            if ($roleId === false) {
+                $this->db->commit();
+                return 'invalid_role';
+            }
+
+            $currentRole = (string) $user['role'];
+            if ($currentRole === 'admin' && $roleName !== 'admin') {
+                if ((int) $user['id'] === $actorId) {
+                    $this->db->commit();
+                    return 'self_demotion';
+                }
+
+                $adminCountStatement = $this->db->prepare(
+                    "SELECT COUNT(*) FROM user u INNER JOIN role r ON r.id = u.role_id WHERE r.libelle = 'admin'"
+                );
+                $adminCountStatement->execute();
+                $adminCount = (int) $adminCountStatement->fetchColumn();
+                if ($adminCount <= 1) {
+                    $this->db->commit();
+                    return 'last_admin';
+                }
+            }
+
+            $update = $this->db->prepare('UPDATE user SET role_id = :role_id WHERE id = :id');
+            $update->execute([':role_id' => (int) $roleId, ':id' => $userId]);
+            $this->db->commit();
+
+            return 'updated';
+        } catch (\Throwable $exception) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $exception;
+        }
+    }
+
+    /** @return 'updated'|'admin_exists'|'not_found'|'invalid_role' */
+    public function bootstrapFirstAdmin(string $email): string
+    {
+        $this->db->beginTransaction();
+
+        try {
+            $adminCount = $this->db->prepare(
+                "SELECT COUNT(*) FROM user u INNER JOIN role r ON r.id = u.role_id WHERE r.libelle = 'admin'"
+            );
+            $adminCount->execute();
+            if ((int) $adminCount->fetchColumn() > 0) {
+                $this->db->commit();
+                return 'admin_exists';
+            }
+
+            $role = $this->db->prepare('SELECT id FROM role WHERE libelle = :role');
+            $role->execute([':role' => 'admin']);
+            $roleId = $role->fetchColumn();
+            if ($roleId === false) {
+                $this->db->commit();
+                return 'invalid_role';
+            }
+
+            $user = $this->db->prepare('SELECT id FROM user WHERE email = :email');
+            $user->execute([':email' => $email]);
+            $userId = $user->fetchColumn();
+            if ($userId === false) {
+                $this->db->commit();
+                return 'not_found';
+            }
+
+            $update = $this->db->prepare('UPDATE user SET role_id = :role_id WHERE id = :id');
+            $update->execute([':role_id' => (int) $roleId, ':id' => (int) $userId]);
+            $this->db->commit();
+
+            return 'updated';
+        } catch (\Throwable $exception) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $exception;
+        }
+    }
+
+    /**
+     * Indique si l'adresse e-mail est déjà utilisée par un autre compte.
+     */
+    public function emailExists(string $email, ?int $exceptUserId = null): bool
+    {
+        if ($exceptUserId === null) {
+            $sql = 'SELECT 1 FROM user WHERE email = :email LIMIT 1';
+            $params = [':email' => $email];
+        } else {
+            $sql = 'SELECT 1 FROM user WHERE email = :email AND id <> :id LIMIT 1';
+            $params = [':email' => $email, ':id' => $exceptUserId];
+        }
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+
+        return $stmt->fetch(PDO::FETCH_ASSOC) !== false;
+    }
+
+    /**
+     * Met à jour uniquement le nom et l'e-mail.
+     *
+     * Le rôle n'est volontairement pas modifiable depuis le profil.
+     */
+    public function updateProfile(int $userId, string $nom, string $email): bool
+    {
+        $sql = 'UPDATE user SET nom = :nom, email = :email WHERE id = :id';
+        $stmt = $this->db->prepare($sql);
+
+        return $stmt->execute([
+            ':nom' => $nom,
+            ':email' => $email,
+            ':id' => $userId,
+        ]);
     }
 
     public function createUser(string $nom, string $email, string $motDePasse): bool

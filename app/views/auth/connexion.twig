@@ -1,39 +1,45 @@
 {% extends 'layout.twig' %}
 
-{% block title %}Connexion — FlightPHP Skeleton{% endblock %}
+{% block title %}Connexion — VetCare{% endblock %}
+{% block main_class %}wrap{% endblock %}
 
 {% block body %}
-<div class="card">
-    <h1>Connexion</h1>
+{% include 'partial/breadcrumbs.twig' with {breadcrumbs: [
+    {label: 'Accueil', url: '/'},
+    {label: 'Connexion'}
+]} only %}
 
-    {% if flash %}
-        <p class="flash flash-{{ flash.type }}">
-            {{ flash.message }}
-            {% if flash.link %}
-                <br><a href="{{ flash.link }}">Réinitialiser mon mot de passe</a>
-            {% endif %}
-        </p>
-    {% endif %}
+<div class="card auth-card">
+    <span class="eyebrow">Espace équipe</span>
+    <h1>Connexion</h1>
+    <p class="muted">Connectez-vous pour accéder à la gestion de la clinique.</p>
+
+    {% include 'partial/flash.twig' with {flash: flash} only %}
 
     {% if deconnecte %}
-        <p class="flash flash-success">Vous êtes déconnecté.</p>
+        {% include 'partial/alert.twig' with {
+            type: 'success',
+            message: 'Vous êtes déconnecté. À bientôt.'
+        } only %}
     {% endif %}
 
-    <form action="{{ base_url }}connexion" method="POST">
-        <div>
-            <label for="email">Adresse e-mail</label><br>
-            <input type="email" id="email" name="email" required>
+    <form action="{{ base_url }}connexion" method="POST" data-loading>
+        <div class="field">
+            <label for="email">Adresse e-mail</label>
+            <input class="input" type="email" id="email" name="email" autocomplete="email" required>
         </div>
 
-        <div>
-            <label for="mot_de_passe">Mot de passe</label><br>
-            <input type="password" id="mot_de_passe" name="mot_de_passe" required>
+        <div class="field">
+            <label for="mot_de_passe">Mot de passe</label>
+            <input class="input" type="password" id="mot_de_passe" name="mot_de_passe" autocomplete="current-password" required>
         </div>
 
-        <p><button type="submit">Se connecter</button></p>
+        <button type="submit" class="btn btn-block">Se connecter</button>
     </form>
 
-    <p><a href="{{ base_url }}mot-de-passe-oublie">Mot de passe oublié ?</a></p>
-    <p>Pas encore de compte ? <a href="{{ base_url }}inscription">Créer un compte</a></p>
+    <div class="form-footer">
+        <p><a href="{{ base_url }}mot-de-passe-oublie">Mot de passe oublié ?</a></p>
+        <p>Pas encore de compte ? <a href="{{ base_url }}inscription">Créer un compte</a></p>
+    </div>
 </div>
 {% endblock %}

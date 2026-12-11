@@ -1,0 +1,15 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Accès refusé — VetCare{% endblock %}
+{% block main_class %}wrap{% endblock %}
+
+{% block body %}
+<div class="card">
+    <span class="eyebrow">Erreur 403</span>
+    <h1>Accès refusé</h1>
+    <p class="muted">Cette page est réservée aux utilisateurs autorisés.</p>
+    <div class="actions">
+        <a class="btn" href="{{ base_url }}">Retour à l'accueil</a>
+    </div>
+</div>
+{% endblock %}

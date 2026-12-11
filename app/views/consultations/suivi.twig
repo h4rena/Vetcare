@@ -1,0 +1,97 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Suivi de demande — VetCare{% endblock %}
+{% block main_class %}wrap{% endblock %}
+
+{% block body %}
+{% include 'partial/breadcrumbs.twig' with {breadcrumbs: [
+    {label: 'Accueil', url: '/'},
+    {label: 'Consultations', url: '/consultations'},
+    {label: 'Suivi de demande'}
+]} only %}
+
+<span class="eyebrow">Rendez-vous</span>
+<h1>Suivre ma demande</h1>
+<p class="muted">Renseignez la référence reçue lors de votre demande et le téléphone indiqué pour consulter son statut.</p>
+
+{% include 'partial/form_errors.twig' with {errors: errors} only %}
+
+<section class="card">
+    <form action="{{ base_url }}consultations/suivi" method="post" novalidate data-loading>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+        <div class="form-grid">
+            <div class="field">
+                <label for="reference">Référence</label>
+                <input class="input" type="text" id="reference" name="reference" inputmode="numeric"
+                       value="{{ values.reference }}" maxlength="10" placeholder="Ex. 12" required>
+            </div>
+            <div class="field">
+                <label for="num">Téléphone</label>
+                <input class="input" type="tel" id="num" name="num"
+                       value="{{ values.num }}" maxlength="20" required>
+            </div>
+        </div>
+
+        <div class="actions">
+            <a class="btn ghost" href="{{ base_url }}consultations">Nouvelle demande</a>
+            <button type="submit" class="btn">Rechercher ma demande</button>
+        </div>
+    </form>
+</section>
+
+{% if result %}
+    {% set statusClass = {'demandée': 'warm', 'confirmée': '', 'annulée': 'bad', 'terminée': 'good'} %}
+    {% set statusHint = {
+        'demandée': 'Votre demande a bien été reçue. La clinique vous contactera pour fixer le rendez-vous.',
+        'confirmée': 'Votre rendez-vous est confirmé. Présentez-vous à la date indiquée.',
+        'annulée': 'Cette demande a été annulée. Contactez la clinique pour plus d’informations.',
+        'terminée': 'Cette consultation est terminée. Merci de votre visite.'
+    } %}
+
+    <section class="card">
+        <div class="section-head">
+            <div>
+                <span class="eyebrow">Demande #{{ result.id }}</span>
+                <h2>Statut de votre demande</h2>
+            </div>
+            <span class="tag {{ statusClass[result.status] }}">{{ result.status }}</span>
+        </div>
+
+        <p>{{ statusHint[result.status] }}</p>
+
+        <div class="detail-grid">
+            <div class="detail-label">Client</div>
+            <div class="detail-value">{{ result.client_prenom }} {{ result.client_nom }}</div>
+
+            <div class="detail-label">Animal</div>
+            <div class="detail-value">{{ result.animal_nom }} ({{ result.race }} · {{ result.type_animal }})</div>
+
+            <div class="detail-label">Motif</div>
+            <div class="detail-value">{{ result.motif }}</div>
+
+            <div class="detail-label">Date souhaitée</div>
+            <div class="detail-value">{{ result.date_souhaitee|date('d/m/Y') }}</div>
+
+            <div class="detail-label">Rendez-vous confirmé</div>
+            <div class="detail-value">
+                {% if result.date_confirmee %}
+                    {{ result.date_confirmee|date('d/m/Y à H:i') }}
+                {% elseif result.status == 'confirmée' %}
+                    <span class="muted">Créneau à confirmer avec la clinique</span>
+                {% else %}
+                    <span class="muted">En attente de confirmation</span>
+                {% endif %}
+            </div>
+
+            {% if result.status == 'annulée' and result.motif_annulation %}
+                <div class="detail-label">Motif d'annulation</div>
+                <div class="detail-value">{{ result.motif_annulation }}</div>
+            {% endif %}
+
+            <div class="detail-label">Demande envoyée le</div>
+            <div class="detail-value">{{ result.created_at|date('d/m/Y à H:i') }}</div>
+        </div>
+    </section>
+{% endif %}
+{% endblock %}

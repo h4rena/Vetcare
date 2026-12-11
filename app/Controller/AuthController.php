@@ -10,6 +10,8 @@ use flight\Session;
 
 final class AuthController
 {
+    private const PROFILE_CSRF_SESSION_KEY = 'profile_csrf';
+
     public function __construct(
         private Engine $app,
         private AuthModel $model,
@@ -47,14 +49,18 @@ final class AuthController
         // Recreate the session id after authentication to reduce fixation risk.
         $this->session->regenerate();
 
+        $role = (string) ($user['role'] ?? '');
+
         $this->session->set('user', [
             'id' => $user['id'],
             'nom' => $user['nom'],
             'email' => $user['email'],
             'role_id' => $user['role_id'],
+            'role' => $role,
         ]);
 
-        $this->app->redirect('/');
+        $this->setFlash('success', 'Connexion réussie. Bienvenue sur VetCare.');
+        $this->app->redirect($this->homePathForRole($role));
     }
 
     public function deconnexion(): void
@@ -65,6 +71,118 @@ final class AuthController
         $this->app->redirect('/connexion?deconnecte=1');
     }
 
+    public function profil(): void
+    {
+        $user = $this->currentUser();
+        if ($user === null) {
+            $this->app->redirect('/connexion');
+            return;
+        }
+
+        $fresh = $this->model->findById((int) $user['id']);
+        if ($fresh === null) {
+            $this->session->clear();
+            $this->session->regenerate(true);
+            $this->app->redirect('/connexion');
+            return;
+        }
+
+        $this->renderProfile([
+            'nom' => (string) $fresh['nom'],
+            'email' => (string) $fresh['email'],
+        ], []);
+    }
+
+    public function traiterProfil(): void
+    {
+        $user = $this->currentUser();
+        if ($user === null) {
+            $this->app->redirect('/connexion');
+            return;
+        }
+
+        $userId = (int) $user['id'];
+        $values = [
+            'nom' => $this->requestString($this->app->request()->data->nom ?? null),
+            'email' => $this->requestString($this->app->request()->data->email ?? null),
+        ];
+        $errors = $this->validateProfile($values, $userId);
+
+        if (!$this->hasValidCsrfToken()) {
+            $errors['csrf_token'] = 'Le formulaire a expiré. Vérifiez les données puis réessayez.';
+        }
+
+        if ($errors !== []) {
+            $this->renderProfile($values, $errors, [], 422);
+            return;
+        }
+
+        // Seuls le nom et l'e-mail sont lus : aucun champ rôle n'est accepté.
+        $this->model->updateProfile($userId, $values['nom'], $values['email']);
+
+        $user['nom'] = $values['nom'];
+        $user['email'] = $values['email'];
+        $this->session->set('user', $user);
+        $this->session->delete(self::PROFILE_CSRF_SESSION_KEY);
+
+        $this->setFlash('success', 'Vos informations ont été mises à jour.');
+        $this->app->redirect('/profil', 303);
+    }
+
+    public function traiterMotDePasseProfil(): void
+    {
+        $user = $this->currentUser();
+        if ($user === null) {
+            $this->app->redirect('/connexion');
+            return;
+        }
+
+        $fresh = $this->model->findById((int) $user['id']);
+        if ($fresh === null) {
+            $this->session->clear();
+            $this->session->regenerate(true);
+            $this->app->redirect('/connexion');
+            return;
+        }
+
+        $ancien = $this->requestRawString($this->app->request()->data->ancien_mot_de_passe ?? null);
+        $nouveau = $this->requestRawString($this->app->request()->data->mot_de_passe ?? null);
+        $confirmation = $this->requestRawString($this->app->request()->data->confirmation ?? null);
+
+        $errors = [];
+        if ($ancien === '') {
+            $errors['ancien_mot_de_passe'] = "L'ancien mot de passe est obligatoire.";
+        } elseif (!password_verify($ancien, (string) $fresh['mot_de_passe'])) {
+            $errors['ancien_mot_de_passe'] = "L'ancien mot de passe est incorrect.";
+        }
+
+        if (strlen($nouveau) < 8) {
+            $errors['mot_de_passe'] = 'Le nouveau mot de passe doit contenir au moins 8 caractères.';
+        }
+
+        if ($nouveau !== $confirmation) {
+            $errors['confirmation'] = 'Les deux mots de passe ne correspondent pas.';
+        }
+
+        if (!$this->hasValidCsrfToken()) {
+            $errors['csrf_token'] = 'Le formulaire a expiré. Vérifiez les données puis réessayez.';
+        }
+
+        if ($errors !== []) {
+            $this->renderProfile([
+                'nom' => (string) $fresh['nom'],
+                'email' => (string) $fresh['email'],
+            ], [], $errors, 422);
+            return;
+        }
+
+        $this->model->updatePassword((int) $fresh['id'], $nouveau);
+
+        $this->session->delete(self::PROFILE_CSRF_SESSION_KEY);
+        $this->setFlash('success', 'Votre mot de passe a été modifié.');
+        $this->app->redirect('/profil', 303);
+    }
+
     public function traiterInscription(): void
     {
         $nom = trim((string) ($this->app->request()->data->nom ?? ''));
@@ -73,16 +191,31 @@ final class AuthController
         $confirmation = (string) ($this->app->request()->data->confirmation ?? '');
 
         if ($nom === '' || $email === '' || $motDePasse === '') {
+            $this->setFlash('error', 'Tous les champs sont obligatoires pour créer un compte.');
+            $this->app->redirect('/inscription');
+            return;
+        }
+
+        if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+            $this->setFlash('error', "L'adresse e-mail n'est pas valide.");
+            $this->app->redirect('/inscription');
+            return;
+        }
+
+        if (strlen($motDePasse) < 8) {
+            $this->setFlash('error', 'Le mot de passe doit contenir au moins 8 caractères.');
             $this->app->redirect('/inscription');
             return;
         }
 
         if ($motDePasse !== $confirmation) {
+            $this->setFlash('error', 'Les deux mots de passe ne correspondent pas.');
             $this->app->redirect('/inscription');
             return;
         }
 
         if ($this->model->findByEmail($email) !== null) {
+            $this->setFlash('error', 'Un compte existe déjà avec cette adresse e-mail.');
             $this->app->redirect('/inscription');
             return;
         }
@@ -116,7 +249,7 @@ final class AuthController
 
             // Aucun envoi d'e-mail n'est configuré : en développement, on affiche le lien.
             // En production, ce lien devra être envoyé par e-mail et jamais affiché.
-            $this->setFlashLink('/reinitialisation/' . $token);
+            $this->setFlashLink('/reinitialisation/' . $token, 'Réinitialiser mon mot de passe');
         }
 
         $this->app->redirect('/mot-de-passe-oublie');
@@ -171,7 +304,112 @@ final class AuthController
         $this->app->redirect('/connexion');
     }
 
-    /** @param array{type:string,message:string,link?:string} $flash */
+    /** @return array<string, mixed>|null */
+    private function currentUser(): ?array
+    {
+        $user = $this->session->get('user');
+
+        if (!is_array($user) || !isset($user['id'])) {
+            return null;
+        }
+
+        return $user;
+    }
+
+    /** @param mixed $value */
+    private function requestString($value): string
+    {
+        return is_scalar($value) ? trim((string) $value) : '';
+    }
+
+    /** @param mixed $value */
+    private function requestRawString($value): string
+    {
+        return is_scalar($value) ? (string) $value : '';
+    }
+
+    /**
+     * @param array{nom: string, email: string} $values
+     * @return array<string, string>
+     */
+    private function validateProfile(array $values, int $userId): array
+    {
+        $errors = [];
+
+        if ($values['nom'] === '') {
+            $errors['nom'] = 'Le nom est obligatoire.';
+        } else {
+            $length = preg_match_all('/./us', $values['nom']);
+            if ($length === false) {
+                $errors['nom'] = 'Le nom contient des caractères invalides.';
+            } elseif ($length > 255) {
+                $errors['nom'] = 'Le nom ne peut pas dépasser 255 caractères.';
+            }
+        }
+
+        if ($values['email'] === '') {
+            $errors['email'] = "L'adresse e-mail est obligatoire.";
+        } elseif (filter_var($values['email'], FILTER_VALIDATE_EMAIL) === false) {
+            $errors['email'] = "L'adresse e-mail n'est pas valide.";
+        } elseif ($this->model->emailExists($values['email'], $userId)) {
+            $errors['email'] = 'Cette adresse e-mail est déjà utilisée.';
+        }
+
+        return $errors;
+    }
+
+    /**
+     * @param array{nom: string, email: string} $values
+     * @param array<string, string> $errors
+     * @param array<string, string> $passwordErrors
+     */
+    private function renderProfile(array $values, array $errors, array $passwordErrors = [], int $status = 200): void
+    {
+        if ($status !== 200) {
+            $this->app->response()->status($status);
+        }
+
+        $this->app->render('auth/profil', [
+            'values' => $values,
+            'errors' => $errors,
+            'password_errors' => $passwordErrors,
+            'flash' => $this->pullFlash(),
+            'csrf_token' => $this->csrfToken(),
+        ]);
+    }
+
+    private function csrfToken(): string
+    {
+        $token = $this->session->get(self::PROFILE_CSRF_SESSION_KEY);
+        if (!is_string($token) || $token === '') {
+            $token = bin2hex(random_bytes(32));
+            $this->session->set(self::PROFILE_CSRF_SESSION_KEY, $token);
+        }
+
+        return $token;
+    }
+
+    private function hasValidCsrfToken(): bool
+    {
+        $expected = $this->session->get(self::PROFILE_CSRF_SESSION_KEY);
+        $submitted = $this->requestString($this->app->request()->data->csrf_token ?? null);
+
+        return is_string($expected)
+            && $expected !== ''
+            && $submitted !== ''
+            && hash_equals($expected, $submitted);
+    }
+
+    /** Page d'accueil selon le rôle : l'admin atterrit sur son tableau de bord. */
+    private function homePathForRole(string $role): string
+    {
+        return match ($role) {
+            'admin' => '/dashboard',
+            'gestionnaire' => '/gestion/consultations',
+            default => '/',
+        };
+    }
+
     private function setFlash(string $type, string $message): void
     {
         $this->session->set('flash', [
@@ -180,16 +418,17 @@ final class AuthController
         ]);
     }
 
-    private function setFlashLink(string $link): void
+    private function setFlashLink(string $link, string $label = 'Continuer'): void
     {
         $flash = $this->session->get('flash');
         if (is_array($flash)) {
             $flash['link'] = $link;
+            $flash['link_label'] = $label;
             $this->session->set('flash', $flash);
         }
     }
 
-    /** @return array{type:string,message:string,link?:string}|null */
+    /** @return array{type:string,message:string,link?:string,link_label?:string}|null */
     private function pullFlash(): ?array
     {
         $flash = $this->session->get('flash');
@@ -205,6 +444,9 @@ final class AuthController
         ];
         if (isset($flash['link']) && is_string($flash['link'])) {
             $result['link'] = $flash['link'];
+        }
+        if (isset($flash['link_label']) && is_string($flash['link_label'])) {
+            $result['link_label'] = $flash['link_label'];
         }
 
         return $result;

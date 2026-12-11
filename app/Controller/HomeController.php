@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-use App\Utils\Config;
 use flight\Engine;
+use flight\Session;
 
 /**
  * Welcome page controller — canonical controller example for the skeleton.
@@ -14,27 +14,55 @@ use flight\Engine;
  */
 class HomeController
 {
-    /** @var Engine<object> */
+    /** @var Engine */
     private $app;
-
-    /** @var Config */
-    private $config;
+    /** @var Session */
+    private $session;
 
     /**
-     * @param Engine<object> $app
+     * @param Engine $app
+     * @param Session $session
      */
-    public function __construct(Engine $app, Config $config)
+    public function __construct(Engine $app, Session $session)
     {
         $this->app = $app;
-        $this->config = $config;
+        $this->session = $session;
     }
 
     public function index(): void
     {
-        $this->app->render('index', [
-            'message' => 'You are gonna do great things!',
-            'env' => $this->config->env(),
-            'debug' => $this->config->isDebug(),
-        ]);
+        $user = $this->session->get('user');
+        if (is_array($user) && ($user['role'] ?? null) === 'admin') {
+            $this->app->redirect('/dashboard');
+            return;
+        }
+
+        $this->app->render('index', ['flash' => $this->pullFlash()]);
+    }
+
+    /**
+     * @return array{type:string,message:string,link?:string,link_label?:string}|null
+     */
+    private function pullFlash(): ?array
+    {
+        $flash = $this->session->get('flash');
+        $this->session->delete('flash');
+
+        if (!is_array($flash) || !isset($flash['type'], $flash['message'])) {
+            return null;
+        }
+
+        $result = [
+            'type' => (string) $flash['type'],
+            'message' => (string) $flash['message'],
+        ];
+        if (isset($flash['link']) && is_string($flash['link'])) {
+            $result['link'] = $flash['link'];
+        }
+        if (isset($flash['link_label']) && is_string($flash['link_label'])) {
+            $result['link_label'] = $flash['link_label'];
+        }
+
+        return $result;
     }
 }

@@ -1,0 +1,15 @@
+{% if errors is defined and errors is not empty %}
+    {% set messages = [] %}
+    {% for field, error in errors %}
+        {% if error is not empty %}
+            {% set messages = messages|merge([error]) %}
+        {% endif %}
+    {% endfor %}
+    {% if messages is not empty %}
+        {% include 'partial/alert.twig' with {
+            type: 'error',
+            title: title|default('Le formulaire contient des erreurs :'),
+            messages: messages
+        } only %}
+    {% endif %}
+{% endif %}

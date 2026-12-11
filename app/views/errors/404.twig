@@ -1,11 +1,15 @@
 {% extends 'layout.twig' %}
 
-{% block title %}Page introuvable — Clinique veterinaire{% endblock %}
+{% block title %}Page introuvable — VetCare{% endblock %}
+{% block main_class %}wrap{% endblock %}
 
 {% block body %}
 <div class="card">
-    <h1>404 - Page introuvable</h1>
-    <p>La page demandee n existe pas.</p>
-    <p><a href="{{ base_url }}">Retour a l accueil</a></p>
+    <span class="eyebrow">Erreur 404</span>
+    <h1>Page introuvable</h1>
+    <p class="muted">La page demandée n'existe pas ou a été déplacée.</p>
+    <div class="actions">
+        <a class="btn" href="{{ base_url }}">Retour à l'accueil</a>
+    </div>
 </div>
 {% endblock %}

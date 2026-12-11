@@ -1,17 +1,195 @@
 {% extends 'layout.twig' %}
 
-{% block title %}Accueil — Clinique vétérinaire{% endblock %}
+{% block title %}Accueil — VetCare{% endblock %}
 
 {% block body %}
-    <div class="card">
-        <h1>Clinique vétérinaire</h1>
+{% include 'partial/flash.twig' with {flash: flash} only %}
 
-        {% if message %}
-            <p>{{ message }}</p>
-        {% endif %}
+{% set connecte = utilisateur and utilisateur.role is defined %}
+{% set peutAnimaux = connecte and utilisateur.role in ['utilisateur', 'gestionnaire', 'admin'] %}
+{% set peutGestion = connecte and utilisateur.role in ['gestionnaire', 'admin'] %}
+{% set estAdmin = connecte and utilisateur.role == 'admin' %}
 
-        <p class="muted">
-            Bienvenue sur l’application de gestion de la clinique vétérinaire.
-        </p>
+<section class="hero">
+    <div>
+        <span class="eyebrow">Clinique vétérinaire · Boutique</span>
+        <h1>La santé et le bonheur de vos compagnons, au même endroit</h1>
+        <p class="lead">Consultations sur rendez-vous, urgences et une boutique de produits choisis par nos vétérinaires pour chiens, chats, oiseaux et NAC.</p>
+        <div class="cta">
+            <a class="btn" href="{{ base_url }}consultations">Prendre une consultation</a>
+            <a class="btn ghost" href="{{ base_url }}produits">Voir nos produits</a>
+        </div>
     </div>
+    <div class="art">
+        {% include 'partial/illustration.twig' with {kind: 'hero'} only %}
+    </div>
+</section>
+
+<section class="section">
+    <div class="section-head">
+        <div>
+            <span class="eyebrow">Que souhaitez-vous faire ?</span>
+            <h2>Commencez ici</h2>
+        </div>
+    </div>
+    <div class="grid g3">
+        <a class="card choice" href="{{ base_url }}consultations">
+            <div class="ph">{% include 'partial/illustration.twig' with {kind: 'rdv'} only %}</div>
+            <div class="body">
+                <h3>Prendre une consultation</h3>
+                <p class="muted">Choisissez un créneau et décrivez le motif de la visite.</p>
+                <span class="go">Réserver →</span>
+            </div>
+        </a>
+        <a class="card choice" href="{{ base_url }}produits">
+            <div class="ph">{% include 'partial/illustration.twig' with {kind: 'shop'} only %}</div>
+            <div class="body">
+                <h3>Voir la liste de nos produits</h3>
+                <p class="muted">Alimentation, hygiène, jouets, accessoires et santé.</p>
+                <span class="go">Parcourir →</span>
+            </div>
+        </a>
+        <a class="card choice" href="{{ base_url }}{{ connecte ? 'profil' : 'connexion' }}">
+            <div class="ph">{% include 'partial/illustration.twig' with {kind: 'tips1'} only %}</div>
+            <div class="body">
+                <h3>Accéder à mon espace</h3>
+                <p class="muted">Retrouvez votre profil, vos animaux et vos commandes.</p>
+                <span class="go">{{ connecte ? 'Mon profil' : 'Se connecter' }} →</span>
+            </div>
+        </a>
+    </div>
+</section>
+
+{% if connecte %}
+<section class="section">
+    <div class="section-head">
+        <div>
+            <span class="eyebrow">Accès rapide</span>
+            <h2>Votre espace</h2>
+        </div>
+    </div>
+    <div class="grid g4">
+        {% if peutGestion %}
+            <a class="card card-link" href="{{ base_url }}clients">
+                <h3>Clients</h3>
+                <p class="muted">Consultez et gérez les fiches clients de la clinique.</p>
+            </a>
+        {% endif %}
+        {% if peutAnimaux %}
+            <a class="card card-link" href="{{ base_url }}animaux">
+                <h3>Animaux</h3>
+                <p class="muted">Retrouvez les animaux et leurs propriétaires.</p>
+            </a>
+        {% endif %}
+        {% if peutGestion %}
+            <a class="card card-link" href="{{ base_url }}commandes">
+                <h3>Commandes</h3>
+                <p class="muted">Suivez les commandes et leur statut.</p>
+            </a>
+        {% endif %}
+        {% if estAdmin %}
+            <a class="card card-link" href="{{ base_url }}dashboard">
+                <h3>Tableau de bord</h3>
+                <p class="muted">Visualisez l'activité et le chiffre d'affaires.</p>
+            </a>
+        {% endif %}
+    </div>
+</section>
+{% endif %}
+
+<section class="section">
+    <div class="section-head">
+        <h2>Pourquoi nous choisir</h2>
+    </div>
+    <div class="grid g4">
+        <div class="card">
+            <h3>Vétérinaires diplômés</h3>
+            <p class="muted">Une équipe de praticiens du généraliste au spécialiste.</p>
+        </div>
+        <div class="card">
+            <h3>Urgences 24h/24</h3>
+            <p class="muted">Une ligne dédiée et un bloc opératoire toujours prêt.</p>
+        </div>
+        <div class="card">
+            <h3>Boutique sélectionnée</h3>
+            <p class="muted">Des références choisies par nos vétérinaires.</p>
+        </div>
+        <div class="card">
+            <h3>Suivi du dossier</h3>
+            <p class="muted">Vaccins, traitements et rendez-vous au même endroit.</p>
+        </div>
+    </div>
+</section>
+
+<section class="section">
+    <div class="section-head">
+        <h2>Conseils de nos vétérinaires</h2>
+    </div>
+    <div class="grid g3">
+        <article class="card tip">
+            <div class="ph">{% include 'partial/illustration.twig' with {kind: 'tips1'} only %}</div>
+            <h3>Vaccination du chiot</h3>
+            <p class="muted">Premières injections dès 8 semaines, avec des rappels vers 12 et 16 semaines. Notez les dates dans le carnet.</p>
+        </article>
+        <article class="card tip">
+            <div class="ph">{% include 'partial/illustration.twig' with {kind: 'tips2'} only %}</div>
+            <h3>Une gamelle adaptée</h3>
+            <p class="muted">Choisissez une gamelle stable et lavez-la chaque jour pour limiter les bactéries.</p>
+        </article>
+        <article class="card tip">
+            <div class="ph">{% include 'partial/illustration.twig' with {kind: 'tips3'} only %}</div>
+            <h3>Brossage régulier</h3>
+            <p class="muted">Un brossage deux fois par semaine réduit les poils avalés et repère vite les parasites.</p>
+        </article>
+    </div>
+</section>
+
+<section class="section">
+    <div class="section-head">
+        <h2>Ils nous font confiance</h2>
+    </div>
+    <div class="grid g3">
+        <figure class="card quote">
+            <p>« Rex a été opéré un dimanche soir. L'équipe nous a rappelés chaque jour pendant la convalescence. »</p>
+            <div class="who"><span class="avatar">HR</span><b>Hery R.</b></div>
+        </figure>
+        <figure class="card quote">
+            <p>« J'ai commandé les croquettes de Mimi en ligne et récupéré le tout pendant la consultation. »</p>
+            <div class="who"><span class="avatar">VR</span><b>Voahangy R.</b></div>
+        </figure>
+        <figure class="card quote">
+            <p>« Prise de rendez-vous en deux minutes, rappel par message la veille. Très pratique. »</p>
+            <div class="who"><span class="avatar">TR</span><b>Tiana R.</b></div>
+        </figure>
+    </div>
+</section>
+
+<section class="section grid g2">
+    <div class="card">
+        <h3>Horaires d'ouverture</h3>
+        <div class="hours">
+            <div><span>Lundi - Vendredi</span><b>8h - 19h</b></div>
+            <div><span>Samedi</span><b>8h - 16h</b></div>
+            <div><span>Dimanche</span><b>Urgences seulement</b></div>
+        </div>
+    </div>
+    <div class="card">
+        <h3>Nous contacter</h3>
+        <div class="hours">
+            <div><span>Téléphone</span><b>020 22 000 00</b></div>
+            <div><span>Email</span><b>contact@exemple.mg</b></div>
+            <div><span>Adresse</span><b>Rue de l'Indépendance, Antananarivo</b></div>
+        </div>
+    </div>
+</section>
+
+<section class="section">
+    <div class="band">
+        <div>
+            <h2>Votre compagnon a besoin d'un contrôle ?</h2>
+            <p class="band-lead">Réservez en deux minutes, nous confirmons le créneau.</p>
+        </div>
+        <a class="btn" href="{{ base_url }}consultations">Prendre rendez-vous</a>
+    </div>
+</section>
 {% endblock %}

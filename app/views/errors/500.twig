@@ -1,0 +1,16 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Erreur inattendue — VetCare{% endblock %}
+{% block main_class %}wrap{% endblock %}
+
+{% block body %}
+<div class="card">
+    <span class="eyebrow">Erreur 500</span>
+    <h1>Une erreur inattendue est survenue</h1>
+    <p class="muted">L'action n'a pas pu être terminée. Vos données n'ont pas été modifiées. Réessayez dans un instant.</p>
+    <p class="muted">Si le problème persiste, contactez la clinique en indiquant l'heure de votre dernière action.</p>
+    <div class="actions">
+        <a class="btn" href="{{ base_url }}">Retour à l'accueil</a>
+    </div>
+</div>
+{% endblock %}

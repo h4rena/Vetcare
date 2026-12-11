@@ -1,35 +1,49 @@
 {% extends 'layout.twig' %}
 
-{% block title %}Inscription — FlightPHP Skeleton{% endblock %}
+{% block title %}Inscription — VetCare{% endblock %}
+{% block main_class %}wrap{% endblock %}
 
 {% block body %}
-<div class="card">
+{% include 'partial/breadcrumbs.twig' with {breadcrumbs: [
+    {label: 'Accueil', url: '/'},
+    {label: 'Inscription'}
+]} only %}
+
+<div class="card auth-card">
+    <span class="eyebrow">Nouveau compte</span>
     <h1>Créer un compte</h1>
+    <p class="muted">Créez votre accès pour utiliser l'application VetCare.</p>
 
-    <form action="{{ base_url }}inscription" method="POST">
-        <div>
-            <label for="nom">Nom</label><br>
-            <input type="text" id="nom" name="nom" required>
+    {% include 'partial/flash.twig' with {flash: flash} only %}
+
+    <form action="{{ base_url }}inscription" method="POST" data-loading>
+        <div class="field">
+            <label for="nom">Nom</label>
+            <input class="input" type="text" id="nom" name="nom" autocomplete="name" required>
         </div>
 
-        <div>
-            <label for="email">Adresse e-mail</label><br>
-            <input type="email" id="email" name="email" required>
+        <div class="field">
+            <label for="email">Adresse e-mail</label>
+            <input class="input" type="email" id="email" name="email" autocomplete="email" required>
         </div>
 
-        <div>
-            <label for="mot_de_passe">Mot de passe</label><br>
-            <input type="password" id="mot_de_passe" name="mot_de_passe" required>
+        <div class="row2">
+            <div class="field">
+                <label for="mot_de_passe">Mot de passe</label>
+                <input class="input" type="password" id="mot_de_passe" name="mot_de_passe" autocomplete="new-password" required>
+            </div>
+
+            <div class="field">
+                <label for="confirmation">Confirmer le mot de passe</label>
+                <input class="input" type="password" id="confirmation" name="confirmation" autocomplete="new-password" required>
+            </div>
         </div>
 
-        <div>
-            <label for="confirmation">Confirmer le mot de passe</label><br>
-            <input type="password" id="confirmation" name="confirmation" required>
-        </div>
-
-        <p><button type="submit">S'inscrire</button></p>
+        <button type="submit" class="btn btn-block">S'inscrire</button>
     </form>
 
-    <p>Déjà un compte ? <a href="{{ base_url }}connexion">Se connecter</a></p>
+    <div class="form-footer">
+        <p>Déjà un compte ? <a href="{{ base_url }}connexion">Se connecter</a></p>
+    </div>
 </div>
 {% endblock %}

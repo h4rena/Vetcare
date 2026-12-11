@@ -4,7 +4,7 @@
  * Services + Dice DI wiring.
  *
  * Bootstrap (web) provides:
- *   @var \flight\Engine<object> $app
+ *   @var \flight\Engine $app
  *   @var \App\Utils\Config      $config
  *   @var string                 $projectRoot
  *   @var string                 $ds
@@ -46,7 +46,12 @@ if ($config->isDebug()) {
 Debugger::$logDirectory = $logDir;
 Debugger::$strictMode = true;
 
-if (Debugger::$showBar === true && PHP_SAPI !== 'cli' && class_exists(TracyExtensionLoader::class)) {
+if (
+    $config->isDebug()
+    && Debugger::$showBar === true
+    && PHP_SAPI !== 'cli'
+    && class_exists(TracyExtensionLoader::class)
+) {
     new TracyExtensionLoader($app);
 }
 
@@ -108,6 +113,24 @@ if (PHP_SAPI === 'cli') {
     $sessionOptions['start_session'] = false;
 }
 $session = new Session($sessionOptions);
+$sessionUser = $session->get('user');
+$twig->addGlobal('utilisateur', $sessionUser);
+
+// Badge « demandes en attente » pour les gestionnaires et admins.
+$pendingConsultations = 0;
+if ($db instanceof SimplePdo && is_array($sessionUser)) {
+    $sessionRole = $sessionUser['role'] ?? null;
+    if (in_array($sessionRole, ['gestionnaire', 'admin'], true)) {
+        try {
+            $pendingStatement = $db->prepare("SELECT COUNT(*) FROM consultation WHERE status = 'demandée'");
+            $pendingStatement->execute();
+            $pendingConsultations = (int) $pendingStatement->fetchColumn();
+        } catch (\Throwable $exception) {
+            $pendingConsultations = 0;
+        }
+    }
+}
+$twig->addGlobal('pending_consultations', $pendingConsultations);
 
 // ---------------------------------------------------------------------------
 // Dice + Engine substitutions (required — see Flight DI docs)
