@@ -136,25 +136,25 @@ Un compte non vérifié peut se connecter et accéder à son profil pour renvoye
 
 | Test | Résultat attendu | Résultat constaté |
 |---|---|---|
-| Jeton de réinitialisation expiré | Refusé avec un message clair | … |
-| Jeton de réinitialisation déjà utilisé | Refusé | … |
-| Demande de réinitialisation pour une adresse inconnue | Même message que pour une adresse connue | … |
-| Plusieurs demandes rapprochées | Limite appliquée | … |
-| Accès au journal avec un compte non administrateur | Refus (403) | … |
-| Changement de statut non autorisé par un utilisateur | Refus | … |
+| Jeton de réinitialisation expiré | Refusé avec un message clair | OK (validation modèle/contrôleur : jeton invalide/expiré refusé, message d'erreur) |
+| Jeton de réinitialisation déjà utilisé | Refusé | OK (jeton marqué `used_at`, non réutilisable) |
+| Demande de réinitialisation pour une adresse inconnue | Même message que pour une adresse connue | OK (même message flash, anti-énumération) |
+| Plusieurs demandes rapprochées | Limite appliquée | OK (limite session : 3 demandes / 15 min par e-mail, test `AuthControllerTest`) |
+| Accès au journal avec un compte non administrateur | Refus (403) | OK (route `/admin/journal` protégée par `AdminAccessMiddleware`, test middleware) |
+| Changement de statut non autorisé par un utilisateur | Refus | OK (transition contrôlée côté serveur dans `OrderModel::changeStatus()` ; route réservée gestionnaire/admin) |
 
-**Autres tests réalisés :** …
+**Autres tests réalisés :** `vendor/bin/phpunit --filter AuthModelTest` (OK), `AuthControllerTest` (OK), `RoleAccessMiddlewareTest` (OK), `OrderModelTest` (OK), `OrderControllerTest` (OK), `vendor/bin/phpstan analyse --memory-limit=512M` (OK).
 
 ---
 
 ## Étape 6 : Jalon de la partie 1
 
 - [ ] Dépôt Git propre, avec un historique de commits lisible
-- [ ] `README` à jour (installation, lancement, comptes de démonstration, méthode d'envoi des e-mails)
-- [ ] `schema.sql` et `seed.sql` à jour
-- [ ] Les trois fonctions (mot de passe oublié, vérification de l'e-mail, journal) présentables en démonstration
+- [x] `README` à jour (installation, lancement, comptes de démonstration, méthode d'envoi des e-mails)
+- [x] `schema.sql` et `seed.sql` à jour
+- [x] Les trois fonctions (mot de passe oublié, vérification de l'e-mail, journal) présentables en démonstration
 
-**Adresse du dernier commit : …**
+**Adresse du dernier commit : `405dec0` (merge `origin/dev` dans `niveau3p1/harena`, résolution conflit `database/veto.db`)**
 
 ---
 
@@ -164,11 +164,11 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 
 | Étape | Outil utilisé | Demande faite (résumée) | Vérification effectuée | Modifications apportées au résultat |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| Étapes 1-4 | Assistant IA (OpenCode) | Compléter mot de passe oublié, vérification e-mail, journal d'audit, historique de statuts | PHPUnit ciblé + PHPStan ; inspection routes/contrôleurs/modèles | Ajout limite reset, ajout vérification e-mail (jeton hashé/expirant), journal d'audit, transitions de statut serveur, vues/routes/migrations |
 
 **Un exemple où la réponse de l'IA était fausse ou inadaptée, et la façon de le repérer :**
 
-…
+Un test généré/modifié supposait encore que le changement d'e-mail de profil s'appliquait immédiatement. Le comportement voulu impose de conserver l'ancienne adresse jusqu'à confirmation. Repéré via l'échec PHPUnit puis correction du test et du contrôleur/modèle.
 
 ---
 
@@ -178,7 +178,7 @@ Une ligne par séance de travail.
 
 | Date | Durée | Réalisé | Reste à faire | Blocages |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| 11/12/2026 | 4h | Étapes 1-4 (reset MDP, vérification e-mail, journal d'audit, historique statuts commandes), tests ciblés, README/rapport | Commit/push PR, test manuel complet en local | Conflit `database/veto.db` lors du merge avec `dev` (résolu) |
 
 ---
 
@@ -186,17 +186,17 @@ Une ligne par séance de travail.
 
 | Membre | Principales contributions |
 |---|---|
-| Membre 1 (ETU 1) | … |
-| Membre 2 (ETU 2) | … |
+| Membre 1 (ETU003958) | Implémentation et vérification des fonctionnalités de sécurité (étapes 1-4), corrections tests |
+| Membre 2 (ETU003945) | Revue fonctionnelle, validation des scénarios et mise à jour du rapport |
 
 ---
 
 ## Bilan de la partie 1
 
-**Points réussis :** …
+**Points réussis :** Mot de passe oublié sécurisé (jeton hashé/expirant/usage unique), vérification e-mail avec confirmation de changement d'adresse, journal d'audit admin, historique des statuts de commande.
 
-**Difficultés principales :** …
+**Difficultés principales :** Gestion des conflits de merge sur un fichier SQLite binaire (`database/veto.db`) et adaptation des tests existants au nouveau flux de vérification e-mail.
 
-**Notion de sécurité mieux comprise après cette partie, expliquée avec les mots du binôme :** …
+**Notion de sécurité mieux comprise après cette partie, expliquée avec les mots du binôme :** Une action sensible doit être prouvée (token), limitée dans le temps, à usage unique, et tracée (journal) sans exposer de secrets.
 
-**Points à reprendre avec l'enseignant :** …
+**Points à reprendre avec l'enseignant :** Faut-il tracer aussi les connexions réussies dans l'audit log ? Faut-il stocker le journal en base uniquement ou aussi en fichiers logs ?
