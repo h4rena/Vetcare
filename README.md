@@ -116,7 +116,9 @@ vagrant up
 
 ## Comptes / rôles (démo)
 
-Aucun compte de démonstration avec mot de passe n'est fourni dans le dépôt.
+Aucun compte de démonstration avec mot de passe n'est fourni dans le dépôt (les mots de passe ne sont jamais stockés en clair).
+
+Comptes de démonstration (après seed/migrations) : à créer localement via `/inscription`, puis promotion admin si besoin.
 
 Pour créer le premier administrateur :
 
@@ -131,9 +133,13 @@ php runway admin:initialize email@example.com
 La commande refuse de promouvoir un compte si un administrateur existe déjà.
 
 Rôles actuels (résumé) :
-- `utilisateur` : accès connecté de base (profil) et accès à certaines listes selon routes
-- `gestionnaire` : gestion clients/commandes/animaux (selon routes)
-- `admin` : accès administration (dashboard, utilisateurs, suppressions sensibles)
+- `utilisateur` : accès connecté de base (profil) ; accès aux fonctionnalités protégées après vérification de l'e-mail
+- `gestionnaire` : gestion clients/commandes/animaux/consultations (selon routes)
+- `admin` : accès administration (dashboard, utilisateurs, journal d'audit, suppressions sensibles)
+
+### E-mails (mot de passe oublié / vérification)
+
+En développement, aucun envoi d'e-mail réel n'est configuré : les liens de réinitialisation et de vérification sont affichés dans l'interface (message flash) après la demande. En production, ces liens doivent être envoyés par e-mail et ne pas être affichés.
 
 ---
 
