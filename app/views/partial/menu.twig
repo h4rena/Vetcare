@@ -1,18 +1,66 @@
-<header class="header">
-    <div class="brand">Clinique vétérinaire</div>
+{% set role = null %}
+{% if utilisateur is not null and utilisateur.role is defined %}
+    {% set role = utilisateur.role %}
+{% endif %}
+{% set brand_url = role == 'admin' ? base_url ~ 'dashboard' : base_url %}
 
-    <nav class="nav">
-        <a href="{{ base_url }}">Accueil</a>
+<header class="topbar">
+    <div class="wrap">
+        <a class="brand" href="{{ brand_url }}">
+            {% include 'partial/logo.twig' only %}
+            <span>VetCare</span>
+        </a>
 
-        {% if utilisateur %}
-            <a href="{{ base_url }}dashboard">Mon espace</a>
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Ouvrir le menu" data-nav-toggle>
+            <span class="nav-toggle-icon" aria-hidden="true"><span></span><span></span><span></span></span>
+        </button>
 
-            <form action="{{ base_url }}deconnexion" method="post">
-                <button type="submit">Déconnexion</button>
-            </form>
-        {% else %}
-            <a href="{{ base_url }}connexion">Connexion</a>
-            <a href="{{ base_url }}inscription">Inscription</a>
-        {% endif %}
-    </nav>
+        <nav id="primary-nav" class="nav" aria-label="Navigation principale">
+            {% if role == 'admin' %}
+                <a href="{{ base_url }}dashboard">{{ translations.nav.dashboard }}</a>
+            {% else %}
+                <a href="{{ base_url }}">{{ translations.nav.home }}</a>
+            {% endif %}
+            <a href="{{ base_url }}produits">{{ translations.nav.products }}</a>
+            {% if role != 'admin' %}
+                <a href="{{ base_url }}panier">{{ translations.nav.cart }} <span class="cart-badge">{{ cart_count }}</span></a>
+            {% endif %}
+            {% if not utilisateur or role == 'utilisateur' %}
+                <a href="{{ base_url }}consultations">{{ translations.nav.consultations }}</a>
+            {% endif %}
+
+            {% if utilisateur %}
+                {% if role in ['gestionnaire', 'admin'] %}
+                    <details class="nav-group">
+                        <summary>{{ translations.nav.management }}</summary>
+                        <div class="nav-submenu">
+                            <a href="{{ base_url }}animaux">{{ translations.nav.animals }}</a>
+                            <a href="{{ base_url }}clients">{{ translations.nav.customers }}</a>
+                            <a href="{{ base_url }}commandes">{{ translations.nav.orders }}</a>
+                            <a href="{{ base_url }}gestion/stock">{{ translations.nav.stock }}</a>
+                            <a href="{{ base_url }}gestion/consultations">
+                                {{ translations.nav.requests }}
+                                {% if pending_consultations > 0 %}<span class="tag warm">{{ pending_consultations }}</span>{% endif %}
+                            </a>
+                            {% if role == 'admin' %}
+                                <a href="{{ base_url }}utilisateurs">{{ translations.nav.users }}</a>
+                                <a href="{{ base_url }}corbeille">{{ translations.nav.trash }}</a>
+                                <a href="{{ base_url }}admin/journal">Journal d'audit</a>
+                            {% endif %}
+                        </div>
+                    </details>
+                {% elseif role == 'utilisateur' %}
+                    <a href="{{ base_url }}animaux">{{ translations.nav.animals }}</a>
+                {% endif %}
+                <a href="{{ base_url }}profil">{{ translations.nav.profile }}</a>
+                <a href="{{ base_url }}preferences">{{ translations.nav.preferences }}</a>
+                <form action="{{ base_url }}deconnexion" method="post" data-loading>
+                    <button type="submit" class="link" data-loading-label="...">{{ translations.nav.logout }}</button>
+                </form>
+            {% else %}
+                <a href="{{ base_url }}connexion">{{ translations.nav.login }}</a>
+                <a href="{{ base_url }}inscription">{{ translations.nav.signup }}</a>
+            {% endif %}
+        </nav>
+    </div>
 </header>

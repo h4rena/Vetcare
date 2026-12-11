@@ -4,7 +4,7 @@
  * Services + Dice DI wiring.
  *
  * Bootstrap (web) provides:
- *   @var \flight\Engine<object> $app
+ *   @var \flight\Engine $app
  *   @var \App\Utils\Config      $config
  *   @var string                 $projectRoot
  *   @var string                 $ds
@@ -16,6 +16,8 @@
 
 use App\Utils\Config;
 use App\Utils\DatabaseFactory;
+use App\Utils\Translations;
+use App\Model\UserPreferenceModel;
 use Dice\Dice;
 use flight\database\SimplePdo;
 use flight\debug\tracy\TracyExtensionLoader;
@@ -46,7 +48,12 @@ if ($config->isDebug()) {
 Debugger::$logDirectory = $logDir;
 Debugger::$strictMode = true;
 
-if (Debugger::$showBar === true && PHP_SAPI !== 'cli' && class_exists(TracyExtensionLoader::class)) {
+if (
+    $config->isDebug()
+    && Debugger::$showBar === true
+    && PHP_SAPI !== 'cli'
+    && class_exists(TracyExtensionLoader::class)
+) {
     new TracyExtensionLoader($app);
 }
 
@@ -108,6 +115,40 @@ if (PHP_SAPI === 'cli') {
     $sessionOptions['start_session'] = false;
 }
 $session = new Session($sessionOptions);
+$sessionUser = $session->get('user');
+$cartCount = 0;
+$cartItems = $session->get('cart_items');
+if (is_array($cartItems)) {
+    foreach ($cartItems as $quantity) {
+        if (is_int($quantity) && $quantity > 0) {
+            $cartCount += $quantity;
+        }
+    }
+}
+$twig->addGlobal('utilisateur', $sessionUser);
+$twig->addGlobal('cart_count', $cartCount);
+$locale = 'fr';
+if ($db instanceof SimplePdo && is_array($sessionUser) && is_numeric($sessionUser['id'] ?? null)) {
+    $locale = (new UserPreferenceModel($db))->find((int) $sessionUser['id'])['locale'];
+}
+$twig->addGlobal('locale', $locale);
+$twig->addGlobal('translations', Translations::messages($locale));
+
+// Badge « demandes en attente » pour les gestionnaires et admins.
+$pendingConsultations = 0;
+if ($db instanceof SimplePdo && is_array($sessionUser)) {
+    $sessionRole = $sessionUser['role'] ?? null;
+    if (in_array($sessionRole, ['gestionnaire', 'admin'], true)) {
+        try {
+            $pendingStatement = $db->prepare("SELECT COUNT(*) FROM consultation WHERE status = 'demandée'");
+            $pendingStatement->execute();
+            $pendingConsultations = (int) $pendingStatement->fetchColumn();
+        } catch (\Throwable $exception) {
+            $pendingConsultations = 0;
+        }
+    }
+}
+$twig->addGlobal('pending_consultations', $pendingConsultations);
 
 // ---------------------------------------------------------------------------
 // Dice + Engine substitutions (required — see Flight DI docs)

@@ -1,0 +1,28 @@
+{% set alertType = type|default('info') %}
+{% if alertType not in ['success', 'error', 'warning', 'info'] %}
+    {% set alertType = 'info' %}
+{% endif %}
+{% set icons = {'success': '✓', 'error': '!', 'warning': '!', 'info': 'i'} %}
+<div class="alert alert-{{ alertType }}" role="{{ alertType == 'error' ? 'alert' : 'status' }}"{% if alertType == 'error' %} aria-live="assertive"{% endif %}>
+    <span class="alert-icon" aria-hidden="true">{{ icons[alertType] }}</span>
+    <div class="alert-content">
+        {% if title is defined and title %}
+            <strong>{{ title }}</strong>
+        {% endif %}
+        {% if messages is defined and messages is not empty %}
+            <ul>
+                {% for item in messages %}
+                    <li>{{ item }}</li>
+                {% endfor %}
+            </ul>
+        {% elseif message is defined and message %}
+            <p>{{ message }}</p>
+        {% endif %}
+        {% if link is defined and link %}
+            {% set linkPath = link starts with '/' ? link|slice(1) : link %}
+            <p class="alert-action">
+                <a href="{{ base_url }}{{ linkPath }}">{{ link_label|default('Continuer') }}</a>
+            </p>
+        {% endif %}
+    </div>
+</div>

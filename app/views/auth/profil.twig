@@ -1,0 +1,130 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Mon profil — VetCare{% endblock %}
+{% block main_class %}wrap{% endblock %}
+
+{% block body %}
+{% include 'partial/breadcrumbs.twig' with {breadcrumbs: [
+    {label: 'Accueil', url: '/'},
+    {label: 'Mon profil'}
+]} only %}
+
+<div class="stack">
+    <div class="card">
+        <div class="profile-head">
+            <span class="avatar">{{ values.nom|slice(0, 1)|upper }}</span>
+            <div class="profile-title">
+                <h1>{{ values.nom }}</h1>
+                <span class="tag {{ utilisateur.role == 'admin' ? 'warm' : '' }}">{{ utilisateur.role|default('utilisateur') }}</span>
+            </div>
+        </div>
+
+        <p class="muted">Modifiez votre nom et votre adresse e-mail.</p>
+
+        {% if utilisateur.email_verified_at is empty %}
+            <div class="alert alert-warning">
+                <span class="alert-icon" aria-hidden="true">!</span>
+                <div class="alert-content">
+                    <p class="alert-message">Votre adresse e-mail n'est pas vérifiée. Vérifiez-la pour accéder aux fonctionnalités réservées (clients, commandes, animaux, dashboard).</p>
+                </div>
+            </div>
+            <form action="{{ base_url }}verification-email/renvoyer" method="post" data-loading style="margin:.5rem 0 1rem;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button type="submit" class="btn btn-secondary">Renvoyer le lien de vérification</button>
+            </form>
+        {% else %}
+            <div class="alert alert-success">
+                <span class="alert-icon" aria-hidden="true">✓</span>
+                <div class="alert-content"><p class="alert-message">Adresse e-mail vérifiée.</p></div>
+            </div>
+        {% endif %}
+
+        {% if pending_email %}
+            <div class="alert alert-warning">
+                <span class="alert-icon" aria-hidden="true">!</span>
+                <div class="alert-content">
+                    <p class="alert-message">Nouvelle adresse en attente de confirmation : <strong>{{ pending_email }}</strong>. L'ancienne adresse reste active tant que vous n'avez pas confirmé.</p>
+                </div>
+            </div>
+        {% endif %}
+
+        {% include 'partial/flash.twig' with {flash: flash} only %}
+        {% include 'partial/form_errors.twig' with {errors: errors} only %}
+
+        <form action="{{ base_url }}profil" method="post" data-loading>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+            <div class="field">
+                <label for="nom">Nom</label>
+                <input class="input" type="text" id="nom" name="nom" value="{{ values.nom }}" maxlength="255" required>
+                {% if errors.nom %}<p class="err">{{ errors.nom }}</p>{% endif %}
+            </div>
+
+            <div class="field">
+                <label for="email">Adresse e-mail</label>
+                <input class="input" type="email" id="email" name="email" value="{{ values.email }}" maxlength="255" required>
+                {% if errors.email %}<p class="err">{{ errors.email }}</p>{% endif %}
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn">Enregistrer</button>
+            </div>
+        </form>
+
+        <div class="form-footer">
+            <p><a href="{{ base_url }}">Retour à l'accueil</a></p>
+        </div>
+    </div>
+
+    <div class="card">
+        <span class="eyebrow">Sécurité</span>
+        <h2>Changer le mot de passe</h2>
+        <p class="muted">Saisissez votre mot de passe actuel, puis choisissez un nouveau mot de passe.</p>
+
+        {% include 'partial/form_errors.twig' with {errors: password_errors} only %}
+
+        <form action="{{ base_url }}profil/mot-de-passe" method="post" data-loading>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+            <div class="field">
+                <label for="ancien_mot_de_passe">Ancien mot de passe</label>
+                <div class="password-input">
+                    <input class="input" type="password" id="ancien_mot_de_passe" name="ancien_mot_de_passe" autocomplete="current-password" required>
+                    {% include 'partial/password_toggle.twig' with {input_id: 'ancien_mot_de_passe'} only %}
+                </div>
+                {% if password_errors.ancien_mot_de_passe %}
+                    <p class="err">{{ password_errors.ancien_mot_de_passe }}</p>
+                {% endif %}
+            </div>
+
+            <div class="row2">
+                <div class="field">
+                    <label for="mot_de_passe">Nouveau mot de passe</label>
+                    <div class="password-input">
+                        <input class="input" type="password" id="mot_de_passe" name="mot_de_passe" autocomplete="new-password" minlength="8" required>
+                        {% include 'partial/password_toggle.twig' with {input_id: 'mot_de_passe'} only %}
+                    </div>
+                    {% if password_errors.mot_de_passe %}
+                        <p class="err">{{ password_errors.mot_de_passe }}</p>
+                    {% endif %}
+                </div>
+
+                <div class="field">
+                    <label for="confirmation">Confirmer le nouveau mot de passe</label>
+                    <div class="password-input">
+                        <input class="input" type="password" id="confirmation" name="confirmation" autocomplete="new-password" minlength="8" required>
+                        {% include 'partial/password_toggle.twig' with {input_id: 'confirmation'} only %}
+                    </div>
+                    {% if password_errors.confirmation %}
+                        <p class="err">{{ password_errors.confirmation }}</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn">Modifier le mot de passe</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,86 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Journal d'audit — VetCare{% endblock %}
+
+{% block body %}
+<div class="section-head">
+    <div>
+        <span class="eyebrow">Administration</span>
+        <h1>Journal des actions sensibles</h1>
+        <p class="muted">Connexions échouées, suppressions et changements de rôle. Aucune donnée sensible (mot de passe, jeton) n'est enregistrée.</p>
+    </div>
+</div>
+
+<div class="card">
+    <form method="get" action="{{ base_url }}admin/journal" class="filters" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem;align-items:end;">
+        <div class="field">
+            <label for="q">Recherche</label>
+            <input class="input" type="search" id="q" name="q" value="{{ q }}" placeholder="Action, e-mail, détail">
+        </div>
+        <div class="field">
+            <label for="action">Action</label>
+            <select class="input" id="action" name="action">
+                <option value="">Toutes</option>
+                {% for a in actions %}
+                    <option value="{{ a }}" {% if action == a %}selected{% endif %}>{{ a }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="field">
+            <label for="user">Utilisateur (e-mail ou id)</label>
+            <input class="input" type="text" id="user" name="user" value="{{ user }}">
+        </div>
+        <div class="field">
+            <label for="date_from">Date début</label>
+            <input class="input" type="date" id="date_from" name="date_from" value="{{ date_from }}">
+        </div>
+        <div class="field">
+            <label for="date_to">Date fin</label>
+            <input class="input" type="date" id="date_to" name="date_to" value="{{ date_to }}">
+        </div>
+        <div class="form-actions">
+            <button class="btn" type="submit">Filtrer</button>
+            <a class="btn ghost" href="{{ base_url }}admin/journal">Effacer</a>
+        </div>
+    </form>
+</div>
+
+<div class="card mt-1">
+    <p class="muted">{{ total }} entrée(s)</p>
+    {% if items is empty %}
+        {% include 'partial/empty_state.twig' with {
+            icon: 'J',
+            title: 'Aucune entrée dans le journal.',
+            message: 'Les actions sensibles apparaîtront ici.'
+        } only %}
+    {% else %}
+        <div class="tablewrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Action</th>
+                        <th>Utilisateur</th>
+                        <th>Cible</th>
+                        <th>Détails</th>
+                        <th>IP</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in items %}
+                        <tr>
+                            <td>{{ row.created_at }}</td>
+                            <td><span class="tag">{{ row.action }}</span></td>
+                            <td>{{ row.user_email ?? '—' }}{% if row.user_id %} <span class="muted">(#{{ row.user_id }})</span>{% endif %}</td>
+                            <td>{{ row.entity_type ?? '—' }}{% if row.entity_id %} #{{ row.entity_id }}{% endif %}</td>
+                            <td>{{ row.details ?? '—' }}</td>
+                            <td>{{ row.ip_address ?? '—' }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% include 'partial/pagination.twig' with {page: page, pages: pages, total: total, perPage: perPage, base_url: base_url ~ 'admin/journal', params: {q: q, sort: sort, dir: dir, action: action, user: user, date_from: date_from, date_to: date_to}} only %}
+    {% endif %}
+</div>
+{% endblock %}

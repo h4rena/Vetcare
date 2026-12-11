@@ -14,3 +14,7 @@
 /phpunit.xml
 /coverage/
 /clover.xml
+
+# Local SQLite database
+/database/
+/storage/product-images/

@@ -1,0 +1,28 @@
+{% extends 'layout.twig' %}
+
+{% block title %}{{ messages.settings.title }} — VetCare{% endblock %}
+
+{% block body %}
+<section class="card narrow">
+    <span class="eyebrow">{{ messages.nav.preferences }}</span>
+    <h1>{{ messages.settings.title }}</h1>
+    {% include 'partial/flash.twig' with {flash: flash} only %}
+    <form action="{{ base_url }}preferences" method="post" data-loading>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="field">
+            <label for="locale">{{ messages.settings.language }}</label>
+            <select class="input" id="locale" name="locale" required>
+                <option value="fr" {% if preferences.locale == 'fr' %}selected{% endif %}>Français</option>
+                <option value="mg" {% if preferences.locale == 'mg' %}selected{% endif %}>Malagasy</option>
+            </select>
+        </div>
+        <div class="field">
+            <label>
+                <input type="checkbox" name="notifications_enabled" value="1" {% if preferences.notifications_enabled %}checked{% endif %}>
+                {{ messages.settings.notifications }}
+            </label>
+        </div>
+        <button type="submit" class="btn">{{ messages.settings.save }}</button>
+    </form>
+</section>
+{% endblock %}

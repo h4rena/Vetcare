@@ -1,0 +1,105 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Fiche client — VetCare{% endblock %}
+
+{% block body %}
+{% set backUrl = base_url ~ (list_url starts with '/' ? list_url|slice(1) : list_url) %}
+{% include 'partial/breadcrumbs.twig' with {breadcrumbs: [
+    {label: 'Accueil', url: '/'},
+    {label: 'Clients', url: list_url},
+    {label: customer.prenom ~ ' ' ~ customer.nom}
+]} only %}
+
+<p><a href="{{ backUrl }}">← Retour à la liste des clients</a></p>
+
+{% include 'partial/flash.twig' with {flash: flash} only %}
+
+<section class="card">
+    <div class="page-header">
+        <div>
+            <h1>{{ customer.prenom }} {{ customer.nom }}</h1>
+            <p class="muted">Fiche client</p>
+        </div>
+        {% if can_manage %}
+            <a class="btn" href="{{ base_url }}clients/{{ customer.id }}/modifier?{{ context|url_encode }}">Modifier</a>
+        {% endif %}
+    </div>
+
+    <div class="detail-grid">
+        <div class="detail-label">Numéro de téléphone</div>
+        <div class="detail-value">{{ customer.num }}</div>
+        <div class="detail-label">Adresse</div>
+        <div class="detail-value">{{ customer.adresse }}</div>
+    </div>
+</section>
+
+<section class="card">
+    <h2>Animaux associés</h2>
+    {% if animals is empty %}
+        {% include 'partial/empty_state.twig' with {
+            icon: 'A',
+            title: 'Aucun animal associé à ce client.',
+            message: 'Les animaux ajoutés à la fiche de ce client apparaîtront ici.'
+        } only %}
+    {% else %}
+        <div class="tablewrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Nom</th>
+                        <th>Type</th>
+                        <th>Race</th>
+                        <th>Date de naissance</th>
+                        <th>Poids</th>
+                        <th>Sexe</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for animal in animals %}
+                        <tr>
+                            <td>{{ animal.nom }}</td>
+                            <td><span class="tag">{{ animal.type_animal }}</span></td>
+                            <td>{{ animal.race }}</td>
+                            <td>{{ animal.date_naissance }}</td>
+                            <td>{{ animal.poids }} kg</td>
+                            <td>{{ animal.sexe == 'M' ? 'Mâle' : 'Femelle' }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+</section>
+
+<section class="card">
+    <h2>Commandes</h2>
+    {% if orders is empty %}
+        {% include 'partial/empty_state.twig' with {
+            icon: 'O',
+            title: 'Aucune commande pour ce client.',
+            message: 'Les commandes passées par ce client apparaîtront ici.'
+        } only %}
+    {% else %}
+        <div class="tablewrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Numéro</th>
+                        <th>Date</th>
+                        <th>Statut</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for order in orders %}
+                        <tr>
+                            <td>{{ order.id }}</td>
+                            <td>{{ order.date_commande }}</td>
+                            <td><span class="tag">{{ order.status }}</span></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

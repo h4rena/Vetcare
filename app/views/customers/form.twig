@@ -1,0 +1,58 @@
+{% extends 'layout.twig' %}
+
+{% block title %}{{ title }} — VetCare{% endblock %}
+{% block main_class %}wrap{% endblock %}
+
+{% block body %}
+{% set backUrl = base_url ~ (list_url starts with '/' ? list_url|slice(1) : list_url) %}
+{% include 'partial/breadcrumbs.twig' with {breadcrumbs: [
+    {label: 'Accueil', url: '/'},
+    {label: 'Clients', url: list_url},
+    {label: title}
+]} only %}
+
+<p><a href="{{ backUrl }}">← Retour à la liste des clients</a></p>
+
+<section class="card">
+    <span class="eyebrow">Fiche client</span>
+    <h1>{{ title }}</h1>
+    <p class="muted">Renseignez les informations du client.</p>
+
+    {% include 'partial/form_errors.twig' with {errors: errors} only %}
+
+    <form action="{{ base_url }}{{ action|trim('/') }}" method="post" data-loading>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="q" value="{{ context.q }}">
+        <input type="hidden" name="sort" value="{{ context.sort }}">
+        <input type="hidden" name="dir" value="{{ context.dir }}">
+        <input type="hidden" name="page" value="{{ context.page }}">
+
+        <div class="row2">
+            <div class="field">
+                <label for="nom">Nom</label>
+                <input class="input" type="text" id="nom" name="nom" value="{{ customer.nom }}" maxlength="255" required>
+            </div>
+            <div class="field">
+                <label for="prenom">Prénom</label>
+                <input class="input" type="text" id="prenom" name="prenom" value="{{ customer.prenom }}" maxlength="255" required>
+            </div>
+        </div>
+
+        <div class="row2">
+            <div class="field">
+                <label for="num">Téléphone</label>
+                <input class="input" type="tel" id="num" name="num" value="{{ customer.num }}" maxlength="20" required>
+            </div>
+            <div class="field">
+                <label for="adresse">Adresse</label>
+                <input class="input" type="text" id="adresse" name="adresse" value="{{ customer.adresse }}" maxlength="255" required>
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn">Enregistrer</button>
+            <a class="btn ghost" href="{{ backUrl }}">Annuler</a>
+        </div>
+    </form>
+</section>
+{% endblock %}

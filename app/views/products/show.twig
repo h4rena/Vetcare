@@ -1,0 +1,45 @@
+{% extends 'layout.twig' %}
+
+{% block title %}{{ product.libelle }} — Produits — VetCare{% endblock %}
+
+{% block body %}
+{% include 'partial/breadcrumbs.twig' with {breadcrumbs: [
+    {label: 'Accueil', url: '/'},
+    {label: 'Produits', url: '/produits'},
+    {label: product.libelle}
+]} only %}
+
+<div class="detail">
+    <div class="big">
+        {% if product.image %}
+            {% if product.image starts with 'http' %}
+                {% set imageSrc = product.image %}
+            {% else %}
+                {% set imageSrc = base_url ~ product.image|trim('/') %}
+            {% endif %}
+            <img src="{{ imageSrc }}" alt="{{ product.libelle }}" class="product-detail__image">
+        {% else %}
+            {% include 'partial/illustration.twig' with {kind: 'shop'} only %}
+        {% endif %}
+    </div>
+    <div>
+        <span class="tag">{{ product.categorie ?? 'Sans catégorie' }}</span>
+        <h1>{{ product.libelle }}</h1>
+        <div class="price">{{ product.prix_unitaire|number_format(0, ',', ' ') }} Ar</div>
+        <p>{{ product.description ?: "Aucune description n'est disponible pour ce produit." }}</p>
+        <ul class="specs">
+            <li><span>Référence</span><b>PC-{{ product.id }}</b></li>
+            <li><span>Catégorie</span><b>{{ product.categorie ?? 'Sans catégorie' }}</b></li>
+        </ul>
+        <div class="actions">
+            <a class="btn ghost" href="{{ base_url }}produits">← Retour au catalogue</a>
+            <form action="{{ base_url }}panier/ajouter/{{ product.id }}" method="post" data-loading>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <label for="quantity">Quantité</label>
+                <input class="input" type="number" id="quantity" name="quantity" min="1" max="999" value="1" required>
+                <button type="submit" class="btn">Ajouter au panier</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

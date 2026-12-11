@@ -1,0 +1,8 @@
+{% if flash is defined and flash %}
+    {% include 'partial/alert.twig' with {
+        type: flash.type|default('info'),
+        message: flash.message|default(''),
+        link: flash.link|default(null),
+        link_label: flash.link_label|default('Continuer')
+    } only %}
+{% endif %}

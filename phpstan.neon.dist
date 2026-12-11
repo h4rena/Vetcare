@@ -8,5 +8,6 @@ parameters:
         - app/cache/*
         - app/log/*
         - app/config/config.php
+        - app/config/config_sample.php
     treatPhpDocTypesAsCertain: false
     reportUnmatchedIgnoredErrors: true

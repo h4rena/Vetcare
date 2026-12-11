@@ -1,0 +1,60 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Corbeille — VetCare{% endblock %}
+
+{% block body %}
+<div class="section-head">
+    <div>
+        <span class="eyebrow">Administration</span>
+        <h1>Corbeille</h1>
+        <p class="muted">Aucune purge automatique. La suppression définitive est une action explicite.</p>
+    </div>
+</div>
+<section class="card">
+    {% include 'partial/flash.twig' with {flash: flash} only %}
+    <form method="get" action="{{ base_url }}corbeille" class="form-inline">
+        <div class="field">
+            <label for="type">Type d’élément</label>
+            <select class="input" id="type" name="type">
+                <option value="">Tous</option>
+                <option value="clients" {% if type == 'clients' %}selected{% endif %}>Clients</option>
+                <option value="animaux" {% if type == 'animaux' %}selected{% endif %}>Animaux</option>
+                <option value="commandes" {% if type == 'commandes' %}selected{% endif %}>Commandes</option>
+            </select>
+        </div>
+        <button class="btn sm" type="submit">Filtrer</button>
+    </form>
+    {% if items is empty %}
+        {% include 'partial/empty_state.twig' with {
+            icon: '✓',
+            title: 'La corbeille est vide.',
+            message: 'Les éléments supprimés apparaîtront ici.'
+        } only %}
+    {% else %}
+        <div class="tablewrap">
+            <table>
+                <thead><tr><th>Type</th><th>Élément</th><th>Date de suppression</th><th>Actions</th></tr></thead>
+                <tbody>
+                    {% for item in items %}
+                        <tr>
+                            <td>{{ item.type|capitalize }}</td>
+                            <td>{{ item.label }}</td>
+                            <td>{{ item.deleted_at }}</td>
+                            <td class="act">
+                                <form action="{{ base_url }}corbeille/{{ item.type == 'client' ? 'clients' : (item.type == 'animal' ? 'animaux' : 'commandes') }}/{{ item.id }}/restaurer" method="post" data-loading>
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                    <button class="btn sm" type="submit">Restaurer</button>
+                                </form>
+                                <form action="{{ base_url }}corbeille/{{ item.type == 'client' ? 'clients' : (item.type == 'animal' ? 'animaux' : 'commandes') }}/{{ item.id }}/supprimer-definitivement" method="post" data-loading data-confirm="Supprimer définitivement cet élément ? Cette action est irréversible.">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                    <button class="btn danger sm" type="submit">Supprimer définitivement</button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

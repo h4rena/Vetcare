@@ -1,0 +1,124 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Demander une consultation — VetCare{% endblock %}
+{% block main_class %}wrap{% endblock %}
+
+{% block body %}
+{% include 'partial/breadcrumbs.twig' with {breadcrumbs: [
+    {label: 'Accueil', url: '/'},
+    {label: 'Demander une consultation'}
+]} only %}
+
+<span class="eyebrow">Rendez-vous</span>
+<h1>Demander une consultation</h1>
+<p class="muted">Renseignez vos coordonnées et celles de votre animal. La clinique vous contactera pour confirmer le rendez-vous.</p>
+<p class="muted">Vous avez déjà envoyé une demande ? <a href="{{ base_url }}consultations/suivi">Suivez son statut</a>.</p>
+
+<ol class="steps" aria-label="Étapes du formulaire">
+    <li><b>1</b>Vos coordonnées</li>
+    <li><b>2</b>Votre animal</li>
+    <li><b>3</b>Votre demande</li>
+</ol>
+
+<section class="card">
+    {% include 'partial/form_errors.twig' with {errors: errors} only %}
+
+    <form action="{{ base_url }}consultations" method="post" novalidate data-loading>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+        <div class="honeypot" aria-hidden="true">
+            <label for="website">Site web</label>
+            <input type="text" id="website" name="website" tabindex="-1" autocomplete="off">
+        </div>
+
+        <fieldset class="form-section">
+            <legend>Vos coordonnées</legend>
+            <div class="form-grid">
+                <div class="field">
+                    <label for="nom">Nom</label>
+                    <input class="input" type="text" id="nom" name="nom" value="{{ values.nom }}" maxlength="255" required>
+                    {% if errors.nom %}<p class="err">{{ errors.nom }}</p>{% endif %}
+                </div>
+                <div class="field">
+                    <label for="prenom">Prénom</label>
+                    <input class="input" type="text" id="prenom" name="prenom" value="{{ values.prenom }}" maxlength="255" required>
+                    {% if errors.prenom %}<p class="err">{{ errors.prenom }}</p>{% endif %}
+                </div>
+                <div class="field">
+                    <label for="num">Téléphone</label>
+                    <input class="input" type="tel" id="num" name="num" value="{{ values.num }}" maxlength="20" required>
+                    {% if errors.num %}<p class="err">{{ errors.num }}</p>{% endif %}
+                </div>
+                <div class="field">
+                    <label for="adresse">Adresse (optionnel)</label>
+                    <input class="input" type="text" id="adresse" name="adresse" value="{{ values.adresse }}" maxlength="255">
+                    {% if errors.adresse %}<p class="err">{{ errors.adresse }}</p>{% endif %}
+                </div>
+            </div>
+        </fieldset>
+
+        <fieldset class="form-section">
+            <legend>Votre animal</legend>
+            <div class="form-grid">
+                <div class="field">
+                    <label for="animal_nom">Nom de l'animal</label>
+                    <input class="input" type="text" id="animal_nom" name="animal_nom" value="{{ values.animal_nom }}" maxlength="255" required>
+                    {% if errors.animal_nom %}<p class="err">{{ errors.animal_nom }}</p>{% endif %}
+                </div>
+                <div class="field">
+                    <label for="animal_type">Type d'animal</label>
+                    <select class="input" id="animal_type" name="animal_type" required>
+                        <option value="">-- Choisir --</option>
+                        {% for type in animal_types %}
+                            <option value="{{ type.id }}" {% if values.animal_type == type.id %}selected{% endif %}>
+                                {{ type.race }} — {{ type.libelle }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                    {% if errors.animal_type %}<p class="err">{{ errors.animal_type }}</p>{% endif %}
+                </div>
+                <div class="field">
+                    <label for="animal_naissance">Date de naissance</label>
+                    <input class="input" type="date" id="animal_naissance" name="animal_naissance" value="{{ values.animal_naissance }}" required>
+                    {% if errors.animal_naissance %}<p class="err">{{ errors.animal_naissance }}</p>{% endif %}
+                </div>
+                <div class="field">
+                    <label for="animal_poids">Poids (kg)</label>
+                    <input class="input" type="number" id="animal_poids" name="animal_poids" value="{{ values.animal_poids }}" step="0.01" min="0.01" required>
+                    {% if errors.animal_poids %}<p class="err">{{ errors.animal_poids }}</p>{% endif %}
+                </div>
+                <div class="field">
+                    <label for="animal_sexe">Sexe</label>
+                    <select class="input" id="animal_sexe" name="animal_sexe" required>
+                        <option value="">-- Choisir --</option>
+                        <option value="M" {% if values.animal_sexe == 'M' %}selected{% endif %}>Mâle</option>
+                        <option value="F" {% if values.animal_sexe == 'F' %}selected{% endif %}>Femelle</option>
+                    </select>
+                    {% if errors.animal_sexe %}<p class="err">{{ errors.animal_sexe }}</p>{% endif %}
+                </div>
+            </div>
+        </fieldset>
+
+        <fieldset class="form-section">
+            <legend>Votre demande</legend>
+            <div class="form-grid">
+                <div class="field">
+                    <label for="date_souhaitee">Date souhaitée</label>
+                    <input class="input" type="date" id="date_souhaitee" name="date_souhaitee" value="{{ values.date_souhaitee }}" required>
+                    {% if errors.date_souhaitee %}<p class="err">{{ errors.date_souhaitee }}</p>{% endif %}
+                </div>
+                <div class="field form-group-wide">
+                    <label for="motif">Motif de la consultation</label>
+                    <textarea class="input" id="motif" name="motif" maxlength="1000" rows="4" required>{{ values.motif }}</textarea>
+                    {% if errors.motif %}<p class="err">{{ errors.motif }}</p>{% endif %}
+                </div>
+            </div>
+        </fieldset>
+
+        <div class="actions">
+            <a class="btn ghost" href="{{ base_url }}">Annuler</a>
+            <button type="submit" class="btn">Envoyer la demande</button>
+        </div>
+    </form>
+</section>
+{% endblock %}

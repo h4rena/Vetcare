@@ -22,7 +22,7 @@ return [
         'timezone' => 'UTC',
     ],
     'database' => [
-		'file_path' => __DIR__ . $ds . '..' . $ds . '..' . $ds . 'database' . $ds . 'veto.db',
+		'file_path' => __DIR__ . '/../../database/veto.db',
 	],
     'session' => [
         'prefix' => 'flight_sess_',

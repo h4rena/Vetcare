@@ -1,74 +1,38 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="{{ locale|default('fr') }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}Clinique veterinaire{% endblock %}</title>
-    <style nonce="{{ csp_nonce }}">
-        :root {
-            --bg: #0f1419;
-            --panel: #1a2332;
-            --text: #e7ecf3;
-            --muted: #8b9bb4;
-            --accent: #3d8bfd;
-            --border: #2a3548;
-        }
-        * { box-sizing: border-box; }
-        body {
-            margin: 0;
-            font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-            background: var(--bg);
-            color: var(--text);
-            line-height: 1.5;
-            min-height: 100vh;
-        }
-        a { color: var(--accent); text-decoration: none; }
-        a:hover { text-decoration: underline; }
-        header {
-            border-bottom: 1px solid var(--border);
-            padding: 1rem 1.5rem;
-            display: flex;
-            gap: 1.5rem;
-            align-items: center;
-            background: var(--panel);
-        }
-        header .brand { font-weight: 700; letter-spacing: 0.02em; }
-        header nav { display: flex; gap: 1rem; font-size: 0.95rem; align-items: center; flex-wrap: wrap; }
-        header nav form { margin: 0; }
-        header nav button {
-            background: none;
-            border: none;
-            color: var(--accent);
-            cursor: pointer;
-            font: inherit;
-            padding: 0;
-        }
-        header nav button:hover { text-decoration: underline; }
-        main { max-width: 720px; margin: 2rem auto; padding: 0 1.5rem; }
-        .card {
-            background: var(--panel);
-            border: 1px solid var(--border);
-            border-radius: 10px;
-            padding: 1.5rem;
-            margin-bottom: 1rem;
-        }
-        h1 { margin-top: 0; font-size: 1.75rem; }
-        .muted { color: var(--muted); font-size: 0.9rem; }
-        code {
-            background: #0b1018;
-            padding: 0.15rem 0.4rem;
-            border-radius: 4px;
-            font-size: 0.9em;
-        }
-        input { padding: 0.4rem; margin-top: 0.2rem; }
-        button[type="submit"].btn, .card button[type="submit"] { margin-top: 0.5rem; }
-    </style>
-    {% block head %}{% endblock %}
+    <title>{% block title %}VetCare - Clinique vétérinaire{% endblock %}</title>
+    <link rel="stylesheet" href="{{ base_url }}assets/css/app.css">
+    {% block styles %}{% endblock %}
 </head>
 <body>
-   {{ include('partial/menu.twig') }}
-    <main>
+    <a class="skip-link" href="#main-content">Aller au contenu principal</a>
+    {{ include('partial/menu.twig') }}
+    <div id="action-status" class="sr-only" role="status" aria-live="polite"></div>
+    <main id="main-content" class="{% block main_class %}wrap{% endblock %}">
         {% block body %}{% endblock %}
     </main>
+    <footer>
+        <div class="wrap">
+            <div>© 2026 VetCare · Clinique vétérinaire et boutique</div>
+            <nav class="footer-links" aria-label="Liens de pied de page">
+                <a href="{{ base_url }}">Accueil</a>
+                <a href="{{ base_url }}produits">Produits</a>
+                <a href="{{ base_url }}consultations">Consultations</a>
+                <a href="{{ base_url }}consultations/suivi">Suivi de demande</a>
+                {% if utilisateur and utilisateur.role is defined and utilisateur.role in ['utilisateur', 'gestionnaire', 'admin'] %}
+                    <a href="{{ base_url }}animaux">Animaux</a>
+                {% endif %}
+                {% if utilisateur and utilisateur.role is defined and utilisateur.role in ['gestionnaire', 'admin'] %}
+                    <a href="{{ base_url }}clients">Clients</a>
+                    <a href="{{ base_url }}commandes">Commandes</a>
+                {% endif %}
+            </nav>
+            <div>Urgences 24h/24 : 020 22 000 00</div>
+        </div>
+    </footer>
+    <script src="{{ base_url }}assets/js/app.js" nonce="{{ csp_nonce }}" defer></script>
 </body>
 </html>
