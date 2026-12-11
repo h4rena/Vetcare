@@ -10,7 +10,7 @@
     {label: customer.prenom ~ ' ' ~ customer.nom}
 ]} only %}
 
-<p><a href="{{ backUrl }}">&larr; Retour à la liste des clients</a></p>
+<p><a href="{{ backUrl }}">← Retour à la liste des clients</a></p>
 
 {% include 'partial/flash.twig' with {flash: flash} only %}
 
@@ -21,12 +21,12 @@
             <p class="muted">Fiche client</p>
         </div>
         {% if can_manage %}
-            <a class="btn btn-secondary" href="{{ base_url }}clients/{{ customer.id }}/modifier?{{ context|url_encode }}">Modifier</a>
+            <a class="btn" href="{{ base_url }}clients/{{ customer.id }}/modifier?{{ context|url_encode }}">Modifier</a>
         {% endif %}
     </div>
 
     <div class="detail-grid">
-        <div class="detail-label">Numero de telephone</div>
+        <div class="detail-label">Numéro de téléphone</div>
         <div class="detail-value">{{ customer.num }}</div>
         <div class="detail-label">Adresse</div>
         <div class="detail-value">{{ customer.adresse }}</div>
@@ -34,7 +34,7 @@
 </section>
 
 <section class="card">
-    <h2>Animaux associes</h2>
+    <h2>Animaux associés</h2>
     {% if animals is empty %}
         {% include 'partial/empty_state.twig' with {
             icon: 'A',
@@ -42,7 +42,7 @@
             message: 'Les animaux ajoutés à la fiche de ce client apparaîtront ici.'
         } only %}
     {% else %}
-        <div class="table-wrap">
+        <div class="tablewrap">
             <table>
                 <thead>
                     <tr>
@@ -58,11 +58,11 @@
                     {% for animal in animals %}
                         <tr>
                             <td>{{ animal.nom }}</td>
-                            <td>{{ animal.type_animal }}</td>
+                            <td><span class="tag">{{ animal.type_animal }}</span></td>
                             <td>{{ animal.race }}</td>
                             <td>{{ animal.date_naissance }}</td>
-                            <td>{{ animal.poids }}</td>
-                            <td>{{ animal.sexe }}</td>
+                            <td>{{ animal.poids }} kg</td>
+                            <td>{{ animal.sexe == 'M' ? 'Mâle' : 'Femelle' }}</td>
                         </tr>
                     {% endfor %}
                 </tbody>
@@ -80,11 +80,11 @@
             message: 'Les commandes passées par ce client apparaîtront ici.'
         } only %}
     {% else %}
-        <div class="table-wrap">
+        <div class="tablewrap">
             <table>
                 <thead>
                     <tr>
-                        <th>Numero</th>
+                        <th>Numéro</th>
                         <th>Date</th>
                         <th>Statut</th>
                     </tr>
@@ -94,7 +94,7 @@
                         <tr>
                             <td>{{ order.id }}</td>
                             <td>{{ order.date_commande }}</td>
-                            <td><span class="badge">{{ order.status }}</span></td>
+                            <td><span class="tag">{{ order.status }}</span></td>
                         </tr>
                     {% endfor %}
                 </tbody>

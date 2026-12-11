@@ -31,6 +31,10 @@ final class DashboardModelTest extends TestCase
             . ' (1, 2, 120), (2, 2, 25), (3, 3, 999),'
             . ' (4, 4, 300), (5, 5, 9999), (6, 7, 80)'
         );
+        $db->exec(
+            "INSERT INTO consultation (id, status) VALUES"
+            . " (1, 'demandée'), (2, 'demandée'), (3, 'confirmée')"
+        );
 
         $overview = (new DashboardModel($db))->overview(
             new DateTimeImmutable('2026-12-01'),
@@ -44,6 +48,7 @@ final class DashboardModelTest extends TestCase
             'open_orders' => 2,
             'today_orders' => 1,
             'period_orders' => 5,
+            'pending_consultations' => 2,
             'revenue' => 225.0,
         ], $overview['metrics']);
         self::assertSame('day', $overview['chart_grouping']);
@@ -107,6 +112,7 @@ final class DashboardModelTest extends TestCase
         $db->exec(
             'CREATE TABLE order_line (id INTEGER PRIMARY KEY, id_order INTEGER, sous_total NUMERIC)'
         );
+        $db->exec('CREATE TABLE consultation (id INTEGER PRIMARY KEY, status TEXT)');
 
         return $db;
     }

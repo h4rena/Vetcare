@@ -3,25 +3,26 @@
 {% block title %}Commandes — VetCare{% endblock %}
 
 {% block body %}
-{% include 'partial/flash.twig' with {flash: flash} only %}
-<div class="card">
-    <div class="page-header">
-        <div>
-            <h1>Commandes</h1>
-            <p class="muted">Suivi des commandes clients.</p>
-        </div>
-        <a class="btn btn-primary" href="{{ base_url }}commandes/nouveau">Ajouter une commande</a>
+<div class="section-head">
+    <div>
+        <span class="eyebrow">Gestion</span>
+        <h1>Commandes</h1>
+        <p class="muted">Suivi des commandes clients.</p>
     </div>
+    <a class="btn" href="{{ base_url }}commandes/nouveau">Ajouter une commande</a>
+</div>
 
+<div class="card">
+    {% include 'partial/flash.twig' with {flash: flash} only %}
     <form method="get" action="{{ base_url }}commandes" class="form-inline">
-        <div class="form-group">
+        <div class="field">
             <label for="q">Recherche</label>
-            <input type="text" id="q" name="q" value="{{ q }}" placeholder="Client ou numero de commande">
+            <input class="input" type="search" id="q" name="q" value="{{ q }}" placeholder="Client ou numéro de commande">
         </div>
 
-        <div class="form-group form-group-sm">
+        <div class="field">
             <label for="status">Statut</label>
-            <select id="status" name="status">
+            <select class="input" id="status" name="status">
                 <option value="">Tous</option>
                 {% for s in statuses %}
                     <option value="{{ s }}" {% if status == s %}selected{% endif %}>{{ s }}</option>
@@ -32,9 +33,9 @@
         <input type="hidden" name="sort" value="{{ sort }}">
         <input type="hidden" name="dir" value="{{ dir }}">
         <div class="form-actions">
-            <button type="submit" class="btn btn-primary">Filtrer</button>
+            <button type="submit" class="btn sm">Filtrer</button>
             {% if q or status %}
-                <a class="btn btn-secondary" href="{{ base_url }}commandes?sort={{ sort }}&dir={{ dir }}">Effacer</a>
+                <a class="btn ghost sm" href="{{ base_url }}commandes?sort={{ sort }}&dir={{ dir }}">Effacer</a>
             {% endif %}
         </div>
     </form>
@@ -62,7 +63,7 @@
             } only %}
         {% endif %}
     {% else %}
-        <div class="table-wrap">
+        <div class="tablewrap">
             <table>
                 <thead>
                     <tr>
@@ -78,10 +79,13 @@
                         <tr>
                             <td>{{ o.id }}</td>
                             <td>{{ o.date_commande }}</td>
-                            <td>{{ o.client_prenom }} {{ o.client_nom }}{% if o.client_deleted_at %} <span class="badge">Client supprimé</span>{% endif %}</td>
-                            <td><span class="badge">{{ o.status }}</span></td>
+                            <td>{{ o.client_prenom }} {{ o.client_nom }}{% if o.client_deleted_at %} <span class="tag warm">Client supprimé</span>{% endif %}</td>
+                            <td>
+                                {% set statusClass = o.status == 'livrée' ? 'good' : (o.status == 'annulée' ? 'bad' : (o.status == 'en cours' ? 'warm' : '')) %}
+                                <span class="tag {{ statusClass }}">{{ o.status }}</span>
+                            </td>
                             {% if can_delete %}
-                                <td class="actions">
+                                <td class="act">
                                     <form action="{{ base_url }}commandes/{{ o.id }}/supprimer" method="post" data-loading data-confirm="Supprimer cette commande ? Ses lignes seront conservées.">
                                         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                                         <input type="hidden" name="q" value="{{ q }}">
@@ -89,7 +93,7 @@
                                         <input type="hidden" name="dir" value="{{ dir }}">
                                         <input type="hidden" name="status" value="{{ status }}">
                                         <input type="hidden" name="page" value="{{ page }}">
-                                        <button class="btn btn-danger btn-sm" type="submit">Supprimer</button>
+                                        <button class="btn danger sm" type="submit">Supprimer</button>
                                     </form>
                                     {% if can_delete %}
                                         <form action="{{ base_url }}commandes/{{ o.id }}/supprimer-definitivement" method="post" data-loading data-confirm="Supprimer définitivement cette commande ? Cette action est irréversible.">
@@ -99,7 +103,7 @@
                                             <input type="hidden" name="dir" value="{{ dir }}">
                                             <input type="hidden" name="status" value="{{ status }}">
                                             <input type="hidden" name="page" value="{{ page }}">
-                                            <button class="btn btn-danger btn-sm" type="submit">Supprimer définitivement</button>
+                                            <button class="btn danger sm" type="submit">Supprimer définitivement</button>
                                         </form>
                                     {% endif %}
                                 </td>

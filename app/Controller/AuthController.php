@@ -49,16 +49,18 @@ final class AuthController
         // Recreate the session id after authentication to reduce fixation risk.
         $this->session->regenerate();
 
+        $role = (string) ($user['role'] ?? '');
+
         $this->session->set('user', [
             'id' => $user['id'],
             'nom' => $user['nom'],
             'email' => $user['email'],
             'role_id' => $user['role_id'],
-            'role' => (string) ($user['role'] ?? ''),
+            'role' => $role,
         ]);
 
         $this->setFlash('success', 'Connexion réussie. Bienvenue sur VetCare.');
-        $this->app->redirect('/');
+        $this->app->redirect($this->homePathForRole($role));
     }
 
     public function deconnexion(): void
@@ -396,6 +398,16 @@ final class AuthController
             && $expected !== ''
             && $submitted !== ''
             && hash_equals($expected, $submitted);
+    }
+
+    /** Page d'accueil selon le rôle : l'admin atterrit sur son tableau de bord. */
+    private function homePathForRole(string $role): string
+    {
+        return match ($role) {
+            'admin' => '/dashboard',
+            'gestionnaire' => '/gestion/consultations',
+            default => '/',
+        };
     }
 
     private function setFlash(string $type, string $message): void

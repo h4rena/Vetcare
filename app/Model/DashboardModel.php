@@ -14,7 +14,7 @@ class DashboardModel
 
     /**
      * @return array{
-     *     metrics: array{customers: int, animals: int, open_orders: int, today_orders: int, period_orders: int, revenue: float},
+     *     metrics: array{customers: int, animals: int, open_orders: int, today_orders: int, period_orders: int, pending_consultations: int, revenue: float},
      *     chart: list<array{label: string, axis_label: string, orders: int, revenue: float, x: float, width: float, y: int, height: int}>,
      *     has_chart_data: bool,
      *     chart_grouping: 'day'|'month'
@@ -55,6 +55,10 @@ class DashboardModel
                     ':start' => $from->format('Y-m-d'),
                     ':end' => $periodEnd->format('Y-m-d'),
                 ]
+            ),
+            'pending_consultations' => $this->count(
+                "SELECT COUNT(*) FROM consultation WHERE status = :status",
+                [':status' => 'demandée']
             ),
         ];
 

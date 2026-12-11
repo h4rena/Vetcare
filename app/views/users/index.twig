@@ -3,14 +3,16 @@
 {% block title %}Utilisateurs — VetCare{% endblock %}
 
 {% block body %}
+<div class="section-head">
+    <div>
+        <span class="eyebrow">Administration</span>
+        <h1>Utilisateurs</h1>
+        <p class="muted">Attribuez les rôles des comptes existants.</p>
+    </div>
+</div>
+
 <section class="card">
     {% include 'partial/flash.twig' with {flash: flash} only %}
-    <div class="page-header">
-        <div>
-            <h1>Utilisateurs</h1>
-            <p class="muted">Attribuez les rôles des comptes existants.</p>
-        </div>
-    </div>
 
     {% if users is empty %}
         {% include 'partial/empty_state.twig' with {
@@ -19,7 +21,7 @@
             message: 'Les comptes créés apparaîtront ici.'
         } only %}
     {% else %}
-        <div class="table-wrap">
+        <div class="tablewrap">
             <table>
                 <thead>
                     <tr>
@@ -32,19 +34,19 @@
                 <tbody>
                     {% for account in users %}
                         <tr>
-                            <td>{{ account.nom }}</td>
+                            <td><strong>{{ account.nom }}</strong></td>
                             <td>{{ account.email }}</td>
-                            <td><span class="badge">{{ account.role }}</span></td>
+                            <td><span class="tag">{{ account.role }}</span></td>
                             <td>
                                 <form action="{{ base_url }}utilisateurs/{{ account.id }}/role" method="post" class="form-inline" data-loading>
                                     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                                     <label class="sr-only" for="role-{{ account.id }}">Rôle pour {{ account.nom }}</label>
-                                    <select id="role-{{ account.id }}" name="role" required>
+                                    <select class="input" id="role-{{ account.id }}" name="role" required>
                                         {% for role in roles %}
                                             <option value="{{ role }}" {% if account.role == role %}selected{% endif %}>{{ role }}</option>
                                         {% endfor %}
                                     </select>
-                                    <button type="submit" class="btn btn-primary btn-sm">Enregistrer</button>
+                                    <button type="submit" class="btn sm">Enregistrer</button>
                                 </form>
                             </td>
                         </tr>

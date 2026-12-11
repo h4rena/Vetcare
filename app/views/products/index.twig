@@ -3,66 +3,53 @@
 {% block title %}Produits — VetCare{% endblock %}
 
 {% block body %}
-<div class="card">
-    <div class="page-header">
-        <div>
-            <h1>Produits</h1>
-            <p class="muted">Catalogue des produits de la clinique.</p>
-        </div>
+<div class="section-head">
+    <div>
+        <span class="eyebrow">Boutique</span>
+        <h1>Nos produits</h1>
+        <p class="muted">Alimentation, hygiène, jouets, accessoires et santé pour vos compagnons.</p>
     </div>
-
-    <form method="get" action="{{ base_url }}produits" class="form-inline">
-        <div class="form-group">
-            <label for="q">Recherche</label>
-            <input type="text" id="q" name="q" value="{{ q }}" placeholder="Libelle ou description">
-        </div>
-
-        <div class="form-group form-group-sm">
-            <label for="category">Categorie</label>
-            <select id="category" name="category">
-                <option value="0">Toutes</option>
-                {% for cat in categories %}
-                    <option value="{{ cat.id }}" {% if category == cat.id %}selected{% endif %}>{{ cat.libelle }}</option>
-                {% endfor %}
-            </select>
-        </div>
-
-        <input type="hidden" name="sort" value="{{ sort }}">
-        <input type="hidden" name="dir" value="{{ dir }}">
-        <div class="form-actions">
-            <button type="submit" class="btn btn-primary">Filtrer</button>
-            {% if q or category %}
-                <a class="btn btn-secondary" href="{{ base_url }}produits?sort={{ sort }}&dir={{ dir }}">Effacer</a>
-            {% endif %}
-        </div>
-    </form>
 </div>
 
-<div class="card">
-    {% if items is empty %}
-        {% if q or category %}
-            {% include 'partial/empty_state.twig' with {
-                icon: 'P',
-                title: 'Aucun produit ne correspond à ces filtres.',
-                message: 'Essayez un autre libellé, une autre catégorie, ou affichez tout le catalogue.',
-                action_url: base_url ~ 'produits?sort=' ~ sort ~ '&dir=' ~ dir,
-                action_label: 'Afficher tout le catalogue'
-            } only %}
-        {% else %}
-            {% include 'partial/empty_state.twig' with {
-                icon: 'P',
-                title: 'Le catalogue est vide pour le moment.',
-                message: 'Les produits ajoutés à la clinique apparaîtront ici automatiquement.'
-            } only %}
-        {% endif %}
-    {% else %}
+<div class="shop">
+    <aside class="card filters" aria-label="Filtres">
+        <form method="get" action="{{ base_url }}produits">
+            <div class="field">
+                <label for="q">Rechercher</label>
+                <input class="input" type="search" id="q" name="q" value="{{ q }}" placeholder="Libellé ou description">
+            </div>
+
+            <div class="field">
+                <label for="category">Catégorie</label>
+                <select class="input" id="category" name="category">
+                    <option value="0">Toutes les catégories</option>
+                    {% for cat in categories %}
+                        <option value="{{ cat.id }}" {% if category == cat.id %}selected{% endif %}>{{ cat.libelle }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <input type="hidden" name="sort" value="{{ sort }}">
+            <input type="hidden" name="dir" value="{{ dir }}">
+
+            <div class="form-actions">
+                <button type="submit" class="btn sm">Filtrer</button>
+                {% if q or category %}
+                    <a class="btn ghost sm" href="{{ base_url }}produits?sort={{ sort }}&dir={{ dir }}">Réinitialiser</a>
+                {% endif %}
+            </div>
+        </form>
+    </aside>
+
+    <div>
         {% set sortLinks = [
             {'key': 'id', 'label': 'ID'},
-            {'key': 'libelle', 'label': 'Libelle'},
-            {'key': 'categorie', 'label': 'Categorie'},
+            {'key': 'libelle', 'label': 'Libellé'},
+            {'key': 'categorie', 'label': 'Catégorie'},
             {'key': 'prix_unitaire', 'label': 'Prix'}
         ] %}
-        <div class="catalog-toolbar">
+        <div class="toolbar">
+            <span class="muted">{{ total }} produit(s)</span>
             <div class="catalog-sort">
                 <span class="muted">Trier :</span>
                 {% for link in sortLinks %}
@@ -74,14 +61,29 @@
                     </a>
                 {% endfor %}
             </div>
-            <span class="badge badge-info">{{ total }} produit(s)</span>
         </div>
 
-        <div class="product-grid">
-            {% for p in items %}
-                <article class="product-card">
-                    <a class="product-card__link" href="{{ base_url }}produits/{{ p.id }}">
-                        <div class="product-card__media">
+        {% if items is empty %}
+            {% if q or category %}
+                {% include 'partial/empty_state.twig' with {
+                    icon: 'P',
+                    title: 'Aucun produit ne correspond à ces filtres.',
+                    message: 'Essayez un autre libellé, une autre catégorie, ou affichez tout le catalogue.',
+                    action_url: base_url ~ 'produits?sort=' ~ sort ~ '&dir=' ~ dir,
+                    action_label: 'Afficher tout le catalogue'
+                } only %}
+            {% else %}
+                {% include 'partial/empty_state.twig' with {
+                    icon: 'P',
+                    title: 'Le catalogue est vide pour le moment.',
+                    message: 'Les produits ajoutés à la clinique apparaîtront ici automatiquement.'
+                } only %}
+            {% endif %}
+        {% else %}
+            <div class="products">
+                {% for p in items %}
+                    <article class="pcard">
+                        <a class="ph" href="{{ base_url }}produits/{{ p.id }}" aria-label="{{ p.libelle }}">
                             {% if p.image %}
                                 {% if p.image starts with 'http' %}
                                     {% set imageSrc = p.image %}
@@ -90,28 +92,28 @@
                                 {% endif %}
                                 <img src="{{ imageSrc }}" alt="{{ p.libelle }}" loading="lazy">
                             {% else %}
-                                <span>Image à venir</span>
+                                {% include 'partial/illustration.twig' with {kind: 'shop'} only %}
                             {% endif %}
-                        </div>
-                        <div class="product-card__body">
-                            <span class="badge">{{ p.categorie ?? 'Sans categorie' }}</span>
-                            <h2>{{ p.libelle }}</h2>
-                            <p class="product-card__price">{{ p.prix_unitaire }}</p>
+                        </a>
+                        <div class="body">
+                            <div><span class="tag">{{ p.categorie ?? 'Sans catégorie' }}</span></div>
+                            <h3><a href="{{ base_url }}produits/{{ p.id }}">{{ p.libelle }}</a></h3>
                             {% if p.description %}
-                                <p class="product-card__description">{{ p.description }}</p>
+                                <div class="muted">{{ p.description|length > 90 ? p.description|slice(0, 90) ~ '…' : p.description }}</div>
                             {% endif %}
+                            <div class="price">{{ p.prix_unitaire|number_format(0, ',', ' ') }} Ar</div>
                         </div>
-                    </a>
-                </article>
-            {% endfor %}
-        </div>
+                    </article>
+                {% endfor %}
+            </div>
 
-        {% include 'partial/pagination.twig' with {
-            path: 'produits',
-            page: page,
-            pages: pages,
-            query: {q: q, sort: sort, dir: dir, category: category}
-        } %}
-    {% endif %}
+            {% include 'partial/pagination.twig' with {
+                path: 'produits',
+                page: page,
+                pages: pages,
+                query: {q: q, sort: sort, dir: dir, category: category}
+            } %}
+        {% endif %}
+    </div>
 </div>
 {% endblock %}

@@ -113,7 +113,24 @@ if (PHP_SAPI === 'cli') {
     $sessionOptions['start_session'] = false;
 }
 $session = new Session($sessionOptions);
-$twig->addGlobal('utilisateur', $session->get('user'));
+$sessionUser = $session->get('user');
+$twig->addGlobal('utilisateur', $sessionUser);
+
+// Badge « demandes en attente » pour les gestionnaires et admins.
+$pendingConsultations = 0;
+if ($db instanceof SimplePdo && is_array($sessionUser)) {
+    $sessionRole = $sessionUser['role'] ?? null;
+    if (in_array($sessionRole, ['gestionnaire', 'admin'], true)) {
+        try {
+            $pendingStatement = $db->prepare("SELECT COUNT(*) FROM consultation WHERE status = 'demandée'");
+            $pendingStatement->execute();
+            $pendingConsultations = (int) $pendingStatement->fetchColumn();
+        } catch (\Throwable $exception) {
+            $pendingConsultations = 0;
+        }
+    }
+}
+$twig->addGlobal('pending_consultations', $pendingConsultations);
 
 // ---------------------------------------------------------------------------
 // Dice + Engine substitutions (required — see Flight DI docs)

@@ -1,6 +1,6 @@
 {% extends 'layout.twig' %}
 {% block title %}Nouvelle commande — VetCare{% endblock %}
-{% block main_class %}page-main page-main-narrow{% endblock %}
+{% block main_class %}wrap{% endblock %}
 
 {% block body %}
 {% include 'partial/breadcrumbs.twig' with {breadcrumbs: [
@@ -10,6 +10,7 @@
 ]} only %}
 
 <section class="card">
+    <span class="eyebrow">Commande</span>
     <h1>Nouvelle commande</h1>
     <p class="muted">Choisissez un client, un produit et une quantité. Le prix est repris du catalogue.</p>
     {% include 'partial/form_errors.twig' with {errors: errors} only %}
@@ -31,9 +32,10 @@
     {% else %}
         <form action="{{ base_url }}commandes" method="post" data-loading>
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-            <div class="form-group">
+
+            <div class="field">
                 <label for="customer_id">Client</label>
-                <select id="customer_id" name="customer_id" required>
+                <select class="input" id="customer_id" name="customer_id" required>
                     <option value="">Choisir un client</option>
                     {% for customer in customers %}
                         <option value="{{ customer.id }}" {% if values.customer_id == customer.id %}selected{% endif %}>
@@ -42,28 +44,34 @@
                     {% endfor %}
                 </select>
             </div>
-            <div class="form-group">
+
+            <div class="field">
                 <label for="product_id">Produit</label>
-                <select id="product_id" name="product_id" required>
+                <select class="input" id="product_id" name="product_id" required>
                     <option value="">Choisir un produit</option>
                     {% for product in products %}
                         <option value="{{ product.id }}" {% if values.product_id == product.id %}selected{% endif %}>
-                            {{ product.libelle }} — {{ product.prix_unitaire|number_format(0, ',', ' ') }}
+                            {{ product.libelle }} — {{ product.prix_unitaire|number_format(0, ',', ' ') }} Ar
                         </option>
                     {% endfor %}
                 </select>
             </div>
-            <div class="form-group">
-                <label for="quantity">Quantité</label>
-                <input type="number" id="quantity" name="quantity" min="1" max="999" value="{{ values.quantity }}" required>
+
+            <div class="row2">
+                <div class="field">
+                    <label for="quantity">Quantité</label>
+                    <input class="input" type="number" id="quantity" name="quantity" min="1" max="999" value="{{ values.quantity }}" required>
+                </div>
+
+                <div class="field">
+                    <label for="date_commande">Date de commande</label>
+                    <input class="input" type="date" id="date_commande" name="date_commande" value="{{ values.date_commande }}" required>
+                </div>
             </div>
-            <div class="form-group">
-                <label for="date_commande">Date de commande</label>
-                <input type="date" id="date_commande" name="date_commande" value="{{ values.date_commande }}" required>
-            </div>
-            <div class="form-actions">
-                <button type="submit" class="btn btn-primary">Créer la commande</button>
-                <a class="btn btn-secondary" href="{{ base_url }}commandes">Annuler</a>
+
+            <div class="actions">
+                <a class="btn ghost" href="{{ base_url }}commandes">Annuler</a>
+                <button type="submit" class="btn">Créer la commande</button>
             </div>
         </form>
     {% endif %}

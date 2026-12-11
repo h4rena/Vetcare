@@ -91,6 +91,66 @@ final class AuthControllerTest extends TestCase
         self::assertSame('Lea', $session->get('user')['nom']);
     }
 
+    public function testAdminLoginRedirectsToTheDashboard(): void
+    {
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['redirect', 'request'])
+            ->getMock();
+        $request = new Request();
+        $request->data = new Collection([
+            'email' => 'admin@example.test',
+            'mot_de_passe' => 'secret',
+        ]);
+        $app->method('request')->willReturn($request);
+        $app->expects($this->once())->method('redirect')->with('/dashboard');
+
+        $model = $this->createMock(AuthModel::class);
+        $model->method('findByEmail')->willReturn([
+            'id' => 1,
+            'nom' => 'Admin',
+            'email' => 'admin@example.test',
+            'role_id' => 1,
+            'role' => 'admin',
+            'mot_de_passe' => password_hash('secret', PASSWORD_DEFAULT),
+        ]);
+        $session = $this->createSession();
+
+        (new AuthController($app, $model, $session))->traiterConnexion();
+
+        self::assertSame('admin', $session->get('user')['role']);
+    }
+
+    public function testManagerLoginRedirectsToConsultationManagement(): void
+    {
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['redirect', 'request'])
+            ->getMock();
+        $request = new Request();
+        $request->data = new Collection([
+            'email' => 'gestion@example.test',
+            'mot_de_passe' => 'secret',
+        ]);
+        $app->method('request')->willReturn($request);
+        $app->expects($this->once())->method('redirect')->with('/gestion/consultations');
+
+        $model = $this->createMock(AuthModel::class);
+        $model->method('findByEmail')->willReturn([
+            'id' => 2,
+            'nom' => 'Gestion',
+            'email' => 'gestion@example.test',
+            'role_id' => 2,
+            'role' => 'gestionnaire',
+            'mot_de_passe' => password_hash('secret', PASSWORD_DEFAULT),
+        ]);
+        $session = $this->createSession();
+
+        (new AuthController($app, $model, $session))->traiterConnexion();
+
+        self::assertSame('gestionnaire', $session->get('user')['role']);
+    }
+
     public function testReinitialiserRedirectsWhenTokenIsInvalid(): void
     {
         $app = $this->getMockBuilder(Engine::class)

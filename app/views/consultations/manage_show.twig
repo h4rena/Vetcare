@@ -1,0 +1,191 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Demande #{{ consultation.id }} — VetCare{% endblock %}
+
+{% block body %}
+{% set statusClass = {'demandée': 'warm', 'confirmée': '', 'annulée': 'bad', 'terminée': 'good'} %}
+
+<p><a href="{{ base_url }}gestion/consultations">← Retour aux demandes</a></p>
+
+{% include 'partial/flash.twig' with {flash: flash} only %}
+
+<div class="section-head">
+    <div>
+        <span class="eyebrow">Demande de consultation</span>
+        <h1>Demande #{{ consultation.id }}</h1>
+        <p class="muted">Reçue le {{ consultation.created_at|date('d/m/Y à H:i') }}</p>
+    </div>
+    <span class="tag {{ statusClass[consultation.status] }}">{{ consultation.status }}</span>
+</div>
+
+<div class="grid g2">
+    <section class="card">
+        <h2>Demande</h2>
+        <div class="detail-grid">
+            <div class="detail-label">Date souhaitée</div>
+            <div class="detail-value">{{ consultation.date_souhaitee|date('d/m/Y') }}</div>
+
+            <div class="detail-label">Rendez-vous confirmé</div>
+            <div class="detail-value">
+                {% if consultation.date_confirmee %}
+                    {{ consultation.date_confirmee|date('d/m/Y à H:i') }}
+                {% elseif consultation.status == 'confirmée' %}
+                    <span class="muted">Non renseigné</span>
+                {% else %}
+                    <span class="muted">Pas encore planifié</span>
+                {% endif %}
+            </div>
+
+            <div class="detail-label">Motif</div>
+            <div class="detail-value">{{ consultation.motif }}</div>
+
+            {% if consultation.status == 'annulée' %}
+                <div class="detail-label">Motif d'annulation</div>
+                <div class="detail-value">{{ consultation.motif_annulation ?: 'Non renseigné' }}</div>
+            {% endif %}
+
+            {% if consultation.notes %}
+                <div class="detail-label">Note interne</div>
+                <div class="detail-value">{{ consultation.notes }}</div>
+            {% endif %}
+        </div>
+    </section>
+
+    <section class="card">
+        <h2>Client</h2>
+        <div class="detail-grid">
+            <div class="detail-label">Nom</div>
+            <div class="detail-value">
+                {{ consultation.client_prenom }} {{ consultation.client_nom }}
+                {% if consultation.client_deleted_at %}<span class="tag warm">Client supprimé</span>{% endif %}
+            </div>
+
+            <div class="detail-label">Téléphone</div>
+            <div class="detail-value">{{ consultation.client_num }}</div>
+
+            <div class="detail-label">Adresse</div>
+            <div class="detail-value">{{ consultation.client_adresse ?: 'Non renseignée' }}</div>
+        </div>
+        {% if not consultation.client_deleted_at %}
+            <p><a class="btn ghost sm" href="{{ base_url }}clients/{{ consultation.customer_id }}">Voir la fiche client</a></p>
+        {% endif %}
+    </section>
+</div>
+
+<section class="card">
+    <h2>Animal</h2>
+    <div class="detail-grid">
+        <div class="detail-label">Nom</div>
+        <div class="detail-value">
+            {{ consultation.animal_nom }}
+            {% if consultation.animal_deleted_at %}<span class="tag warm">Animal supprimé</span>{% endif %}
+        </div>
+
+        <div class="detail-label">Type</div>
+        <div class="detail-value">{{ consultation.race }} · {{ consultation.type_animal }}</div>
+
+        <div class="detail-label">Date de naissance</div>
+        <div class="detail-value">{{ consultation.animal_naissance ? consultation.animal_naissance|date('d/m/Y') : 'Non renseignée' }}</div>
+
+        <div class="detail-label">Poids</div>
+        <div class="detail-value">{{ consultation.animal_poids ? consultation.animal_poids ~ ' kg' : 'Non renseigné' }}</div>
+
+        <div class="detail-label">Sexe</div>
+        <div class="detail-value">
+            {% if consultation.animal_sexe == 'M' %}Mâle
+            {% elseif consultation.animal_sexe == 'F' %}Femelle
+            {% else %}Non renseigné{% endif %}
+        </div>
+    </div>
+</section>
+
+{% if consultation.status == 'demandée' %}
+    <div class="grid g2">
+        <section class="card">
+            <h2>Confirmer le rendez-vous</h2>
+            <p class="muted">Choisissez le créneau définitif. Le statut passera à « confirmée ».</p>
+
+            <form action="{{ base_url }}gestion/consultations/{{ consultation.id }}/statut" method="post" data-loading>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="action" value="confirm">
+
+                <div class="field">
+                    <label for="date_confirmee">Date et heure</label>
+                    <input class="input" type="datetime-local" id="date_confirmee" name="date_confirmee"
+                           value="{{ consultation.date_souhaitee }}T09:00" required>
+                </div>
+
+                <div class="field">
+                    <label for="notes">Note interne (optionnel)</label>
+                    <textarea class="input" id="notes" name="notes" maxlength="1000" rows="3"></textarea>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn">Confirmer la consultation</button>
+                </div>
+            </form>
+        </section>
+
+        <section class="card">
+            <h2>Annuler la demande</h2>
+            <p class="muted">Indiquez un motif clair. Le statut passera à « annulée ».</p>
+
+            <form action="{{ base_url }}gestion/consultations/{{ consultation.id }}/statut" method="post" data-loading>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="action" value="cancel">
+
+                <div class="field">
+                    <label for="motif_annulation">Motif d'annulation</label>
+                    <textarea class="input" id="motif_annulation" name="motif_annulation" maxlength="500" rows="3" required></textarea>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn danger">Annuler la consultation</button>
+                </div>
+            </form>
+        </section>
+    </div>
+{% elseif consultation.status == 'confirmée' %}
+    <div class="grid g2">
+        <section class="card">
+            <h2>Clôturer la consultation</h2>
+            <p class="muted">À utiliser une fois le rendez-vous honoré. Le statut passera à « terminée ».</p>
+
+            <form action="{{ base_url }}gestion/consultations/{{ consultation.id }}/statut" method="post" data-loading>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="action" value="complete">
+                <div class="form-actions">
+                    <button type="submit" class="btn">Marquer comme terminée</button>
+                </div>
+            </form>
+        </section>
+
+        <section class="card">
+            <h2>Annuler le rendez-vous</h2>
+            <p class="muted">Le client devra être prévenu. Le statut passera à « annulée ».</p>
+
+            <form action="{{ base_url }}gestion/consultations/{{ consultation.id }}/statut" method="post" data-loading>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="action" value="cancel">
+
+                <div class="field">
+                    <label for="motif_annulation">Motif d'annulation</label>
+                    <textarea class="input" id="motif_annulation" name="motif_annulation" maxlength="500" rows="3" required></textarea>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn danger">Annuler le rendez-vous</button>
+                </div>
+            </form>
+        </section>
+    </div>
+{% else %}
+    <section class="card">
+        <h2>Consultation {{ consultation.status }}</h2>
+        <p class="muted">Cette demande est close et ne peut plus être modifiée.</p>
+        {% if consultation.status == 'annulée' and consultation.motif_annulation %}
+            <p><strong>Motif :</strong> {{ consultation.motif_annulation }}</p>
+        {% endif %}
+    </section>
+{% endif %}
+{% endblock %}

@@ -207,6 +207,91 @@ final class ConsultationControllerTest extends TestCase
         (new ConsultationController($app, $model, $this->createSession()))->confirmation();
     }
 
+    public function testSuiviRendersTheLookupForm(): void
+    {
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['render'])
+            ->getMock();
+
+        $app->expects($this->once())
+            ->method('render')
+            ->with('consultations/suivi', $this->callback(static function (array $data): bool {
+                return $data['values'] === ['reference' => '', 'num' => '']
+                    && $data['errors'] === []
+                    && $data['result'] === null
+                    && is_string($data['csrf_token']);
+            }));
+
+        (new ConsultationController($app, $this->createMock(ConsultationModel::class), $this->createSession()))->suivi();
+    }
+
+    public function testLookupRendersTheMatchingRequest(): void
+    {
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['render', 'request'])
+            ->getMock();
+        $request = new Request();
+        $request->data = new Collection([
+            'csrf_token' => 'valid-token',
+            'reference' => '12',
+            'num' => '01 02 03 04 05',
+        ]);
+        $app->method('request')->willReturn($request);
+
+        $session = $this->createSession();
+        $session->set('consultation_form_csrf', 'valid-token');
+
+        $result = ['id' => 12, 'status' => 'confirmée', 'animal_nom' => 'Rex'];
+        $model = $this->createMock(ConsultationModel::class);
+        $model->expects($this->once())
+            ->method('findForCustomer')
+            ->with(12, '0102030405')
+            ->willReturn($result);
+
+        $app->expects($this->once())
+            ->method('render')
+            ->with('consultations/suivi', $this->callback(static function (array $data) use ($result): bool {
+                return $data['result'] === $result && $data['errors'] === [];
+            }));
+
+        (new ConsultationController($app, $model, $session))->lookup();
+    }
+
+    public function testLookupRejectsAnInvalidCsrfToken(): void
+    {
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['render', 'request', 'response'])
+            ->getMock();
+        $request = new Request();
+        $request->data = new Collection([
+            'csrf_token' => 'wrong-token',
+            'reference' => '12',
+            'num' => '0102030405',
+        ]);
+        $response = new Response();
+        $app->method('request')->willReturn($request);
+        $app->method('response')->willReturn($response);
+
+        $session = $this->createSession();
+        $session->set('consultation_form_csrf', 'expected-token');
+
+        $model = $this->createMock(ConsultationModel::class);
+        $model->expects($this->never())->method('findForCustomer');
+
+        $app->expects($this->once())
+            ->method('render')
+            ->with('consultations/suivi', $this->callback(static function (array $data): bool {
+                return isset($data['errors']['csrf_token']);
+            }));
+
+        (new ConsultationController($app, $model, $session))->lookup();
+
+        self::assertSame(403, $response->status());
+    }
+
     private function createSession(): Session
     {
         return new Session(['test_mode' => true, 'auto_commit' => false]);

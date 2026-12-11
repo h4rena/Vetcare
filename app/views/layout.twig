@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}VetCare - Clinique veterinaire{% endblock %}</title>
+    <title>{% block title %}VetCare - Clinique vétérinaire{% endblock %}</title>
     <link rel="stylesheet" href="{{ base_url }}assets/css/app.css">
     {% block styles %}{% endblock %}
 </head>
@@ -11,17 +11,17 @@
     <a class="skip-link" href="#main-content">Aller au contenu principal</a>
     {{ include('partial/menu.twig') }}
     <div id="action-status" class="sr-only" role="status" aria-live="polite"></div>
-    <main id="main-content" class="{% block main_class %}page-main{% endblock %}">
+    <main id="main-content" class="{% block main_class %}wrap{% endblock %}">
         {% block body %}{% endblock %}
     </main>
-    <footer class="site-footer">
-        <div class="footer-inner">
-            <div>
-                <strong>VetCare</strong> <span class="muted">- Gestion de clinique veterinaire</span>
-            </div>
-            <div class="footer-links">
+    <footer>
+        <div class="wrap">
+            <div>© 2026 VetCare · Clinique vétérinaire et boutique</div>
+            <nav class="footer-links" aria-label="Liens de pied de page">
                 <a href="{{ base_url }}">Accueil</a>
                 <a href="{{ base_url }}produits">Produits</a>
+                <a href="{{ base_url }}consultations">Consultations</a>
+                <a href="{{ base_url }}consultations/suivi">Suivi de demande</a>
                 {% if utilisateur and utilisateur.role is defined and utilisateur.role in ['utilisateur', 'gestionnaire', 'admin'] %}
                     <a href="{{ base_url }}animaux">Animaux</a>
                 {% endif %}
@@ -29,7 +29,8 @@
                     <a href="{{ base_url }}clients">Clients</a>
                     <a href="{{ base_url }}commandes">Commandes</a>
                 {% endif %}
-            </div>
+            </nav>
+            <div>Urgences 24h/24 : 020 22 000 00</div>
         </div>
     </footer>
     <script src="{{ base_url }}assets/js/app.js" nonce="{{ csp_nonce }}" defer></script>
