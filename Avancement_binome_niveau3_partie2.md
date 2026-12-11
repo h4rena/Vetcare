@@ -159,7 +159,7 @@ Une clé d'idempotence unique est enregistrée avec la commande et revérifiée 
 - [x] Consulter le journal en tant qu'administrateur et y retrouver les actions précédentes
 - [x] Simuler une perte de connexion pendant un envoi de formulaire
 
-**Adresse du dernier commit : https://github.com/h4rena/clinique-veterinaire/commit/cae077d852d24a2d86da75a2a815fc8e3e64dd3c**
+**Adresse du dernier commit : https://github.com/h4rena/Vetcare/commit/cae077d852d24a2d86da75a2a815fc8e3e64dd3c**
 
 ---
 
