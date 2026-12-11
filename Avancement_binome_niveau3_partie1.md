@@ -38,8 +38,8 @@
 |---|---|---|---|
 | 1 | Mot de passe oublié | Terminé | 11/12/2026 |
 | 2 | Vérification de l'adresse e-mail | Terminé | 11/12/2026 |
-| 3 | Journal des actions sensibles | À faire | … |
-| 4 | Historique des changements de statut des commandes | À faire | … |
+| 3 | Journal des actions sensibles | Terminé | 11/12/2026 |
+| 4 | Historique des changements de statut des commandes | Terminé | 11/12/2026 |
 | 5 | Tests de sécurité de la partie 1 | À faire | … |
 | 6 | Jalon de la partie 1 | À faire | … |
 
@@ -90,19 +90,24 @@ Un compte non vérifié peut se connecter et accéder à son profil pour renvoye
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Table `AuditLog` ajoutée au schéma | [ ] | … | … |
-| Connexions échouées enregistrées | [ ] | … | … |
-| Suppressions (logiques et définitives) enregistrées | [ ] | … | … |
-| Changements de rôle enregistrés | [ ] | … | … |
-| Écran `/admin/journal` réservé à l'administrateur | [ ] | … | … |
-| Liste paginée avec filtre par action, utilisateur et date | [ ] | … | … |
-| Aucune donnée sensible écrite dans le journal (mots de passe, jetons) | [ ] | … | … |
+| Table `AuditLog` ajoutée au schéma | [x] | 11/12/2026 | les deux |
+| Connexions échouées enregistrées | [x] | 11/12/2026 | les deux |
+| Suppressions (logiques et définitives) enregistrées | [x] | 11/12/2026 | les deux |
+| Changements de rôle enregistrés | [x] | 11/12/2026 | les deux |
+| Écran `/admin/journal` réservé à l'administrateur | [x] | 11/12/2026 | les deux |
+| Liste paginée avec filtre par action, utilisateur et date | [x] | 11/12/2026 | les deux |
+| Aucune donnée sensible écrite dans le journal (mots de passe, jetons) | [x] | 11/12/2026 | les deux |
 
 **Liste des actions journalisées et justification de chacune :**
 
 | Action | Raison de la journaliser |
 |---|---|
-| … | … |
+| `login_failed` | Détecter les tentatives d'accès suspectes (bruteforce / erreur répétée) sans stocker le mot de passe. |
+| `user_role_changed` | Tracer les changements de privilèges (action sensible d'administration). |
+| `customer_soft_deleted` / `customer_hard_deleted` | Tracer les suppressions de données clients (réversibles ou définitives). |
+| `animal_soft_deleted` / `animal_hard_deleted` | Tracer les suppressions d'animaux (impact métier et données liées). |
+| `order_soft_deleted` / `order_hard_deleted` | Tracer les suppressions de commandes. |
+| `order_created` / `order_status_changed` | Tracer la création et les changements de statut des commandes (suivi opérationnel). |
 
 ---
 
@@ -110,16 +115,20 @@ Un compte non vérifié peut se connecter et accéder à son profil pour renvoye
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Table d'historique (commande, ancien statut, nouveau statut, utilisateur, date) | [ ] | … | … |
-| Enregistrement automatique à chaque changement de statut | [ ] | … | … |
-| Affichage chronologique dans le détail d'une commande | [ ] | … | … |
-| Transitions de statut autorisées définies et contrôlées côté serveur | [ ] | … | … |
+| Table d'historique (commande, ancien statut, nouveau statut, utilisateur, date) | [x] | 11/12/2026 | les deux |
+| Enregistrement automatique à chaque changement de statut | [x] | 11/12/2026 | les deux |
+| Affichage chronologique dans le détail d'une commande | [x] | 11/12/2026 | les deux |
+| Transitions de statut autorisées définies et contrôlées côté serveur | [x] | 11/12/2026 | les deux |
 
 **Transitions autorisées (à compléter) :**
 
 | Statut de départ | Statuts possibles ensuite | Rôle autorisé |
 |---|---|---|
-| … | … | … |
+| (création) | en cours | gestionnaire, admin |
+| en cours | expédiée, annulée | gestionnaire, admin |
+| expédiée | livrée, annulée | gestionnaire, admin |
+| livrée | (aucun) | — |
+| annulée | (aucun) | — |
 
 ---
 

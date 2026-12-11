@@ -19,6 +19,7 @@ use App\Controller\OrderController;
 use App\Controller\PostController;
 use App\Controller\ProductController;
 use App\Controller\UserController;
+use App\Controller\AuditLogController;
 use App\Middleware\SecurityHeadersMiddleware;
 use App\Middleware\AdminAccessMiddleware;
 use App\Middleware\ListAccessMiddleware;
@@ -38,6 +39,8 @@ $router->group('', function (Router $router) use ($config) {
             $router->get('/commandes', [OrderController::class, 'index']);
             $router->get('/commandes/nouveau', [OrderController::class, 'create']);
             $router->post('/commandes', [OrderController::class, 'store']);
+            $router->get('/commandes/@id:[0-9]+', [OrderController::class, 'show']);
+            $router->post('/commandes/@id:[0-9]+/statut', [OrderController::class, 'updateStatus']);
 
             // Gestion des demandes de consultation : gestionnaire et admin.
             $router->get('/gestion/consultations', [ConsultationManagementController::class, 'index']);
@@ -71,6 +74,7 @@ $router->group('', function (Router $router) use ($config) {
             $router->get('/dashboard', [DashboardController::class, 'index']);
             $router->get('/utilisateurs', [UserController::class, 'index']);
             $router->post('/utilisateurs/@id:[0-9]+/role', [UserController::class, 'updateRole']);
+            $router->get('/admin/journal', [AuditLogController::class, 'index']);
             $router->post('/clients/@id:[0-9]+/supprimer', [CustomerController::class, 'softDelete']);
             $router->post('/clients/@id:[0-9]+/supprimer-definitivement', [CustomerController::class, 'hardDelete']);
             $router->post('/animaux/@id:[0-9]+/supprimer-definitivement', [AnimalController::class, 'hardDelete']);

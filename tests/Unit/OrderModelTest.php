@@ -78,6 +78,7 @@ final class OrderModelTest extends TestCase
             'CREATE TABLE order_line (id INTEGER PRIMARY KEY AUTOINCREMENT, id_order INTEGER, id_product INTEGER,'
                 . ' quantite INTEGER, prix_unitaire DECIMAL(10, 2), sous_total DECIMAL(10, 2))'
         );
+        $db->exec('CREATE TABLE order_status_history (id INTEGER PRIMARY KEY AUTOINCREMENT, order_id INTEGER, old_status TEXT, new_status TEXT, changed_by_user_id INTEGER, changed_by_email TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP)');
         $db->exec("INSERT INTO customer (id) VALUES (10)");
         $db->exec("INSERT INTO product (id, prix_unitaire) VALUES (5, 12000)");
 

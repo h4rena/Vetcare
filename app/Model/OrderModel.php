@@ -22,12 +22,137 @@ class OrderModel
     /** @var string[] */
     public const STATUSES = ['en cours', 'expédiée', 'livrée', 'annulée'];
 
+    /** @var array<string, list<string>> */
+    public const STATUS_TRANSITIONS = [
+        'en cours' => ['expédiée', 'annulée'],
+        'expédiée' => ['livrée', 'annulée'],
+        'livrée' => [],
+        'annulée' => [],
+    ];
+
     public function __construct(private SimplePdo $db) {}
 
     /** @return string[] */
     public static function allowedSorts(): array
     {
         return array_keys(self::SORT_COLUMNS);
+    }
+
+    /** @return array<string, mixed>|null */
+    public function findById(int $id): ?array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT o.id, o.date_commande, o.status, o.id_customer, cu.nom AS client_nom, cu.prenom AS client_prenom,
+                    COALESCE(SUM(ol.sous_total), 0) AS total
+             FROM orders o
+             LEFT JOIN customer cu ON cu.id = o.id_customer
+             LEFT JOIN order_line ol ON ol.id_order = o.id
+             WHERE o.id = :id AND o.deleted_at IS NULL
+             GROUP BY o.id, o.date_commande, o.status, o.id_customer, cu.nom, cu.prenom'
+        );
+        $stmt->execute([':id' => $id]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $row === false ? null : $row;
+    }
+
+    /** @return list<array<string, mixed>> */
+    public function linesForOrder(int $orderId): array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT ol.id, ol.quantite, ol.prix_unitaire, ol.sous_total, p.libelle AS product_libelle
+             FROM order_line ol
+             LEFT JOIN product p ON p.id = ol.id_product
+             WHERE ol.id_order = :id
+             ORDER BY ol.id ASC'
+        );
+        $stmt->execute([':id' => $orderId]);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        return is_array($rows) ? $rows : [];
+    }
+
+    /** @return list<array<string, mixed>> */
+    public function statusHistory(int $orderId): array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT old_status, new_status, changed_by_email, created_at
+             FROM order_status_history
+             WHERE order_id = :id
+             ORDER BY created_at ASC, id ASC'
+        );
+        $stmt->execute([':id' => $orderId]);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        return is_array($rows) ? $rows : [];
+    }
+
+    /**
+     * @return 'updated'|'not_found'|'invalid_status'|'same_status'|'invalid_transition'
+     */
+    public function changeStatus(int $orderId, string $newStatus, ?int $actorUserId, ?string $actorEmail): string
+    {
+        if (!in_array($newStatus, self::STATUSES, true)) {
+            return 'invalid_status';
+        }
+
+        $this->db->beginTransaction();
+        try {
+            $stmt = $this->db->prepare('SELECT status FROM orders WHERE id = :id AND deleted_at IS NULL');
+            $stmt->execute([':id' => $orderId]);
+            $row = $stmt->fetch(PDO::FETCH_ASSOC);
+            if ($row === false) {
+                $this->db->rollBack();
+                return 'not_found';
+            }
+
+            $oldStatus = (string) ($row['status'] ?? '');
+            if ($oldStatus === $newStatus) {
+                $this->db->rollBack();
+                return 'same_status';
+            }
+
+            $allowed = self::STATUS_TRANSITIONS[$oldStatus] ?? [];
+            if (!in_array($newStatus, $allowed, true)) {
+                $this->db->rollBack();
+                return 'invalid_transition';
+            }
+
+            $update = $this->db->prepare('UPDATE orders SET status = :status WHERE id = :id');
+            $update->execute([':status' => $newStatus, ':id' => $orderId]);
+
+            $history = $this->db->prepare(
+                'INSERT INTO order_status_history (order_id, old_status, new_status, changed_by_user_id, changed_by_email)
+                 VALUES (:order_id, :old_status, :new_status, :user_id, :email)'
+            );
+            $history->execute([
+                ':order_id' => $orderId,
+                ':old_status' => $oldStatus,
+                ':new_status' => $newStatus,
+                ':user_id' => $actorUserId,
+                ':email' => $actorEmail,
+            ]);
+
+            $this->db->commit();
+            return 'updated';
+        } catch (\Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
+    }
+
+    public function recordStatusHistory(int $orderId, ?string $oldStatus, string $newStatus, ?int $actorUserId, ?string $actorEmail): void
+    {
+        $stmt = $this->db->prepare(
+            'INSERT INTO order_status_history (order_id, old_status, new_status, changed_by_user_id, changed_by_email)
+             VALUES (:order_id, :old_status, :new_status, :user_id, :email)'
+        );
+        $stmt->execute([
+            ':order_id' => $orderId,
+            ':old_status' => $oldStatus,
+            ':new_status' => $newStatus,
+            ':user_id' => $actorUserId,
+            ':email' => $actorEmail,
+        ]);
     }
 
     /** @return list<array{id: int, nom: string, prenom: string}> */
@@ -69,7 +194,7 @@ class OrderModel
         }, $rows);
     }
 
-    public function createOrder(int $customerId, string $date, int $productId, int $quantity): ?int
+    public function createOrder(int $customerId, string $date, int $productId, int $quantity, ?int $actorUserId = null, ?string $actorEmail = null): ?int
     {
         $this->db->beginTransaction();
 
@@ -113,6 +238,19 @@ class OrderModel
                 ':price' => (float) $price,
                 ':subtotal' => (float) $price * $quantity,
             ]);
+
+            $history = $this->db->prepare(
+                'INSERT INTO order_status_history (order_id, old_status, new_status, changed_by_user_id, changed_by_email)'
+                    . ' VALUES (:order_id, :old_status, :new_status, :user_id, :email)'
+            );
+            $history->execute([
+                ':order_id' => $orderId,
+                ':old_status' => null,
+                ':new_status' => 'en cours',
+                ':user_id' => $actorUserId,
+                ':email' => $actorEmail,
+            ]);
+
             $this->db->commit();
 
             return $orderId;

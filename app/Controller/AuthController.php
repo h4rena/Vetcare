@@ -44,6 +44,7 @@ final class AuthController
         $user = $this->model->findByEmail($email);
 
         if ($user === null || !password_verify($motDePasse, (string) $user['mot_de_passe'])) {
+            $this->logAudit('login_failed', 'user', is_array($user) ? (int) ($user['id'] ?? 0) ?: null : null, 'E-mail: ' . strtolower(trim($email)));
             $this->setFlash('error', 'Adresse e-mail ou mot de passe incorrect.');
             $this->app->redirect('/connexion');
             return;
@@ -453,6 +454,15 @@ final class AuthController
     private function requestRawString($value): string
     {
         return is_scalar($value) ? (string) $value : '';
+    }
+
+    private function logAudit(string $action, ?string $entityType, ?int $entityId, ?string $details): void
+    {
+        if ($this->audit === null) {
+            return;
+        }
+        $ip = $this->app->request()->ip ?? null;
+        $this->audit->log(null, null, $action, $entityType, $entityId, $details, is_string($ip) ? $ip : null);
     }
 
     private function isPasswordResetRateLimited(string $email): bool
