@@ -266,9 +266,18 @@ class OrderModel
      * @param array{nom: string, prenom: string, num: string, adresse: string, email: string} $customer
      * @param array<int, int> $items Product ID => quantity.
      */
-    public function createCheckoutOrder(?int $userId, array $customer, array $items): ?int
+    public function createCheckoutOrder(
+        ?int $userId,
+        array $customer,
+        array $items,
+        string $idempotencyKey = ''
+    ): ?int
     {
         if ($items === []) {
+            return null;
+        }
+
+        if ($idempotencyKey !== '' && !preg_match('/^[a-f0-9]{64}$/', $idempotencyKey)) {
             return null;
         }
 
@@ -281,6 +290,18 @@ class OrderModel
         $this->db->beginTransaction();
 
         try {
+            if ($idempotencyKey !== '') {
+                $existingRequest = $this->db->prepare(
+                    'SELECT order_id FROM checkout_request WHERE idempotency_key = :key'
+                );
+                $existingRequest->execute([':key' => $idempotencyKey]);
+                $existingOrderId = $existingRequest->fetchColumn();
+                if ($existingOrderId !== false) {
+                    $this->db->rollBack();
+                    return (int) $existingOrderId;
+                }
+            }
+
             $customerId = null;
             if ($userId !== null) {
                 $existingCustomer = $this->db->prepare(
@@ -359,12 +380,29 @@ class OrderModel
                 ]);
             }
 
+            if ($idempotencyKey !== '') {
+                $request = $this->db->prepare(
+                    'INSERT INTO checkout_request (idempotency_key, order_id) VALUES (:key, :order_id)'
+                );
+                $request->execute([':key' => $idempotencyKey, ':order_id' => $orderId]);
+            }
+
             $this->db->commit();
 
             return $orderId;
         } catch (\Throwable $exception) {
             if ($this->db->inTransaction()) {
                 $this->db->rollBack();
+            }
+            if ($idempotencyKey !== '') {
+                $existingRequest = $this->db->prepare(
+                    'SELECT order_id FROM checkout_request WHERE idempotency_key = :key'
+                );
+                $existingRequest->execute([':key' => $idempotencyKey]);
+                $existingOrderId = $existingRequest->fetchColumn();
+                if ($existingOrderId !== false) {
+                    return (int) $existingOrderId;
+                }
             }
             throw $exception;
         }
@@ -392,7 +430,7 @@ class OrderModel
      *
      * @return array{items: array<int, array<string, mixed>>, total: int, page: int, perPage: int, pages: int, q: string, sort: string, dir: string, status: string}
      */
-    public function getOrders(ListQuery $query, string $status): array
+    public function getOrders(ListQuery $query, string $status, bool $lateOnly = false): array
     {
         $status = in_array($status, self::STATUSES, true) ? $status : '';
 
@@ -408,6 +446,13 @@ class OrderModel
         if ($status !== '') {
             $conditions[] = 'o.status = :status';
             $params[':status'] = $status;
+        }
+        if ($lateOnly) {
+            $conditions[] = "o.status = 'en cours'";
+            $conditions[] = 'COALESCE('
+                . " (SELECT MAX(h.created_at) FROM order_status_history h"
+                . " WHERE h.order_id = o.id AND h.new_status = 'en cours'), o.date_commande) < :late_before";
+            $params[':late_before'] = (new \DateTimeImmutable('today'))->modify('-7 days')->format('Y-m-d');
         }
         $where = ' WHERE ' . implode(' AND ', $conditions);
 
@@ -433,6 +478,7 @@ class OrderModel
             'sort' => $query->sort,
             'dir' => $query->dir,
             'status' => $status,
+            'late' => $lateOnly,
         ];
     }
 

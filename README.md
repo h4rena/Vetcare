@@ -12,7 +12,7 @@ Le projet permet de gérer les clients, les animaux, les produits et les command
 - Rôles : `utilisateur`, `gestionnaire`, `admin` (avec contrôle d'accès sur les routes sensibles)
 - Clients : liste paginée/recherchable/triable, détail, création, modification, suppression (selon droits)
 - Animaux : liste paginée/recherchable/triable, suppression logique/définitive selon droits
-- Produits : liste paginée avec recherche/tri/filtre catégorie, fiche détail produit et ajout au panier
+- Produits : liste paginée avec recherche/tri/filtre catégorie, fiche détail, ajout au panier et création par les gestionnaires/admins avec téléversement d'une photo JPEG, PNG ou WebP (5 Mo maximum)
 - Boutique : panier de session, modification des quantités et commande publique avec coordonnées de livraison
 - Commandes : liste paginée avec recherche/tri/filtre statut, création de commande, suppression selon droits
 - Dashboard admin : indicateurs et graphique de chiffre d'affaires sur période
@@ -81,11 +81,15 @@ Appliquer les migrations :
 php runway migrate
 ```
 
-Les migrations SQL sont dans `migrations/` (`*.sql` pour SQLite, `*.mysql.sql` pour MySQL).
+Les migrations horodatées sont dans `migrations/` (`*.sql` pour SQLite, `*.mysql.sql` pour MySQL).
+Pour créer une base SQLite neuve à partir de l'état consolidé, utilisez un nouveau chemin de fichier :
 
-Des copies de référence sont aussi présentes :
-- `migrations/schema.sql`
-- `migrations/seed.sql`
+```bash
+sqlite3 database/veto-neuve.db < migrations/table-final.sql
+sqlite3 database/veto-neuve.db < migrations/seed.sql
+```
+
+`table-final.sql` contient le schéma SQLite final; `seed.sql` contient les données de démonstration et le suivi des migrations déjà appliquées. Ces instantanés ne sont pas exécutés par `php runway migrate`. Ne les appliquez pas à une base existante : sauvegardez-la d'abord ou choisissez un nouveau fichier.
 
 ---
 
@@ -116,16 +120,14 @@ vagrant up
 
 ## Comptes / rôles (démo)
 
-Aucun compte de démonstration avec mot de passe n'est fourni dans le dépôt (les mots de passe ne sont jamais stockés en clair).
+La base de démonstration insérée par `seed.sql` contient des comptes de test; leurs mots de passe sont stockés sous forme de hachages. Vous pouvez aussi créer un compte local via `/inscription`.
 
-Comptes de démonstration (après seed/migrations) : à créer localement via `/inscription`, puis promotion admin si besoin.
-
-Pour créer le premier administrateur :
-
-1. Lancer l'application
-2. Créer un compte via `/inscription`
-3. Promouvoir ce compte en admin :
-
+```bash 
+admin@clinique-veto.test        / Admin123!  
+gestion@clinique-veto.test      / Gestion123! 
+client@clinique-veto.test       / User123! 
+visiteur@clinique-veto.test     / Visiteur123! 
+```
 ```bash
 php runway admin:initialize email@example.com
 ```
@@ -151,6 +153,7 @@ En développement, aucun envoi d'e-mail réel n'est configuré : les liens de r�
 - `/consultations` : demande de consultation (public)
 - `/clients` : liste clients (gestionnaire/admin)
 - `/produits` : liste produits
+- `/produits/nouveau` : création d'un produit avec photo (gestionnaire/admin)
 - `/panier` : panier et validation de commande (compte non obligatoire)
 - `/commandes` : liste commandes (gestionnaire/admin)
 - `/animaux` : liste animaux (utilisateur/gestionnaire/admin)
@@ -161,6 +164,14 @@ En développement, aucun envoi d'e-mail réel n'est configuré : les liens de r�
 ### Boutique et commandes clients
 
 Les produits peuvent être ajoutés au panier sans compte. À la validation, un client renseigne son nom, son e-mail, son téléphone et son adresse. Un utilisateur connecté retrouve son nom et son e-mail de compte ainsi que les coordonnées d’une fiche client déjà liée; il peut compléter les coordonnées de livraison lors de sa commande. La commande est transmise à la clinique avec le statut « en cours »; le paiement est organisé ensuite avec la clinique, aucun paiement en ligne n’étant configuré.
+
+### Fonctions et validations restantes
+
+- Envoi réel des e-mails de vérification et de réinitialisation : non configuré; les liens sont affichés en développement.
+- Paiement en ligne : non configuré; le paiement est organisé avec la clinique.
+- Parcours complet, scénario hors ligne et affichage sur téléphone : vérifiés manuellement par le binôme; aucun problème restant signalé.
+- Reconstruction d'une base vierge : validée avec `migrations/table-final.sql` et `migrations/seed.sql`; les migrations ultérieures restent gérées par `php runway migrate`.
+- Recherche dédiée de secrets dans l'historique Git : à effectuer avant la livraison.
 
 ---
 

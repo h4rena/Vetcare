@@ -109,6 +109,26 @@ class ProductModel
     }
 
     /**
+     * @param array{libelle: string, description: string, prix_unitaire: float, id_category: int, image: string|null} $values
+     */
+    public function create(array $values): int
+    {
+        $statement = $this->db->prepare(
+            'INSERT INTO product (libelle, description, prix_unitaire, id_category, image)'
+                . ' VALUES (:libelle, :description, :price, :category, :image)'
+        );
+        $statement->execute([
+            ':libelle' => $values['libelle'],
+            ':description' => $values['description'],
+            ':price' => $values['prix_unitaire'],
+            ':category' => $values['id_category'],
+            ':image' => $values['image'],
+        ]);
+
+        return (int) $this->db->lastInsertId();
+    }
+
+    /**
      * @param array<int, int> $quantities Product ID => quantity.
      * @return list<array<string, mixed>>
      */

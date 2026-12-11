@@ -22,12 +22,18 @@
 
         <div class="field">
             <label for="mot_de_passe">Nouveau mot de passe</label>
-            <input class="input" type="password" id="mot_de_passe" name="mot_de_passe" autocomplete="new-password" required minlength="8">
+            <div class="password-input">
+                <input class="input" type="password" id="mot_de_passe" name="mot_de_passe" autocomplete="new-password" required minlength="8">
+                {% include 'partial/password_toggle.twig' with {input_id: 'mot_de_passe'} only %}
+            </div>
         </div>
 
         <div class="field">
             <label for="confirmation">Confirmer le mot de passe</label>
-            <input class="input" type="password" id="confirmation" name="confirmation" autocomplete="new-password" required minlength="8">
+            <div class="password-input">
+                <input class="input" type="password" id="confirmation" name="confirmation" autocomplete="new-password" required minlength="8">
+                {% include 'partial/password_toggle.twig' with {input_id: 'confirmation'} only %}
+            </div>
         </div>
 
         <button type="submit" class="btn btn-block">Modifier le mot de passe</button>

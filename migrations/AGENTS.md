@@ -21,6 +21,7 @@ Driver comes from `database.driver` in config (overridable by `DB_DRIVER` in `.e
 6. **Multi-statement:** migrate splits on statement boundaries; keep statements clear; line `--` comments are stripped.
 7. **App models** must match tables after migrate (e.g. `posts` ↔ `App\Model\Post`).
 8. **Do not** put secrets or production data dumps in migrations committed to git.
+9. **Reference snapshots:** `table-final.sql` and `seed.sql` are SQLite-only rebuild snapshots, not migrations. `php runway migrate` selects only timestamped migration names and must not apply these snapshots.
 
 ## Workflow
 
@@ -36,3 +37,4 @@ php runway migrate
 - Invent a second migration tool (Phinx, Doctrine Migrations) unless the project consciously adopts it and removes this one.
 - Edit an already-applied migration that has shipped to others — add a new file instead.
 - Rely on “mostly portable” SQL shared across drivers — ship paired files instead.
+- Apply `table-final.sql` or `seed.sql` to an existing database; they are for a new SQLite file only.

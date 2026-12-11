@@ -86,7 +86,8 @@ final class CartControllerTest extends TestCase
                         'email' => 'lea@example.com',
                     ]
                     && $data['total'] === 24000.0
-                    && is_string($data['csrf_token']);
+                    && is_string($data['csrf_token'])
+                    && preg_match('/^[a-f0-9]{64}$/', $data['idempotency_key']) === 1;
             }));
 
         $session = $this->createSession();
@@ -96,8 +97,9 @@ final class CartControllerTest extends TestCase
         (new CartController($app, $products, $orders, $session))->checkout();
     }
 
-    public function testCheckoutCreatesGuestOrderAndClearsCart(): void
+    public function testCheckoutCreatesGuestOrderAndKeepsCartUntilConfirmation(): void
     {
+        $idempotencyKey = str_repeat('a', 64);
         $app = $this->getMockBuilder(Engine::class)
             ->disableOriginalConstructor()
             ->addMethods(['redirect', 'request'])
@@ -110,6 +112,7 @@ final class CartControllerTest extends TestCase
             'num' => '0123456789',
             'adresse' => 'Rue des Fleurs',
             'email' => 'lea@example.com',
+            'idempotency_key' => $idempotencyKey,
         ]);
         $app->method('request')->willReturn($request);
         $app->expects($this->once())->method('redirect')->with('/panier/confirmation', 303);
@@ -125,16 +128,43 @@ final class CartControllerTest extends TestCase
                 'num' => '0123456789',
                 'adresse' => 'Rue des Fleurs',
                 'email' => 'lea@example.com',
-            ], [4 => 2])
+            ], [4 => 2], $idempotencyKey)
             ->willReturn(27);
 
         $session = $this->createSession();
         $session->set(CartController::CSRF_SESSION_KEY, 'valid-token');
+        $session->set('checkout_idempotency_key', $idempotencyKey);
         $session->set('cart_items', [4 => 2]);
         (new CartController($app, $products, $orders, $session))->submitCheckout();
 
-        self::assertNull($session->get('cart_items'));
+        self::assertSame([4 => 2], $session->get('cart_items'));
+        self::assertSame($idempotencyKey, $session->get('checkout_idempotency_key'));
         self::assertSame(['order_id' => 27, 'nom' => 'Martin'], $session->get('cart_flash'));
+    }
+
+    public function testConfirmationClearsTheCartAndIdempotencyKey(): void
+    {
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['redirect', 'render'])
+            ->getMock();
+        $app->expects($this->once())
+            ->method('render')
+            ->with('cart/confirmation', ['order' => ['order_id' => 27, 'nom' => 'Martin']]);
+        $session = $this->createSession();
+        $session->set('cart_items', [4 => 2]);
+        $session->set('checkout_idempotency_key', str_repeat('c', 64));
+        $session->set('cart_flash', ['order_id' => 27, 'nom' => 'Martin']);
+
+        (new CartController(
+            $app,
+            $this->createMock(ProductModel::class),
+            $this->createMock(OrderModel::class),
+            $session
+        ))->confirmation();
+
+        self::assertNull($session->get('cart_items'));
+        self::assertNull($session->get('checkout_idempotency_key'));
     }
 
     private function createSession(): Session

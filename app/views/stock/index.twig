@@ -1,0 +1,59 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Gestion des stocks — VetCare{% endblock %}
+
+{% block body %}
+<div class="section-head">
+    <div>
+        <span class="eyebrow">Gestion</span>
+        <h1>Stocks des produits</h1>
+        <p class="muted">Les produits sous leur seuil propre sont signalés dans le tableau de bord.</p>
+    </div>
+    {% if low_only %}
+        <a class="btn ghost" href="{{ base_url }}gestion/stock">Afficher tous les produits</a>
+    {% else %}
+        <a class="btn ghost" href="{{ base_url }}gestion/stock?low=1">Afficher uniquement les stocks bas</a>
+    {% endif %}
+</div>
+<section class="card">
+    {% include 'partial/flash.twig' with {flash: flash} only %}
+    {% if products is empty %}
+        {% include 'partial/empty_state.twig' with {
+            icon: '!',
+            title: 'Aucun produit ne correspond.',
+            message: 'Aucun stock n’est actuellement inférieur à son seuil.'
+        } only %}
+    {% else %}
+        <div class="tablewrap">
+            <table>
+                <thead><tr><th>Produit</th><th>Quantité</th><th>Seuil bas</th><th>Action</th></tr></thead>
+                <tbody>
+                    {% for product in products %}
+                        <tr>
+                            <td>{{ product.libelle }}</td>
+                            <td>
+                                {% if product.stock_quantity < product.low_stock_threshold %}
+                                    <span class="tag warm">! {{ product.stock_quantity }} en stock</span>
+                                {% else %}
+                                    {{ product.stock_quantity }}
+                                {% endif %}
+                            </td>
+                            <td>{{ product.low_stock_threshold }}</td>
+                            <td>
+                                <form action="{{ base_url }}gestion/stock/{{ product.id }}" method="post" class="form-inline" data-loading>
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                    <label class="sr-only" for="stock-{{ product.id }}">Quantité en stock pour {{ product.libelle }}</label>
+                                    <input class="input" id="stock-{{ product.id }}" type="number" name="stock_quantity" min="0" max="1000000" value="{{ product.stock_quantity }}" required>
+                                    <label class="sr-only" for="threshold-{{ product.id }}">Seuil bas pour {{ product.libelle }}</label>
+                                    <input class="input" id="threshold-{{ product.id }}" type="number" name="low_stock_threshold" min="0" max="1000000" value="{{ product.low_stock_threshold }}" required>
+                                    <button class="btn sm" type="submit">Enregistrer</button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

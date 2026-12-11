@@ -33,8 +33,9 @@ class OrderController
             ListQuery::DEFAULT_PER_PAGE
         );
         $status = $query->enum('status', OrderModel::STATUSES, '');
+        $lateOnly = $query->enum('late', ['1'], '') === '1';
 
-        $result = $this->model->getOrders($query, $status);
+        $result = $this->model->getOrders($query, $status, $lateOnly);
         $result['statuses'] = OrderModel::STATUSES;
         $result['flash'] = $this->pullFlash();
         $result['csrf_token'] = $this->csrfToken();

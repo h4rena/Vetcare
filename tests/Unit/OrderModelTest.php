@@ -186,6 +186,32 @@ final class OrderModelTest extends TestCase
         );
     }
 
+    public function testCheckoutIdempotencyKeyReturnsTheOriginalOrderOnRetry(): void
+    {
+        $db = $this->checkoutDatabase();
+        $db->exec("INSERT INTO product (id, prix_unitaire) VALUES (5, 12000)");
+        $model = new OrderModel($db);
+        $key = str_repeat('b', 64);
+        $customer = [
+            'nom' => 'Martin',
+            'prenom' => 'Lea',
+            'num' => '0123456789',
+            'adresse' => 'Rue des Fleurs',
+            'email' => 'lea@example.com',
+        ];
+
+        $firstOrderId = $model->createCheckoutOrder(null, $customer, [5 => 1], $key);
+        $retriedOrderId = $model->createCheckoutOrder(null, $customer, [5 => 1], $key);
+
+        self::assertSame($firstOrderId, $retriedOrderId);
+        $orderCount = $db->query('SELECT COUNT(*) FROM orders');
+        self::assertNotFalse($orderCount);
+        self::assertSame(1, (int) $orderCount->fetchColumn());
+        $lineCount = $db->query('SELECT COUNT(*) FROM order_line');
+        self::assertNotFalse($lineCount);
+        self::assertSame(1, (int) $lineCount->fetchColumn());
+    }
+
     private function checkoutDatabase(): SimplePdo
     {
         $db = new SimplePdo('sqlite::memory:');
@@ -196,6 +222,7 @@ final class OrderModelTest extends TestCase
             . ' date_commande TEXT, status TEXT)');
         $db->exec('CREATE TABLE order_line (id INTEGER PRIMARY KEY AUTOINCREMENT, id_order INTEGER,'
             . ' id_product INTEGER, quantite INTEGER, prix_unitaire DECIMAL(10, 2), sous_total DECIMAL(10, 2))');
+        $db->exec('CREATE TABLE checkout_request (idempotency_key TEXT PRIMARY KEY, order_id INTEGER)');
 
         return $db;
     }

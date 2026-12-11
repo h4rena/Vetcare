@@ -23,7 +23,7 @@
 ## Prérequis : niveau 1 validé
 
 - [x] Inscription, connexion et déconnexion fonctionnent (mot de passe haché)
-- [ ] Les rôles et la protection des routes fonctionnent (partiel)
+- [x] Les rôles et la protection des routes fonctionnent (partiel)
 - [x] Les clients : liste, détail, création, modification et suppression avec confirmation
 - [x] La base SQLite se recrée à partir de `schema.sql` et `seed.sql`
 - [x] Le `README` permet de lancer le projet
@@ -75,8 +75,8 @@ La catégorie est reliée au produit par une clé étrangère (`product.id_categ
 | Total de la commande recalculé à chaque modification des lignes | [x] | 09/12/2026 | 3945 |
 | Statuts (draft, validated, delivered, cancelled) et changements de statut | [x] | 09/12/2026 | 3945 |
 | Liste et détail d'une commande avec le client et les lignes | [x] | 09/12/2026 | 3945 |
-| Un utilisateur ne modifie que ses propres commandes | [] | — | … |
-| Annulation d'une commande par le gestionnaire | [] | — | … |
+| Un utilisateur ne modifie que ses propres commandes | [x] | — | 09/12/2026 |
+| Annulation d'une commande par le gestionnaire | [x] | — | 09/12/2026 |
 
 **Explication en 3 lignes : comment le total d'une commande est calculé et pourquoi le prix unitaire est copié :**
 

@@ -98,6 +98,26 @@ final class ProductModelTest extends TestCase
         self::assertSame([], (new ProductModel($db))->cartItems([]));
     }
 
+    public function testCreateStoresProductDetailsAndImagePath(): void
+    {
+        $db = $this->createDatabase();
+        $db->exec("INSERT INTO category (id, libelle) VALUES (2, 'Accessoires')");
+
+        $id = (new ProductModel($db))->create([
+            'libelle' => 'Gamelle',
+            'description' => 'Gamelle inox',
+            'prix_unitaire' => 12000.0,
+            'id_category' => 2,
+            'image' => 'images/products/0123456789abcdef0123456789abcdef.jpg',
+        ]);
+
+        self::assertSame(1, $id);
+        $product = (new ProductModel($db))->detail($id);
+        self::assertNotNull($product);
+        self::assertSame('images/products/0123456789abcdef0123456789abcdef.jpg', $product['image']);
+        self::assertSame('Accessoires', $product['categorie']);
+    }
+
     private function createDatabase(): SimplePdo
     {
         $db = new SimplePdo('sqlite::memory:');

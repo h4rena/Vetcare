@@ -64,6 +64,7 @@ final class CartController
         } else {
             $cart[$productId] = $updatedQuantity;
             $this->session->set(self::ITEMS_SESSION_KEY, $cart);
+            $this->invalidateCheckoutKey();
             $this->setFlash('success', 'Le produit a été ajouté au panier.');
         }
 
@@ -89,6 +90,7 @@ final class CartController
         } else {
             $cart[$productId] = (int) $quantity;
             $this->session->set(self::ITEMS_SESSION_KEY, $cart);
+            $this->invalidateCheckoutKey();
             $this->setFlash('success', 'La quantité a été mise à jour.');
         }
 
@@ -107,6 +109,7 @@ final class CartController
         $cart = $this->cartQuantities();
         unset($cart[(int) $id]);
         $this->session->set(self::ITEMS_SESSION_KEY, $cart);
+        $this->invalidateCheckoutKey();
         $this->setFlash('success', 'Le produit a été retiré du panier.');
         $this->app->redirect('/panier', 303);
     }
@@ -145,6 +148,11 @@ final class CartController
         if (!$this->hasValidCsrfToken()) {
             $errors['csrf_token'] = 'Le formulaire a expiré. Vérifiez les données puis réessayez.';
         }
+        $idempotencyKey = $this->requestString($this->app->request()->data->idempotency_key ?? null);
+        $expectedKey = $this->idempotencyKey();
+        if ($idempotencyKey === '' || !hash_equals($expectedKey, $idempotencyKey)) {
+            $errors['idempotency_key'] = 'Cette tentative a expiré. Vérifiez les données puis réessayez.';
+        }
 
         if ($values['nom'] === '' || $this->characterLength($values['nom']) > 255) {
             $errors['nom'] = 'Saisissez un nom valide (255 caractères maximum).';
@@ -176,7 +184,8 @@ final class CartController
         $orderId = $this->orders->createCheckoutOrder(
             $user === null ? null : (int) $user['id'],
             $values,
-            $this->cartQuantities()
+            $this->cartQuantities(),
+            $idempotencyKey
         );
         if ($orderId === null) {
             $this->renderCheckout(
@@ -187,7 +196,6 @@ final class CartController
             return;
         }
 
-        $this->session->delete(self::ITEMS_SESSION_KEY);
         $this->session->set(self::FLASH_SESSION_KEY, [
             'order_id' => $orderId,
             'nom' => $values['nom'],
@@ -203,6 +211,8 @@ final class CartController
             return;
         }
 
+        $this->session->delete(self::ITEMS_SESSION_KEY);
+        $this->session->delete('checkout_idempotency_key');
         $this->app->render('cart/confirmation', ['order' => $flash]);
     }
 
@@ -268,6 +278,7 @@ final class CartController
             'items' => $items,
             'total' => $total,
             'csrf_token' => $this->csrfToken(),
+            'idempotency_key' => $this->idempotencyKey(),
             'is_authenticated' => $this->currentUser() !== null,
         ]);
     }
@@ -298,6 +309,22 @@ final class CartController
         }
 
         return $token;
+    }
+
+    private function idempotencyKey(): string
+    {
+        $key = $this->session->get('checkout_idempotency_key');
+        if (!is_string($key) || !preg_match('/^[a-f0-9]{64}$/', $key)) {
+            $key = bin2hex(random_bytes(32));
+            $this->session->set('checkout_idempotency_key', $key);
+        }
+
+        return $key;
+    }
+
+    private function invalidateCheckoutKey(): void
+    {
+        $this->session->delete('checkout_idempotency_key');
     }
 
     private function hasValidCsrfToken(): bool

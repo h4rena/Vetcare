@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Model\DashboardModel;
+use App\Model\UserPreferenceModel;
 use App\Utils\ListQuery;
 use flight\Engine;
 use flight\Session;
@@ -16,6 +17,7 @@ final class DashboardController
         private Engine $app,
         private DashboardModel $model,
         private Session $session,
+        private ?UserPreferenceModel $preferences = null,
     ) {}
 
     public function index(): void
@@ -61,6 +63,12 @@ final class DashboardController
         $overview['period_end'] = $to->format('Y-m-d');
         $overview['period_error'] = $periodError;
         $overview['flash'] = $this->pullFlash();
+        $notificationsEnabled = true;
+        if ($this->preferences !== null && is_numeric($user['id'] ?? null)) {
+            $notificationsEnabled = $this->preferences->find((int) $user['id'])['notifications_enabled'];
+        }
+        $overview['low_stock_products'] = $notificationsEnabled ? $this->model->lowStockProducts() : [];
+        $overview['late_orders'] = $notificationsEnabled ? $this->model->lateOrders($today) : [];
 
         $this->app->render('dashboard/index', $overview);
     }

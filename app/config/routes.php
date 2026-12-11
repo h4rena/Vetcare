@@ -17,8 +17,11 @@ use App\Controller\CustomerController;
 use App\Controller\DashboardController;
 use App\Controller\HomeController;
 use App\Controller\OrderController;
+use App\Controller\PreferencesController;
 use App\Controller\PostController;
 use App\Controller\ProductController;
+use App\Controller\StockController;
+use App\Controller\TrashController;
 use App\Controller\UserController;
 use App\Controller\AuditLogController;
 use App\Middleware\SecurityHeadersMiddleware;
@@ -68,6 +71,10 @@ $router->group('', function (Router $router) use ($config) {
             $router->get('/clients/@id:[0-9]+/modifier', [CustomerController::class, 'edit']);
             $router->post('/clients/@id:[0-9]+', [CustomerController::class, 'update']);
             $router->post('/animaux/@id:[0-9]+/supprimer', [AnimalController::class, 'softDelete']);
+            $router->get('/gestion/stock', [StockController::class, 'index']);
+            $router->post('/gestion/stock/@id:[0-9]+', [StockController::class, 'update']);
+            $router->get('/produits/nouveau', [ProductController::class, 'create']);
+            $router->post('/produits', [ProductController::class, 'store']);
         }, [ManagerAccessMiddleware::class]);
 
         // Toutes les suppressions et la gestion des comptes sont réservées à l'admin.
@@ -76,12 +83,16 @@ $router->group('', function (Router $router) use ($config) {
             $router->get('/utilisateurs', [UserController::class, 'index']);
             $router->post('/utilisateurs/@id:[0-9]+/role', [UserController::class, 'updateRole']);
             $router->get('/admin/journal', [AuditLogController::class, 'index']);
+            $router->get('/corbeille', [TrashController::class, 'index']);
+            $router->post('/corbeille/@type/@id:[0-9]+/restaurer', [TrashController::class, 'restore']);
+            $router->post('/corbeille/@type/@id:[0-9]+/supprimer-definitivement', [TrashController::class, 'hardDelete']);
             $router->post('/clients/@id:[0-9]+/supprimer', [CustomerController::class, 'softDelete']);
             $router->post('/clients/@id:[0-9]+/supprimer-definitivement', [CustomerController::class, 'hardDelete']);
             $router->post('/animaux/@id:[0-9]+/supprimer-definitivement', [AnimalController::class, 'hardDelete']);
             $router->post('/commandes/@id:[0-9]+/supprimer', [OrderController::class, 'softDelete']);
             $router->post('/commandes/@id:[0-9]+/supprimer-definitivement', [OrderController::class, 'hardDelete']);
         }, [AdminAccessMiddleware::class]);
+        $router->get('/images/products/@filename', [ProductController::class, 'image']);
         $router->get('/produits', [ProductController::class, 'index']);
         $router->get('/produits/@id:[0-9]+', [ProductController::class, 'show']);
 
@@ -113,6 +124,8 @@ $router->group('', function (Router $router) use ($config) {
         $router->get('/profil', [AuthController::class, 'profil']);
         $router->post('/profil', [AuthController::class, 'traiterProfil']);
         $router->post('/profil/mot-de-passe', [AuthController::class, 'traiterMotDePasseProfil']);
+        $router->get('/preferences', [PreferencesController::class, 'index']);
+        $router->post('/preferences', [PreferencesController::class, 'save']);
 
         // Demande de consultation publique (sans compte obligatoire)
         $router->get('/consultations', [ConsultationController::class, 'create']);

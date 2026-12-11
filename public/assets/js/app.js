@@ -65,6 +65,97 @@
         });
     }
 
+    function initResilientForms() {
+        var forms = document.querySelectorAll('form[data-resilient-submit]');
+
+        Array.prototype.forEach.call(forms, function (form) {
+            var status = form.querySelector('[data-network-status]');
+            var retry = form.querySelector('[data-retry-submit]');
+
+            function showStatus(message) {
+                if (status) {
+                    status.textContent = message;
+                    status.hidden = !message;
+                }
+                if (retry) {
+                    retry.hidden = !message;
+                }
+            }
+
+            if (retry) {
+                retry.addEventListener('click', function () {
+                    showStatus('');
+                    form.requestSubmit();
+                });
+            }
+
+            form.addEventListener('submit', function (event) {
+                if (event.defaultPrevented) {
+                    return;
+                }
+                event.preventDefault();
+                if (!navigator.onLine) {
+                    showStatus(form.dataset.offlineMessage || 'Vous êtes hors ligne.');
+                    return;
+                }
+                if (form.dataset.submitting === 'true') {
+                    return;
+                }
+
+                setLoading(form, true);
+                fetch(form.action, {
+                    method: form.method || 'POST',
+                    body: new FormData(form),
+                    credentials: 'same-origin',
+                    headers: {'X-Requested-With': 'XMLHttpRequest'}
+                }).then(function (response) {
+                    return response.text().then(function (html) {
+                        if (response.redirected) {
+                            window.location.assign(response.url);
+                            return;
+                        }
+                        document.open();
+                        document.write(html);
+                        document.close();
+                    });
+                }).catch(function () {
+                    setLoading(form, false);
+                    showStatus(form.dataset.networkMessage || 'La requête a échoué. Votre saisie est conservée.');
+                });
+            });
+
+            window.addEventListener('offline', function () {
+                showStatus(form.dataset.offlineMessage || 'Vous êtes hors ligne.');
+            });
+            window.addEventListener('online', function () {
+                showStatus('');
+            });
+        });
+    }
+
+    function initPasswordToggles() {
+        var toggles = document.querySelectorAll('[data-password-toggle]');
+
+        Array.prototype.forEach.call(toggles, function (toggle) {
+            var input = document.getElementById(toggle.getAttribute('aria-controls'));
+            if (!input || input.type !== 'password') {
+                return;
+            }
+
+            toggle.hidden = false;
+            toggle.addEventListener('click', function () {
+                var visible = input.type === 'password';
+                var label = visible ? 'Masquer le mot de passe' : 'Afficher le mot de passe';
+
+                input.type = visible ? 'text' : 'password';
+                toggle.setAttribute('aria-pressed', visible ? 'true' : 'false');
+                toggle.setAttribute('aria-label', label);
+                toggle.setAttribute('title', label);
+                toggle.setAttribute('data-password-visible', visible ? 'true' : 'false');
+            });
+        });
+    }
+
     function initNavigation() {
         var toggle = document.querySelector('[data-nav-toggle]');
         var nav = document.getElementById('primary-nav');
@@ -111,7 +202,9 @@
     }
 
     document.addEventListener('DOMContentLoaded', function () {
+        initPasswordToggles();
         initNavigation();
+        initResilientForms();
 
         var forms = document.querySelectorAll('form[data-loading]');
 
