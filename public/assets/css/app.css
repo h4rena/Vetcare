@@ -156,6 +156,8 @@ main { padding-block: 2rem 3rem; min-height: 70vh; }
 .recap b { text-align: right; }
 .narrow { max-width: 760px; margin: 0 auto; }
 .toggle { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding-block: .7rem; border-bottom: 1px solid var(--line); }
+.cart-quantity { width: 5.5rem; }
+.cart-total { display: flex; justify-content: flex-end; gap: 2rem; margin-top: 1.25rem; font-size: 1.1rem; }
 
 /* Profil */
 .profile-head { display: flex; gap: 1.25rem; align-items: center; flex-wrap: wrap; }

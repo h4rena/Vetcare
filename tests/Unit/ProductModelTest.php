@@ -80,6 +80,24 @@ final class ProductModelTest extends TestCase
         self::assertNull($model->detail(999));
     }
 
+    public function testCartItemsUseTheRequestedQuantitiesAndDatabasePrices(): void
+    {
+        $db = $this->createDatabase();
+        $db->exec("INSERT INTO category (id, libelle) VALUES (1, 'Aliment')");
+        $db->exec(
+            "INSERT INTO product (id, id_category, libelle, description, prix_unitaire)"
+            . " VALUES (1, 1, 'Croquettes', '', 12000)"
+        );
+
+        $items = (new ProductModel($db))->cartItems([1 => 3]);
+
+        self::assertSame(1, $items[0]['id']);
+        self::assertSame(3, $items[0]['quantity']);
+        self::assertSame(12000.0, $items[0]['prix_unitaire']);
+        self::assertSame(36000.0, $items[0]['subtotal']);
+        self::assertSame([], (new ProductModel($db))->cartItems([]));
+    }
+
     private function createDatabase(): SimplePdo
     {
         $db = new SimplePdo('sqlite::memory:');

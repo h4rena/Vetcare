@@ -10,6 +10,7 @@
 
 use App\Controller\AuthController;
 use App\Controller\AnimalController;
+use App\Controller\CartController;
 use App\Controller\ConsultationController;
 use App\Controller\ConsultationManagementController;
 use App\Controller\CustomerController;
@@ -83,6 +84,15 @@ $router->group('', function (Router $router) use ($config) {
         }, [AdminAccessMiddleware::class]);
         $router->get('/produits', [ProductController::class, 'index']);
         $router->get('/produits/@id:[0-9]+', [ProductController::class, 'show']);
+
+        // Panier et finalisation d'achat accessibles avec ou sans compte.
+        $router->get('/panier', [CartController::class, 'index']);
+        $router->post('/panier/ajouter/@id:[0-9]+', [CartController::class, 'add']);
+        $router->post('/panier/@id:[0-9]+/quantite', [CartController::class, 'update']);
+        $router->post('/panier/@id:[0-9]+/retirer', [CartController::class, 'remove']);
+        $router->get('/panier/commande', [CartController::class, 'checkout']);
+        $router->post('/panier/commande', [CartController::class, 'submitCheckout']);
+        $router->get('/panier/confirmation', [CartController::class, 'confirmation']);
 
         // Auth routes (require DB)
         $router->get('/connexion', [AuthController::class, 'connexion']);

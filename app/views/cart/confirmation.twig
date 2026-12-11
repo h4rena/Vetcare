@@ -1,0 +1,22 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Commande confirmée — VetCare{% endblock %}
+
+{% block body %}
+{% include 'partial/breadcrumbs.twig' with {breadcrumbs: [
+    {label: 'Accueil', url: '/'},
+    {label: 'Panier', url: '/panier'},
+    {label: 'Commande confirmée'}
+]} only %}
+
+<section class="card">
+    <span class="tag good">Commande enregistrée</span>
+    <h1>Merci {{ order.nom }}</h1>
+    <p>Votre commande <strong>#{{ order.order_id }}</strong> a bien été transmise à la clinique.</p>
+    <p class="muted">La clinique vous contactera pour confirmer les modalités de paiement et de livraison.</p>
+    <div class="actions">
+        <a class="btn" href="{{ base_url }}produits">Retour à la boutique</a>
+        <a class="btn ghost" href="{{ base_url }}">Accueil</a>
+    </div>
+</section>
+{% endblock %}
