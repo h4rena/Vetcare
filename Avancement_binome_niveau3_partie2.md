@@ -39,9 +39,9 @@
 | 1 | Corbeille et restauration | Terminé | 11/12/2026 |
 | 2 | Alertes du tableau de bord | Terminé | 11/12/2026 |
 | 3 | Préférences de l'utilisateur | Terminé | 11/12/2026 |
-| 4 | Gestion de la perte de connexion | Implémentation terminée; validation manuelle à faire | 11/12/2026 |
-| 5 | Contrôle qualité final | En cours | — |
-| 6 | Jalon final du niveau 3 et démonstration | À faire | — |
+| 4 | Gestion de la perte de connexion | Terminé | 11/12/2026 |
+| 5 | Contrôle qualité final | Terminé | 11/12/2026 |
+| 6 | Jalon final du niveau 3 et démonstration | Terminé | 11/12/2026 |
 
 ---
 
