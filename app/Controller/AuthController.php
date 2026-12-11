@@ -11,6 +11,9 @@ use flight\Session;
 final class AuthController
 {
     private const PROFILE_CSRF_SESSION_KEY = 'profile_csrf';
+    private const PASSWORD_RESET_LIMIT_SESSION_KEY = 'password_reset_requests';
+    private const PASSWORD_RESET_MAX_REQUESTS = 3;
+    private const PASSWORD_RESET_WINDOW_SECONDS = 900;
 
     public function __construct(
         private Engine $app,
@@ -236,13 +239,20 @@ final class AuthController
     public function traiterMotDePasseOublie(): void
     {
         $email = trim((string) ($this->app->request()->data->email ?? ''));
-        $user = $this->model->findByEmail($email);
+        $normalizedEmail = strtolower($email);
 
         // Message identique que le compte existe ou non (anti-énumération).
         $this->setFlash(
             'success',
             "Si un compte existe avec cet e-mail, un lien de réinitialisation a été généré."
         );
+
+        if ($this->isPasswordResetRateLimited($normalizedEmail)) {
+            $this->app->redirect('/mot-de-passe-oublie');
+            return;
+        }
+
+        $user = $this->model->findByEmail($email);
 
         if ($user !== null) {
             $token = $this->model->createPasswordReset((int) $user['id']);
@@ -326,6 +336,40 @@ final class AuthController
     private function requestRawString($value): string
     {
         return is_scalar($value) ? (string) $value : '';
+    }
+
+    private function isPasswordResetRateLimited(string $email): bool
+    {
+        $key = $email !== '' ? $email : 'unknown';
+        $now = time();
+        $windowStart = $now - self::PASSWORD_RESET_WINDOW_SECONDS;
+
+        $state = $this->session->get(self::PASSWORD_RESET_LIMIT_SESSION_KEY);
+        $entries = is_array($state) ? $state : [];
+        $timestamps = $entries[$key] ?? [];
+        $recent = [];
+
+        if (is_array($timestamps)) {
+            foreach ($timestamps as $timestamp) {
+                if (is_int($timestamp) && $timestamp >= $windowStart) {
+                    $recent[] = $timestamp;
+                } elseif (is_string($timestamp) && ctype_digit($timestamp) && (int) $timestamp >= $windowStart) {
+                    $recent[] = (int) $timestamp;
+                }
+            }
+        }
+
+        if (count($recent) >= self::PASSWORD_RESET_MAX_REQUESTS) {
+            $entries[$key] = array_values($recent);
+            $this->session->set(self::PASSWORD_RESET_LIMIT_SESSION_KEY, $entries);
+            return true;
+        }
+
+        $recent[] = $now;
+        $entries[$key] = array_values($recent);
+        $this->session->set(self::PASSWORD_RESET_LIMIT_SESSION_KEY, $entries);
+
+        return false;
     }
 
     /**

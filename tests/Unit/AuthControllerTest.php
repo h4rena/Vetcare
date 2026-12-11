@@ -180,6 +180,38 @@ final class AuthControllerTest extends TestCase
         $controller->reinitialiser('bad-token');
     }
 
+    public function testPasswordResetRequestIsRateLimitedPerEmail(): void
+    {
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['redirect', 'request'])
+            ->getMock();
+        $request = new Request();
+        $request->data = new Collection(['email' => 'lea@example.test']);
+        $app->method('request')->willReturn($request);
+        $app->expects($this->exactly(4))->method('redirect')->with('/mot-de-passe-oublie');
+
+        $model = $this->createMock(AuthModel::class);
+        $model->expects($this->exactly(3))->method('findByEmail')->with('lea@example.test')->willReturn([
+            'id' => 7,
+            'nom' => 'Lea',
+            'email' => 'lea@example.test',
+            'role_id' => 2,
+            'mot_de_passe' => 'hash',
+        ]);
+        $model->expects($this->exactly(3))->method('createPasswordReset')->with(7)->willReturnOnConsecutiveCalls('t1', 't2', 't3');
+
+        $session = $this->createSession();
+        $controller = new AuthController($app, $model, $session);
+
+        $controller->traiterMotDePasseOublie();
+        $controller->traiterMotDePasseOublie();
+        $controller->traiterMotDePasseOublie();
+        $controller->traiterMotDePasseOublie(); // 4e demande: bloquee par limite
+
+        self::assertSame('success', $session->get('flash')['type']);
+    }
+
     public function testProfilRedirectsGuestsToLogin(): void
     {
         $app = $this->getMockBuilder(Engine::class)
