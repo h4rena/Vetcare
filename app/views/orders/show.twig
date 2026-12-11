@@ -1,0 +1,113 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Commande #{{ order.id }} — VetCare{% endblock %}
+{% block main_class %}wrap{% endblock %}
+
+{% block body %}
+{% include 'partial/breadcrumbs.twig' with {breadcrumbs: [
+    {label: 'Accueil', url: '/'},
+    {label: 'Commandes', url: '/commandes'},
+    {label: 'Commande #' ~ order.id}
+]} only %}
+
+<section class="card">
+    <p class="eyebrow">Commande</p>
+    <h1>Commande #{{ order.id }}</h1>
+
+    {% include 'partial/flash.twig' with {flash: flash} only %}
+
+    <div class="stack">
+        <p><strong>Client :</strong> {{ order.client_prenom }} {{ order.client_nom }}</p>
+        <p><strong>Date :</strong> {{ order.date_commande }}</p>
+        <p><strong>Statut :</strong> <span class="tag">{{ order.status }}</span></p>
+        <p><strong>Total :</strong> {{ order.total|number_format(2, ',', ' ') }} €</p>
+    </div>
+</section>
+
+<section class="card mt-1">
+    <h2>Lignes de commande</h2>
+    {% if lines is empty %}
+        <p class="muted">Aucune ligne.</p>
+    {% else %}
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Produit</th>
+                        <th>Quantité</th>
+                        <th>Prix unitaire</th>
+                        <th>Sous-total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for line in lines %}
+                        <tr>
+                            <td>{{ line.product_libelle ?? '—' }}</td>
+                            <td>{{ line.quantite }}</td>
+                            <td>{{ line.prix_unitaire|number_format(2, ',', ' ') }} €</td>
+                            <td>{{ line.sous_total|number_format(2, ',', ' ') }} €</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+</section>
+
+<section class="card mt-1">
+    <h2>Changer le statut</h2>
+    <p class="muted">Transitions autorisées depuis « {{ order.status }} » :
+        {% if allowed_statuses is empty %}
+            aucune (statut final).
+        {% else %}
+            {{ allowed_statuses|join(', ') }}.
+        {% endif %}
+    </p>
+
+    {% if allowed_statuses is not empty %}
+        <form method="post" action="{{ base_url }}commandes/{{ order.id }}/statut" data-loading>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <div class="field">
+                <label for="status">Nouveau statut</label>
+                <select class="input" id="status" name="status" required>
+                    <option value="">Choisir…</option>
+                    {% for s in allowed_statuses %}
+                        <option value="{{ s }}">{{ s }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <button class="btn" type="submit">Mettre à jour le statut</button>
+        </form>
+    {% endif %}
+</section>
+
+<section class="card mt-1">
+    <h2>Historique des statuts</h2>
+    {% if history is empty %}
+        <p class="muted">Aucun historique enregistré.</p>
+    {% else %}
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Ancien statut</th>
+                        <th>Nouveau statut</th>
+                        <th>Par</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for h in history %}
+                        <tr>
+                            <td>{{ h.created_at }}</td>
+                            <td>{{ h.old_status ?? '—' }}</td>
+                            <td>{{ h.new_status }}</td>
+                            <td>{{ h.changed_by_email ?? 'système' }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

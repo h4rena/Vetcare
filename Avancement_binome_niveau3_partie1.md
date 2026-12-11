@@ -8,13 +8,13 @@
 
 | Champ | Valeur |
 |---|---|
-| Membre 1 (user git) | … |
-| ETU 1 (numéro étudiant du membre 1) | … |
-| Membre 2 (user git) | … |
-| ETU 2 (numéro étudiant du membre 2) | … |
-| Contexte choisi (gargote, papeterie, autre) | … |
-| Nom du projet | … |
-| Adresse du dépôt Git | … |
+| Membre 1 (nom, prénom) | h4rena |
+| ETU 1 (numéro étudiant du membre 1) | ETU003958 |
+| Membre 2 (nom, prénom) | Panini-Tacos |
+| ETU 2 (numéro étudiant du membre 2) | ETU003945 |
+| Contexte choisi (gargote, papeterie, autre) | Clinique veterinaire |
+| Nom du projet | VetCare |
+| Adresse du dépôt Git | https://github.com/h4rena/Vetcare |
 
 **Légende des statuts :** `À faire` · `En cours` · `Terminé` · `Bloqué`
 
@@ -22,11 +22,11 @@
 
 ## Prérequis : niveau 2 validé
 
-- [ ] Produits, commandes et lignes de commande fonctionnent, avec le total recalculé
-- [ ] Tri, recherche et filtres fonctionnent côté serveur
-- [ ] La suppression logique (`deleted_at`) fonctionne
-- [ ] Le tableau de bord, le profil et les retours à l'utilisateur sont en place
-- [ ] Le `README` et les scripts `schema.sql` et `seed.sql` sont à jour
+- [x] Produits, commandes et lignes de commande fonctionnent, avec le total recalculé
+- [x] Tri, recherche et filtres fonctionnent côté serveur
+- [x] La suppression logique (`deleted_at`) fonctionne
+- [x] Le tableau de bord, le profil et les retours à l'utilisateur sont en place
+- [x] Le `README` et les scripts `schema.sql` et `seed.sql` sont à jour
 
 **Points du niveau 2 encore fragiles à corriger avant de continuer :** …
 
@@ -36,10 +36,10 @@
 
 | # | Étape | Statut | Date de fin |
 |---|---|---|---|
-| 1 | Mot de passe oublié | À faire | … |
-| 2 | Vérification de l'adresse e-mail | À faire | … |
-| 3 | Journal des actions sensibles | À faire | … |
-| 4 | Historique des changements de statut des commandes | À faire | … |
+| 1 | Mot de passe oublié | Terminé | 11/12/2026 |
+| 2 | Vérification de l'adresse e-mail | Terminé | 11/12/2026 |
+| 3 | Journal des actions sensibles | Terminé | 11/12/2026 |
+| 4 | Historique des changements de statut des commandes | Terminé | 11/12/2026 |
 | 5 | Tests de sécurité de la partie 1 | À faire | … |
 | 6 | Jalon de la partie 1 | À faire | … |
 
@@ -49,23 +49,23 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Page de demande de réinitialisation | [ ] | … | … |
-| Jeton aléatoire stocké avec une date d'expiration | [ ] | … | … |
-| Lien de réinitialisation envoyé (envoi réel ou simulé) | [ ] | … | … |
-| Page de saisie du nouveau mot de passe | [ ] | … | … |
-| Jeton à usage unique, invalidé après emploi | [ ] | … | … |
-| Message identique que le compte existe ou non | [ ] | … | … |
-| Limite du nombre de demandes par adresse ou par période | [ ] | … | … |
+| Page de demande de réinitialisation | [x] | 08/12/2026 | les deux |
+| Jeton aléatoire stocké avec une date d'expiration | [x] | 08/12/2026 | les deux |
+| Lien de réinitialisation envoyé (envoi réel ou simulé) | [x] | 08/12/2026 | les deux (simulé via lien flash en dev) |
+| Page de saisie du nouveau mot de passe | [x] | 08/12/2026 | les deux |
+| Jeton à usage unique, invalidé après emploi | [x] | 08/12/2026 | les deux |
+| Message identique que le compte existe ou non | [x] | 08/12/2026 | les deux |
+| Limite du nombre de demandes par adresse ou par période | [x] | 11/12/2026 | les deux |
 
 **Choix à justifier :**
 
-- Durée de validité du jeton et raison de ce choix : …
-- Jeton stocké en clair ou haché, avec la raison : …
-- Envoi réel d'e-mail ou envoi simulé (fichier de log, outil de test) : …
+- Durée de validité du jeton et raison de ce choix : 1 heure (`+3600s`) pour laisser le temps a l'utilisateur tout en limitant la fenetre d'attaque.
+- Jeton stocké en clair ou haché, avec la raison : haché en SHA-256 en base (`token_hash`), le token en clair circule seulement dans le lien; cela limite l'impact en cas de fuite de la base.
+- Envoi réel d'e-mail ou envoi simulé (fichier de log, outil de test) : simule en developpement (lien affiche en message flash). Aucun envoi e-mail reel configure.
 
 **Explication en 3 lignes : pourquoi le jeton doit expirer et ne servir qu'une fois :**
 
-…
+Le jeton donne un acces sensible (changer le mot de passe). S'il expirait tard ou restait reutilisable, un lien intercepte ou fuite pourrait etre rejoue. L'expiration + usage unique reduit la fenetre d'attaque et bloque la reutilisation.
 
 ---
 
@@ -73,16 +73,16 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Champ de suivi de la vérification (par exemple `email_verified_at`) | [ ] | … | … |
-| Lien de vérification envoyé à l'inscription | [ ] | … | … |
-| Renvoi possible du lien | [ ] | … | … |
-| Accès limité tant que l'adresse n'est pas vérifiée | [ ] | … | … |
-| Changement d'adresse : nouvelle adresse vérifiée avant remplacement | [ ] | … | … |
-| Ancienne adresse conservée jusqu'à la confirmation | [ ] | … | … |
+| Champ de suivi de la vérification (par exemple `email_verified_at`) | [x] | 11/12/2026 | les deux |
+| Lien de vérification envoyé à l'inscription | [x] | 11/12/2026 | les deux (simulé via lien flash en dev) |
+| Renvoi possible du lien | [x] | 11/12/2026 | les deux |
+| Accès limité tant que l'adresse n'est pas vérifiée | [x] | 11/12/2026 | les deux |
+| Changement d'adresse : nouvelle adresse vérifiée avant remplacement | [x] | 11/12/2026 | les deux |
+| Ancienne adresse conservée jusqu'à la confirmation | [x] | 11/12/2026 | les deux |
 
 **Règle retenue pour l'accès avant vérification (fonctions bloquées ou non) et justification :**
 
-…
+Un compte non vérifié peut se connecter et accéder à son profil pour renvoyer le lien, mais les routes protégées par rôles (clients, commandes, animaux, dashboard, gestion consultations, utilisateurs, etc.) sont bloquées et redirigent vers le profil avec un message. Cela évite de bloquer complètement l'utilisateur tout en empêchant l'usage des fonctionnalités sensibles avant confirmation de l'e-mail.
 
 ---
 
@@ -90,19 +90,24 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Table `AuditLog` ajoutée au schéma | [ ] | … | … |
-| Connexions échouées enregistrées | [ ] | … | … |
-| Suppressions (logiques et définitives) enregistrées | [ ] | … | … |
-| Changements de rôle enregistrés | [ ] | … | … |
-| Écran `/admin/journal` réservé à l'administrateur | [ ] | … | … |
-| Liste paginée avec filtre par action, utilisateur et date | [ ] | … | … |
-| Aucune donnée sensible écrite dans le journal (mots de passe, jetons) | [ ] | … | … |
+| Table `AuditLog` ajoutée au schéma | [x] | 11/12/2026 | les deux |
+| Connexions échouées enregistrées | [x] | 11/12/2026 | les deux |
+| Suppressions (logiques et définitives) enregistrées | [x] | 11/12/2026 | les deux |
+| Changements de rôle enregistrés | [x] | 11/12/2026 | les deux |
+| Écran `/admin/journal` réservé à l'administrateur | [x] | 11/12/2026 | les deux |
+| Liste paginée avec filtre par action, utilisateur et date | [x] | 11/12/2026 | les deux |
+| Aucune donnée sensible écrite dans le journal (mots de passe, jetons) | [x] | 11/12/2026 | les deux |
 
 **Liste des actions journalisées et justification de chacune :**
 
 | Action | Raison de la journaliser |
 |---|---|
-| … | … |
+| `login_failed` | Détecter les tentatives d'accès suspectes (bruteforce / erreur répétée) sans stocker le mot de passe. |
+| `user_role_changed` | Tracer les changements de privilèges (action sensible d'administration). |
+| `customer_soft_deleted` / `customer_hard_deleted` | Tracer les suppressions de données clients (réversibles ou définitives). |
+| `animal_soft_deleted` / `animal_hard_deleted` | Tracer les suppressions d'animaux (impact métier et données liées). |
+| `order_soft_deleted` / `order_hard_deleted` | Tracer les suppressions de commandes. |
+| `order_created` / `order_status_changed` | Tracer la création et les changements de statut des commandes (suivi opérationnel). |
 
 ---
 
@@ -110,16 +115,20 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Table d'historique (commande, ancien statut, nouveau statut, utilisateur, date) | [ ] | … | … |
-| Enregistrement automatique à chaque changement de statut | [ ] | … | … |
-| Affichage chronologique dans le détail d'une commande | [ ] | … | … |
-| Transitions de statut autorisées définies et contrôlées côté serveur | [ ] | … | … |
+| Table d'historique (commande, ancien statut, nouveau statut, utilisateur, date) | [x] | 11/12/2026 | les deux |
+| Enregistrement automatique à chaque changement de statut | [x] | 11/12/2026 | les deux |
+| Affichage chronologique dans le détail d'une commande | [x] | 11/12/2026 | les deux |
+| Transitions de statut autorisées définies et contrôlées côté serveur | [x] | 11/12/2026 | les deux |
 
 **Transitions autorisées (à compléter) :**
 
 | Statut de départ | Statuts possibles ensuite | Rôle autorisé |
 |---|---|---|
-| … | … | … |
+| (création) | en cours | gestionnaire, admin |
+| en cours | expédiée, annulée | gestionnaire, admin |
+| expédiée | livrée, annulée | gestionnaire, admin |
+| livrée | (aucun) | — |
+| annulée | (aucun) | — |
 
 ---
 

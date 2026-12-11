@@ -21,6 +21,33 @@
 
         <p class="muted">Modifiez votre nom et votre adresse e-mail.</p>
 
+        {% if utilisateur.email_verified_at is empty %}
+            <div class="alert alert-warning">
+                <span class="alert-icon" aria-hidden="true">!</span>
+                <div class="alert-content">
+                    <p class="alert-message">Votre adresse e-mail n'est pas vérifiée. Vérifiez-la pour accéder aux fonctionnalités réservées (clients, commandes, animaux, dashboard).</p>
+                </div>
+            </div>
+            <form action="{{ base_url }}verification-email/renvoyer" method="post" data-loading style="margin:.5rem 0 1rem;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button type="submit" class="btn btn-secondary">Renvoyer le lien de vérification</button>
+            </form>
+        {% else %}
+            <div class="alert alert-success">
+                <span class="alert-icon" aria-hidden="true">✓</span>
+                <div class="alert-content"><p class="alert-message">Adresse e-mail vérifiée.</p></div>
+            </div>
+        {% endif %}
+
+        {% if pending_email %}
+            <div class="alert alert-warning">
+                <span class="alert-icon" aria-hidden="true">!</span>
+                <div class="alert-content">
+                    <p class="alert-message">Nouvelle adresse en attente de confirmation : <strong>{{ pending_email }}</strong>. L'ancienne adresse reste active tant que vous n'avez pas confirmé.</p>
+                </div>
+            </div>
+        {% endif %}
+
         {% include 'partial/flash.twig' with {flash: flash} only %}
         {% include 'partial/form_errors.twig' with {errors: errors} only %}
 

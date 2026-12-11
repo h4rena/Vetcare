@@ -98,9 +98,9 @@ final class OrderControllerTest extends TestCase
         ]);
         $model->expects($this->once())
             ->method('createOrder')
-            ->with(4, '2026-12-09', 8, 2)
+            ->with(4, '2026-12-09', 8, 2, null, null)
             ->willReturn(15);
-        $app->expects($this->once())->method('redirect')->with('/commandes', 303);
+        $app->expects($this->once())->method('redirect')->with('/commandes/15', 303);
 
         (new OrderController($app, $model, $session))->store();
     }

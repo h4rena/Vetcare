@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Model\AuthModel;
+use App\Model\AuditLogModel;
 use flight\Engine;
 use flight\Session;
 
@@ -17,6 +18,7 @@ final class UserController
         private Engine $app,
         private AuthModel $model,
         private Session $session,
+        private ?AuditLogModel $audit = null,
     ) {}
 
     public function index(): void
@@ -43,9 +45,12 @@ final class UserController
         } else {
             $user = $this->session->get('user');
             $actorId = is_array($user) && is_numeric($user['id'] ?? null) ? (int) $user['id'] : 0;
+            $target = $this->model->findById((int) $id);
+            $oldRole = is_array($target) ? (string) ($target['role'] ?? '') : '';
             $result = $this->model->updateRole((int) $id, $role, $actorId);
 
             if ($result === 'updated') {
+                $this->logAudit($action = 'user_role_changed', 'user', (int) $id, 'Rôle: ' . $oldRole . ' -> ' . $role);
                 $this->setFlash('success', 'Le rôle du compte a été modifié.');
             } elseif ($result === 'not_found') {
                 $this->setFlash('error', 'Ce compte est introuvable.');
@@ -81,6 +86,18 @@ final class UserController
             && $expected !== ''
             && $submitted !== ''
             && hash_equals($expected, $submitted);
+    }
+
+    private function logAudit(string $action, ?string $entityType, ?int $entityId, ?string $details): void
+    {
+        if ($this->audit === null) {
+            return;
+        }
+        $user = $this->session->get('user');
+        $userId = is_array($user) && is_numeric($user['id'] ?? null) ? (int) $user['id'] : null;
+        $email = is_array($user) && is_string($user['email'] ?? null) ? $user['email'] : null;
+        $ip = $this->app->request()->ip ?? null;
+        $this->audit->log($userId, $email, $action, $entityType, $entityId, $details, is_string($ip) ? $ip : null);
     }
 
     /** @param mixed $value */

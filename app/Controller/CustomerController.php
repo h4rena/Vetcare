@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Model\CustomerModel;
+use App\Model\AuditLogModel;
 use App\Utils\ListQuery;
 use flight\Engine;
 use flight\Session;
@@ -17,6 +18,7 @@ class CustomerController
         private Engine $app,
         private CustomerModel $model,
         private Session $session,
+        private ?AuditLogModel $audit = null,
     ) {}
 
     public function index(): void
@@ -75,6 +77,7 @@ class CustomerController
         if (!$this->hasValidCsrfToken()) {
             $this->setFlash('error', 'Le formulaire a expiré. Aucune suppression effectuée.');
         } elseif ($this->model->softDelete((int) $id)) {
+            $this->logAudit('customer_soft_deleted', 'customer', (int) $id, 'Suppression logique du client');
             $this->setFlash('success', 'Le client a été supprimé. Ses données liées sont conservées.');
         } else {
             $this->setFlash('error', 'Ce client est introuvable ou déjà supprimé.');
@@ -95,6 +98,7 @@ class CustomerController
         } else {
             $result = $this->model->hardDelete((int) $id);
             if ($result === 'deleted') {
+                $this->logAudit('customer_hard_deleted', 'customer', (int) $id, 'Suppression définitive du client');
                 $this->setFlash('success', 'Le client a été supprimé définitivement.');
             } elseif ($result === 'has_relations') {
                 $this->setFlash('error', 'Suppression définitive refusée : ce client est lié à des animaux, commandes ou consultations.');
@@ -362,6 +366,18 @@ class CustomerController
             && $expected !== ''
             && $submitted !== ''
             && hash_equals($expected, $submitted);
+    }
+
+    private function logAudit(string $action, ?string $entityType, ?int $entityId, ?string $details): void
+    {
+        if ($this->audit === null) {
+            return;
+        }
+        $user = $this->session->get('user');
+        $userId = is_array($user) && is_numeric($user['id'] ?? null) ? (int) $user['id'] : null;
+        $email = is_array($user) && is_string($user['email'] ?? null) ? $user['email'] : null;
+        $ip = $this->app->request()->ip ?? null;
+        $this->audit->log($userId, $email, $action, $entityType, $entityId, $details, is_string($ip) ? $ip : null);
     }
 
     private function setFlash(string $type, string $message): void

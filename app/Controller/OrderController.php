@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Model\OrderModel;
+use App\Model\AuditLogModel;
 use App\Utils\ListQuery;
 use flight\Engine;
 use flight\Session;
@@ -19,6 +20,7 @@ class OrderController
         private Engine $app,
         private OrderModel $model,
         private Session $session,
+        private ?AuditLogModel $audit = null,
     ) {}
 
     public function index(): void
@@ -93,11 +95,14 @@ class OrderController
             return;
         }
 
+        $actor = $this->actor();
         $id = $this->model->createOrder(
             (int) $values['customer_id'],
             $values['date_commande'],
             (int) $values['product_id'],
-            (int) $values['quantity']
+            (int) $values['quantity'],
+            $actor['id'],
+            $actor['email']
         );
         if ($id === null) {
             $this->setFlash('error', 'Le client ou le produit sélectionné n’est plus disponible.');
@@ -105,8 +110,68 @@ class OrderController
             return;
         }
 
+        $this->audit('order_created', 'order', $id, 'Commande créée (statut initial: en cours)', $actor);
+
         $this->setFlash('success', 'La commande a été créée.');
-        $this->app->redirect('/commandes', 303);
+        $this->app->redirect('/commandes/' . $id, 303);
+    }
+
+    /**
+     * @param string|int $id
+     */
+    public function show($id): void
+    {
+        $order = $this->model->findById((int) $id);
+        if ($order === null) {
+            $this->app->response()->status(404);
+            $this->app->render('errors/404');
+            return;
+        }
+
+        $current = (string) ($order['status'] ?? '');
+        $allowed = OrderModel::STATUS_TRANSITIONS[$current] ?? [];
+
+        $this->app->render('orders/show', [
+            'order' => $order,
+            'lines' => $this->model->linesForOrder((int) $id),
+            'history' => $this->model->statusHistory((int) $id),
+            'allowed_statuses' => $allowed,
+            'csrf_token' => $this->statusCsrfToken(),
+            'flash' => $this->pullFlash(),
+        ]);
+    }
+
+    /**
+     * @param string|int $id
+     */
+    public function updateStatus($id): void
+    {
+        $orderId = (int) $id;
+        $status = $this->requestString($this->app->request()->data->status ?? null);
+
+        if (!$this->hasValidStatusCsrfToken()) {
+            $this->setFlash('error', 'Le formulaire a expiré. Le statut n’a pas été modifié.');
+            $this->app->redirect('/commandes/' . $orderId, 303);
+            return;
+        }
+
+        $actor = $this->actor();
+        $result = $this->model->changeStatus($orderId, $status, $actor['id'], $actor['email']);
+
+        if ($result === 'updated') {
+            $this->audit('order_status_changed', 'order', $orderId, 'Nouveau statut: ' . $status, $actor);
+            $this->setFlash('success', 'Le statut de la commande a été mis à jour.');
+        } elseif ($result === 'not_found') {
+            $this->setFlash('error', 'Cette commande est introuvable.');
+        } elseif ($result === 'invalid_status') {
+            $this->setFlash('error', 'Le statut sélectionné est invalide.');
+        } elseif ($result === 'same_status') {
+            $this->setFlash('warning', 'La commande a déjà ce statut.');
+        } else {
+            $this->setFlash('error', 'Transition de statut non autorisée.');
+        }
+
+        $this->app->redirect('/commandes/' . $orderId, 303);
     }
 
     /**
@@ -119,6 +184,7 @@ class OrderController
         if (!$this->hasValidCsrfToken()) {
             $this->setFlash('error', 'Le formulaire a expiré. Aucune suppression effectuée.');
         } elseif ($this->model->softDelete((int) $id)) {
+            $this->audit('order_soft_deleted', 'order', (int) $id, 'Suppression logique de la commande', $this->actor());
             $this->setFlash('success', 'La commande a été supprimée. Ses lignes sont conservées.');
         } else {
             $this->setFlash('error', 'Cette commande est introuvable ou déjà supprimée.');
@@ -139,6 +205,7 @@ class OrderController
         } else {
             $result = $this->model->hardDelete((int) $id);
             if ($result === 'deleted') {
+                $this->audit('order_hard_deleted', 'order', (int) $id, 'Suppression définitive de la commande', $this->actor());
                 $this->setFlash('success', 'La commande a été supprimée définitivement.');
             } elseif ($result === 'has_relations') {
                 $this->setFlash('error', 'Suppression définitive refusée : cette commande contient des lignes.');
@@ -181,6 +248,45 @@ class OrderController
             && $expected !== ''
             && $submitted !== ''
             && hash_equals($expected, $submitted);
+    }
+
+    private function statusCsrfToken(): string
+    {
+        $token = $this->session->get('order_status_csrf');
+        if (!is_string($token) || $token === '') {
+            $token = bin2hex(random_bytes(32));
+            $this->session->set('order_status_csrf', $token);
+        }
+        return $token;
+    }
+
+    private function hasValidStatusCsrfToken(): bool
+    {
+        $expected = $this->session->get('order_status_csrf');
+        $submitted = $this->requestString($this->app->request()->data->csrf_token ?? null);
+        return is_string($expected) && $expected !== '' && $submitted !== '' && hash_equals($expected, $submitted);
+    }
+
+    /** @return array{id: int|null, email: string|null} */
+    private function actor(): array
+    {
+        $user = $this->session->get('user');
+        if (!is_array($user)) {
+            return ['id' => null, 'email' => null];
+        }
+        $id = is_numeric($user['id'] ?? null) ? (int) $user['id'] : null;
+        $email = is_string($user['email'] ?? null) ? $user['email'] : null;
+        return ['id' => $id, 'email' => $email];
+    }
+
+    /** @param array{id: int|null, email: string|null} $actor */
+    private function audit(string $action, ?string $entityType, ?int $entityId, ?string $details, array $actor): void
+    {
+        if ($this->audit === null) {
+            return;
+        }
+        $ip = $this->app->request()->ip ?? null;
+        $this->audit->log($actor['id'], $actor['email'], $action, $entityType, $entityId, $details, is_string($ip) ? $ip : null);
     }
 
     /**

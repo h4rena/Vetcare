@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Model\AnimalModel;
+use App\Model\AuditLogModel;
 use App\Utils\ListQuery;
 use flight\Engine;
 use flight\Session;
@@ -18,6 +19,7 @@ final class AnimalController
         private Engine $app,
         private AnimalModel $model,
         private Session $session,
+        private ?AuditLogModel $audit = null,
     ) {}
 
     public function index(): void
@@ -49,6 +51,7 @@ final class AnimalController
         if (!$this->hasValidCsrfToken()) {
             $this->setFlash('error', 'Le formulaire a expiré. Aucune suppression effectuée.');
         } elseif ($this->model->softDelete((int) $id)) {
+            $this->logAudit('animal_soft_deleted', 'animal', (int) $id, "Suppression logique de l'animal");
             $this->setFlash('success', "L'animal a été supprimé. Ses propriétaires et ses consultations sont conservés.");
         } else {
             $this->setFlash('error', 'Cet animal est introuvable ou déjà supprimé.');
@@ -69,6 +72,7 @@ final class AnimalController
         } else {
             $result = $this->model->hardDelete((int) $id);
             if ($result === 'deleted') {
+                $this->logAudit('animal_hard_deleted', 'animal', (int) $id, "Suppression définitive de l'animal");
                 $this->setFlash('success', "L'animal a été supprimé définitivement.");
             } elseif ($result === 'has_relations') {
                 $this->setFlash('error', 'Suppression définitive refusée : cet animal est lié à des propriétaires ou à des consultations.');
@@ -137,6 +141,18 @@ final class AnimalController
     private function requestString($value): string
     {
         return is_scalar($value) ? trim((string) $value) : '';
+    }
+
+    private function logAudit(string $action, ?string $entityType, ?int $entityId, ?string $details): void
+    {
+        if ($this->audit === null) {
+            return;
+        }
+        $user = $this->session->get('user');
+        $userId = is_array($user) && is_numeric($user['id'] ?? null) ? (int) $user['id'] : null;
+        $email = is_array($user) && is_string($user['email'] ?? null) ? $user['email'] : null;
+        $ip = $this->app->request()->ip ?? null;
+        $this->audit->log($userId, $email, $action, $entityType, $entityId, $details, is_string($ip) ? $ip : null);
     }
 
     private function setFlash(string $type, string $message): void

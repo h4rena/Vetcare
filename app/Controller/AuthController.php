@@ -11,6 +11,9 @@ use flight\Session;
 final class AuthController
 {
     private const PROFILE_CSRF_SESSION_KEY = 'profile_csrf';
+    private const PASSWORD_RESET_LIMIT_SESSION_KEY = 'password_reset_requests';
+    private const PASSWORD_RESET_MAX_REQUESTS = 3;
+    private const PASSWORD_RESET_WINDOW_SECONDS = 900;
 
     public function __construct(
         private Engine $app,
@@ -41,6 +44,7 @@ final class AuthController
         $user = $this->model->findByEmail($email);
 
         if ($user === null || !password_verify($motDePasse, (string) $user['mot_de_passe'])) {
+            $this->logAudit('login_failed', 'user', is_array($user) ? (int) ($user['id'] ?? 0) ?: null : null, 'E-mail: ' . strtolower(trim($email)));
             $this->setFlash('error', 'Adresse e-mail ou mot de passe incorrect.');
             $this->app->redirect('/connexion');
             return;
@@ -57,7 +61,14 @@ final class AuthController
             'email' => $user['email'],
             'role_id' => $user['role_id'],
             'role' => $role,
+            'email_verified_at' => $user['email_verified_at'] ?? null,
         ]);
+
+        if (!$this->model->isEmailVerified($user)) {
+            $this->setFlash('warning', "Connexion réussie, mais votre adresse e-mail n'est pas encore vérifiée. Certaines fonctionnalités restent bloquées.");
+            $this->app->redirect('/profil');
+            return;
+        }
 
         $this->setFlash('success', 'Connexion réussie. Bienvenue sur VetCare.');
         $this->app->redirect($this->homePathForRole($role));
@@ -117,15 +128,36 @@ final class AuthController
             return;
         }
 
+        $fresh = $this->model->findById($userId);
+        if ($fresh === null) {
+            $this->session->clear();
+            $this->session->regenerate(true);
+            $this->app->redirect('/connexion');
+            return;
+        }
+
         // Seuls le nom et l'e-mail sont lus : aucun champ rôle n'est accepté.
-        $this->model->updateProfile($userId, $values['nom'], $values['email']);
+        $currentEmail = (string) $fresh['email'];
+        $nameChanged = $values['nom'] !== (string) $fresh['nom'];
+        $emailChanged = strcasecmp($values['email'], $currentEmail) !== 0;
+
+        $this->model->updateProfile($userId, $values['nom'], $currentEmail);
 
         $user['nom'] = $values['nom'];
-        $user['email'] = $values['email'];
+        $user['email'] = $currentEmail;
+        $user['email_verified_at'] = $fresh['email_verified_at'] ?? null;
         $this->session->set('user', $user);
         $this->session->delete(self::PROFILE_CSRF_SESSION_KEY);
 
-        $this->setFlash('success', 'Vos informations ont été mises à jour.');
+        if ($emailChanged) {
+            $token = $this->model->createEmailVerification($userId, $values['email']);
+            $this->setFlash('success', "Nom mis à jour. Un lien de vérification a été généré pour confirmer la nouvelle adresse e-mail. L'ancienne adresse reste active tant que la nouvelle n'est pas confirmée.");
+            $this->setFlashLink('/verification-email/' . $token, "Confirmer la nouvelle adresse e-mail");
+            $this->app->redirect('/profil', 303);
+            return;
+        }
+
+        $this->setFlash('success', $nameChanged ? 'Vos informations ont été mises à jour.' : 'Aucune modification détectée.');
         $this->app->redirect('/profil', 303);
     }
 
@@ -220,9 +252,11 @@ final class AuthController
             return;
         }
 
-        $this->model->createUser($nom, $email, $motDePasse);
+        $userId = $this->model->createUser($nom, $email, $motDePasse);
+        $token = $this->model->createEmailVerification($userId);
 
-        $this->setFlash('success', 'Votre compte a été créé. Vous pouvez maintenant vous connecter.');
+        $this->setFlash('success', "Votre compte a été créé. Vérifiez votre adresse e-mail avant d'accéder aux fonctionnalités réservées.");
+        $this->setFlashLink('/verification-email/' . $token, "Vérifier mon adresse e-mail");
         $this->app->redirect('/connexion');
     }
 
@@ -236,13 +270,20 @@ final class AuthController
     public function traiterMotDePasseOublie(): void
     {
         $email = trim((string) ($this->app->request()->data->email ?? ''));
-        $user = $this->model->findByEmail($email);
+        $normalizedEmail = strtolower($email);
 
         // Message identique que le compte existe ou non (anti-énumération).
         $this->setFlash(
             'success',
             "Si un compte existe avec cet e-mail, un lien de réinitialisation a été généré."
         );
+
+        if ($this->isPasswordResetRateLimited($normalizedEmail)) {
+            $this->app->redirect('/mot-de-passe-oublie');
+            return;
+        }
+
+        $user = $this->model->findByEmail($email);
 
         if ($user !== null) {
             $token = $this->model->createPasswordReset((int) $user['id']);
@@ -304,6 +345,93 @@ final class AuthController
         $this->app->redirect('/connexion');
     }
 
+    public function verifierEmail(string $token): void
+    {
+        $result = $this->model->consumeEmailVerification($token);
+
+        if ($result === 'not_found' || $result === 'invalid') {
+            $this->setFlash('error', "Ce lien de vérification est invalide ou a expiré.");
+            $this->app->redirect('/connexion');
+            return;
+        }
+
+        if ($result === 'email_taken') {
+            $this->setFlash('error', "Cette adresse e-mail est déjà utilisée. Demandez un nouveau changement depuis votre profil.");
+            $this->app->redirect('/profil');
+            return;
+        }
+
+        $this->refreshSessionUser();
+
+        if ($result === 'email_changed') {
+            $this->setFlash('success', 'Votre nouvelle adresse e-mail a été confirmée.');
+        } else {
+            $this->setFlash('success', 'Votre adresse e-mail est vérifiée. Merci.');
+        }
+
+        $this->app->redirect($this->session->get('user') ? '/profil' : '/connexion', 303);
+    }
+
+    public function renvoyerVerification(): void
+    {
+        $user = $this->currentUser();
+        if ($user === null) {
+            $this->app->redirect('/connexion');
+            return;
+        }
+
+        if (!$this->hasValidCsrfToken()) {
+            $this->setFlash('error', 'Le formulaire a expiré. Veuillez réessayer.');
+            $this->app->redirect('/profil', 303);
+            return;
+        }
+
+        $fresh = $this->model->findById((int) $user['id']);
+        if ($fresh === null) {
+            $this->app->redirect('/connexion');
+            return;
+        }
+
+        if ($this->model->isEmailVerified($fresh)) {
+            $pending = $this->model->findPendingEmailChange((int) $fresh['id']);
+            if ($pending !== null && is_string($pending['new_email'] ?? null)) {
+                $token = $this->model->createEmailVerification((int) $fresh['id'], (string) $pending['new_email']);
+                $this->setFlash('success', "Un nouveau lien de confirmation a été généré pour la nouvelle adresse e-mail.");
+                $this->setFlashLink('/verification-email/' . $token, "Confirmer la nouvelle adresse e-mail");
+                $this->app->redirect('/profil', 303);
+                return;
+            }
+            $this->setFlash('success', 'Votre adresse e-mail est déjà vérifiée.');
+            $this->app->redirect('/profil', 303);
+            return;
+        }
+
+        $token = $this->model->createEmailVerification((int) $fresh['id']);
+        $this->setFlash('success', "Un nouveau lien de vérification a été généré.");
+        $this->setFlashLink('/verification-email/' . $token, "Vérifier mon adresse e-mail");
+        $this->app->redirect('/profil', 303);
+    }
+
+    private function refreshSessionUser(): void
+    {
+        $user = $this->currentUser();
+        if ($user === null) {
+            return;
+        }
+        $fresh = $this->model->findById((int) $user['id']);
+        if ($fresh === null) {
+            return;
+        }
+        $this->session->set('user', [
+            'id' => $fresh['id'],
+            'nom' => $fresh['nom'],
+            'email' => $fresh['email'],
+            'role_id' => $fresh['role_id'],
+            'role' => (string) ($fresh['role'] ?? ''),
+            'email_verified_at' => $fresh['email_verified_at'] ?? null,
+        ]);
+    }
+
     /** @return array<string, mixed>|null */
     private function currentUser(): ?array
     {
@@ -326,6 +454,49 @@ final class AuthController
     private function requestRawString($value): string
     {
         return is_scalar($value) ? (string) $value : '';
+    }
+
+    private function logAudit(string $action, ?string $entityType, ?int $entityId, ?string $details): void
+    {
+        if ($this->audit === null) {
+            return;
+        }
+        $ip = $this->app->request()->ip ?? null;
+        $this->audit->log(null, null, $action, $entityType, $entityId, $details, is_string($ip) ? $ip : null);
+    }
+
+    private function isPasswordResetRateLimited(string $email): bool
+    {
+        $key = $email !== '' ? $email : 'unknown';
+        $now = time();
+        $windowStart = $now - self::PASSWORD_RESET_WINDOW_SECONDS;
+
+        $state = $this->session->get(self::PASSWORD_RESET_LIMIT_SESSION_KEY);
+        $entries = is_array($state) ? $state : [];
+        $timestamps = $entries[$key] ?? [];
+        $recent = [];
+
+        if (is_array($timestamps)) {
+            foreach ($timestamps as $timestamp) {
+                if (is_int($timestamp) && $timestamp >= $windowStart) {
+                    $recent[] = $timestamp;
+                } elseif (is_string($timestamp) && ctype_digit($timestamp) && (int) $timestamp >= $windowStart) {
+                    $recent[] = (int) $timestamp;
+                }
+            }
+        }
+
+        if (count($recent) >= self::PASSWORD_RESET_MAX_REQUESTS) {
+            $entries[$key] = array_values($recent);
+            $this->session->set(self::PASSWORD_RESET_LIMIT_SESSION_KEY, $entries);
+            return true;
+        }
+
+        $recent[] = $now;
+        $entries[$key] = array_values($recent);
+        $this->session->set(self::PASSWORD_RESET_LIMIT_SESSION_KEY, $entries);
+
+        return false;
     }
 
     /**
@@ -369,10 +540,20 @@ final class AuthController
             $this->app->response()->status($status);
         }
 
+        $pending = null;
+        $current = $this->currentUser();
+        if (is_array($current) && isset($current['id'])) {
+            $pendingRow = $this->model->findPendingEmailChange((int) $current['id']);
+            if (is_array($pendingRow) && is_string($pendingRow['new_email'] ?? null)) {
+                $pending = $pendingRow['new_email'];
+            }
+        }
+
         $this->app->render('auth/profil', [
             'values' => $values,
             'errors' => $errors,
             'password_errors' => $passwordErrors,
+            'pending_email' => $pending,
             'flash' => $this->pullFlash(),
             'csrf_token' => $this->csrfToken(),
         ]);
