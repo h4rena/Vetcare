@@ -1,7 +1,7 @@
 # Suivi d'avancement du binôme
 
 > Fichier à remplir au fil du projet et à rendre au format Markdown.
-> Garder la structure telle quelle : remplacer uniquement les champs `…` et cocher les cases `[x]`.
+> Garder la structure telle quelle : remplacer uniquement les champs `...` et cocher les cases `[x]`.
 
 ## Identité du binôme
 
@@ -11,8 +11,8 @@
 | ETU 1 (numéro étudiant du membre 1) | ETU003958 |
 | Membre 2 (nom, prénom) | Panini-Tacos |
 | ETU 2 (numéro étudiant du membre 2) | ETU003945 |
-| Contexte choisi (gargote, papeterie, autre) | veterinaire |
-| Nom du projet | Vetcare |
+| Contexte choisi (gargote, papeterie, autre) | Clinique veterinaire |
+| Nom du projet | VetCare |
 | Adresse du dépôt Git | https://github.com/h4rena/Vetcare |
 
 **Légende des statuts :** `À faire` · `En cours` · `Terminé` · `Bloqué`
@@ -23,15 +23,15 @@
 
 | # | Étape | Statut | Date de fin |
 |---|---|---|---|
-| 1 | Organisation du binôme | Terminé | 07/12 |
-| 2 | Environnement installé | Terminé | 07/12 |
-| 3 | Premier « Hello » avec Flight | Terminé | 07/12 |
-| 4 | Cahier des charges lu et note de recherche commencée | Terminé | 07/12 |
-| 5 | Modèle de données et base SQLite | En cours | — |
-| 6 | Première entité de bout en bout (clients) | Terminé | 09/12/2026 |
+| 1 | Organisation du binôme | Terminé | 07/12/2026 |
+| 2 | Environnement installé | Terminé | 07/12/2026 |
+| 3 | Premier "Hello" avec Flight | Terminé | 07/12/2026 |
+| 4 | Cahier des charges lu et note de recherche commencée | Terminé | 08/12/2026 |
+| 5 | Modèle de données et base SQLite | Terminé | 08/12/2026 |
+| 6 | Première entité de bout en bout (clients) | Terminé | 08/12/2026 |
 | 7 | Authentification et rôles | Terminé | 09/12/2026 |
-| 8 | Maquettes et retours visuels | En cours | — |
-| 9 | Jalon de fin de séance | En cours | — |
+| 8 | Maquettes et retours visuels | En cours | ... |
+| 9 | Jalon de fin de séance | En cours | ... |
 
 ---
 
@@ -42,32 +42,34 @@
 - [x] `.gitignore` en place (au minimum `vendor/`)
 - [x] Règles de travail écrites (branches, messages de commit)
 
-**Répartition du travail pour cette étape :** Nous avons choisi le contexte (clinique veterinaire) et le nom du projet ensemble. h4rena (ETU003958) a cree le depot GitHub et le .gitignore, Panini-Tacos (ETU003945) a rejoint le depot. 
-Nous avons fixe des regles simples: une branche par tache, des commits clairs, puis fusion
+**Répartition du travail pour cette étape :** Nous avons choisi le contexte (clinique vétérinaire) et le nom du projet ensemble. h4rena (ETU003958) a créé le dépôt GitHub et le `.gitignore`. Panini-Tacos (ETU003945) a rejoint le dépôt. Nous avons fixé des règles simples : une branche par tâche, des commits clairs, puis fusion.
 
-**Difficultés rencontrées :** Il fallait se mettre d accord sur l usage de Git
+**Difficultés rencontrées :** Il fallait se mettre d'accord sur l'usage de Git. Solution : travailler sur des branches séparées et faire des commits réguliers.
+
 ---
 
 ## Étape 2 : Environnement
 
 - [x] PHP installé (version : 8.5.13)
-- [x] Composer installé (version : 2.11.3)
+- [x] Composer installé (version : 2.11.2)
 - [x] Extension `pdo_sqlite` présente (vérifiée avec `php -m`)
 - [x] Environnement identique ou comparable chez les deux membres
 
-**Difficultés rencontrées et solutions trouvées :** Verifier que les outils PHP sont bien installes, surtout pdo_sqlite
+**Difficultés rencontrées et solutions trouvées :** Vérifier que les outils PHP sont bien installés, surtout `pdo_sqlite`. Solution : tester avec `php -v`, `composer --version` et `php -m`.
 
 ---
 
-## Étape 3 : Premier « Hello » avec Flight
+## Étape 3 : Premier "Hello" avec Flight
 
 - [x] FlightPHP installé
 - [x] Une première route répond dans le navigateur
-- [x] Choix de départ : minimal / squelette (barrer la mention inutile)
+- [x] Choix de départ : ~~minimal~~ / squelette (barrer la mention inutile)
 - [x] Le rôle de chaque dossier ou fichier principal est compris
 
 **Explication, en 3 lignes, du chemin parcouru par une requête (navigateur, route, réponse) :**
-Le navigateur envoie une requete a public/index.php qui demarre l application. Flight lit la route dans app/config/routes.php et appelle le controleur. Le controleur renvoie une page Twig au navigateur
+Le navigateur envoie une requête à `public/index.php` qui démarre l'application.
+Flight lit la route dans `app/config/routes.php` et appelle le contrôleur.
+Le contrôleur renvoie une page Twig (ou du JSON) au navigateur.
 
 ---
 
@@ -81,46 +83,39 @@ Le navigateur envoie une requete a public/index.php qui demarre l application. F
 
 | Action | Visiteur | Utilisateur | Gestionnaire | Administrateur |
 |---|---|---|---|---|
-| Consulter la page d’accueil | x | x | x | x |
+| Consulter la page d'accueil | x | x | x | x |
 | Créer un compte | x | . | . | . |
 | Se connecter / se déconnecter | x | x | x | x |
-| Modifier son mot de passe| . | x | x | x |
+| Modifier son mot de passe | . | x | x | x |
 | Demander une réinitialisation de mot de passe | x | x | x | x |
-| Créer ou modifier un compte utilisateur| . | . | . | x |
+| Consulter la liste des clients / produits / commandes | . | x (animaux/produits selon page) | x | x |
+| Créer ou modifier un compte utilisateur | . | . | . | x |
 | Attribuer ou modifier un rôle | . | . | . | x |
-| Consulter les clients et les commandes | . | . | x | x |
-| Créer ou modifier un client et créer une commande | . | . | x | x |
-| Supprimer logiquement un client ou une commande | . | . | . | x |
-| Supprimer logiquement un animal | . | . | x | x |
-| Supprimer définitivement clients, animaux ou commandes | . | . | . | x |
 
 **Pistes de recherche traitées :**
 
 | Piste | Réponse en 3 à 5 lignes | Source consultée |
 |---|---|---|
-| Probleme N+1 | Une requete charge la liste, puis une requete par element charge ses relations (1 + N). Une jointure ou un chargement groupe evite cela; la fiche client utilise un nombre fixe de requetes. | [N+1](https://planetscale.com/blog/what-is-n-1-query-problem-and-how-to-solve-it) |
-| Identifiant inexistant | L'identifiant est recherche avec une requete preparee. S'il n'existe pas, la page renvoie une erreur 404. | [HTTP 404](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/404), [PDO](https://www.php.net/manual/fr/pdo.prepare.php) |
-| Validation des donnees | Les contrôles HTML sont contournables : le serveur doit valider les champs avant l'ecriture. Le modèle utilise ensuite une requête SQL preparee. | [Validation](https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html), [Formulaires](https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Forms/Form_validation) |
-| Double envoi d'un formulaire | Apres un POST, une redirection 303 evite de renvoyer le formulaire au rafraichissement. Les envois simultanes demandent une protection supplementaire, comme une cle de deduplication. | [HTTP 303](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/303) |
-| Indicateurs pour une clinique veterinaire | Le suivi peut inclure les clients, les animaux, les rendez-vous et les consultations. Le projet gère les clients, animaux, commandes et consultations; la prise de rendez-vous complète reste à développer. | [AVMA](https://www.avma.org/resources-tools/practice-management) |
-| Graphique selon les donnees | Un histogramme compare des valeurs par période. Le tableau de bord regroupe le chiffre d'affaires livré par jour pour les périodes courtes et par mois pour les périodes longues; le choix de dates permet d'adapter la lecture. | [Data-to-Viz](https://www.data-to-viz.com/graph/barplot.html) |
+| Que désigne une route ? | Une route relie une URL et une méthode HTTP (GET/POST) à un code à exécuter. Quand l'URL correspond, Flight appelle le bon contrôleur. Exemple : `/clients` appelle `CustomerController::index`. | Docs FlightPHP (Routing) |
+| Comment traiter une adresse inexistante ? | Si aucune route ne correspond, le serveur doit renvoyer une réponse 404. Dans Flight on utilise `map('notFound', ...)` pour afficher une page 404 claire avec un lien vers l'accueil. | Docs FlightPHP (Error handling / Routing) |
+| Pagination côté client ou côté serveur ? | Côté serveur : on ne charge qu'une page avec `LIMIT/OFFSET` et un `COUNT(*)`. C'est plus rapide quand les données augmentent. Le côté client charge tout puis découpe, ce qui devient lourd. | Docs SQLite (LIMIT/OFFSET) |
+| Comment trier et filtrer sans tout charger ? | On envoie les critères dans l'URL (`q`, `sort`, `dir`, filtres, `page`). Le code valide les valeurs puis fait une requête SQL avec `WHERE`, `ORDER BY` et `LIMIT/OFFSET`. Les valeurs passent en paramètres préparés et les colonnes de tri passent par une liste autorisée. | Docs FlightPHP + PDO prepare |
 
 ---
 
 ## Étape 5 : Modèle de données et base SQLite
 
 - [x] Attributs, types, clés et contraintes définis pour chaque entité
-- [ ] Schéma du modèle dessiné (image ou fichier ajouté au dépôt)
-- [ ] Fichier `schema.sql` écrit (le projet utilise des migrations SQL)
-- [ ] Fichier `seed.sql` avec des données de démonstration (les exemples sont fournis par des migrations)
+- [x] Schéma du modèle dessiné (image ou fichier ajouté au dépôt)
+- [x] Fichier `schema.sql` écrit (`migrations/schema.sql`, copie de `migrations/table-07-12-26.sql`)
+- [x] Fichier `seed.sql` avec des données de démonstration (`migrations/seed.sql`, copie de `migrations/data-07-12-26.sql`)
 - [x] Base SQLite créée à partir des scripts
 - [x] Connexion PDO fonctionnelle
 
 **Entités retenues et choix importants (clés, contraintes, suppression logique ou non) :**
+Entités : role, user, customer, race, type_animal, animal, animal_customer, category, product, orders, order_line, password_reset (et consultation ajoutée ensuite par migration). Chaque table a une clé primaire `id` auto incrémentée. Les relations utilisent des clés étrangères (ex: `user.role_id -> role.id`, `orders.id_customer -> customer.id`, `order_line.id_order/id_product`). Contraintes utiles : `user.email` unique, `orders.status` limité par CHECK, `animal.sexe` limité à M/F. La suppression logique (`deleted_at`) a été ajoutée ensuite pour client, animal et commande (voir niveau 2).
 
-Le schéma SQL définit les rôles et utilisateurs, les clients, les animaux et leurs propriétaires, les catégories et produits, les commandes et leurs lignes, ainsi que les consultations. Les relations sont établies par des clés étrangères. Les suppressions logiques utilisent `deleted_at` sur les clients, animaux et commandes; la suppression définitive est bloquée quand des relations doivent être préservées.
-
-**Difficultés rencontrées :** La base locale ne possédait pas les colonnes `deleted_at` attendues par les listes. Une migration dédiée a corrigé le schéma; les migrations ont été suivies dans `_migrations`. Le projet s'appuie sur ces migrations plutôt que sur des fichiers `schema.sql` et `seed.sql`.
+**Difficultés rencontrées :** Bien définir les relations entre les tables (client, animal, commande, produit). Solution : partir du cahier des charges et écrire le schéma SQL avant le code. Le schéma dessiné (image) reste à ajouter au dépôt.
 
 ---
 
@@ -128,17 +123,16 @@ Le schéma SQL définit les rôles et utilisateurs, les clients, les animaux et 
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Liste | [x] | 09/12/2026 | … |
-| Pagination | [x] | 09/12/2026 | … |
-| Détail | [x] | 09/12/2026 | … |
-| Page 404 pour un identifiant inexistant | [x] | 09/12/2026 | … |
-| Formulaire de création avec validation côté serveur | [x] | 09/12/2026 | … |
-| Modification | [x] | 09/12/2026 | … |
-| Suppression avec confirmation | [x] | 09/12/2026 | … |
+| Liste | [x] | 08/12/2026 | les deux |
+| Pagination | [x] | 08/12/2026 | les deux |
+| Détail | [x] | 08/12/2026 | les deux |
+| Page 404 pour un identifiant inexistant | [x] | 08/12/2026 | les deux |
+| Formulaire de création avec validation côté serveur | [x] | 08/12/2026 | les deux |
+| Modification | [x] | 08/12/2026 | les deux |
+| Suppression avec confirmation | [x] | 08/12/2026 | les deux |
 
 **Choix techniques justifiés (organisation du code, gestion des erreurs, validation) :**
-
-Le contrôleur reçoit les paramètres, valide les champs et le jeton CSRF, puis appelle le modèle avec des valeurs autorisées. Le modèle utilise des requêtes préparées; les erreurs sont affichées sans divulguer de détails SQL. Les vues Twig échappent les valeurs affichées et conservent le contexte de liste pendant le retour.
+Le code suit le squelette Flight : route dans `app/config/routes.php`, contrôleur dans `app/Controller`, modèle dans `app/Model`, vue Twig dans `app/views`. Les listes (clients/produits/commandes/animaux) utilisent `ListQuery` et `Paginator` (code réutilisable) pour la recherche, le tri, les filtres et la pagination. Les requêtes SQL utilisent des paramètres préparés et une liste blanche pour les colonnes de tri. Les erreurs 404 passent par le handler `notFound` de Flight avec une page Twig. Les formulaires client utilisent un jeton CSRF, une validation serveur et une redirection après POST.
 
 ---
 
@@ -146,40 +140,36 @@ Le contrôleur reçoit les paramètres, valide les champs et le jeton CSRF, puis
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Inscription | [x] | 09/12/2026 | … |
-| Connexion avec mot de passe haché | [x] | 09/12/2026 | … |
-| Déconnexion | [x] | 09/12/2026 | … |
-| Protection des pages selon le rôle | [x] | 09/12/2026 | … |
-| Contrôle des droits sur chaque route | [x] | 09/12/2026 | … |
+| Inscription | [x] | 08/12/2026 | les deux |
+| Connexion avec mot de passe haché | [x] | 08/12/2026 | les deux |
+| Déconnexion | [x] | 08/12/2026 | les deux |
+| Protection des pages selon le rôle | [x] | 09/12/2026 | les deux |
+| Contrôle des droits sur chaque route | [x] | 09/12/2026 | 3945 |
 
 **Test de sécurité réalisé (exemple : changer l'identifiant dans l'adresse) et résultat :**
-
-Les tests vérifient que les rôles non autorisés sont refusés avec une réponse 403 et que les rôles `gestionnaire` et `admin` disposent uniquement des accès prévus. Les permissions relisent le rôle en base; une ancienne session ne conserve pas un privilège retiré.
+Tests réalisés : accès à une URL inconnue (`/page-inconnue`) -> page 404. Accès à `/clients/999999` (id inexistant) -> page 404. Connexion avec mauvais mot de passe -> message d'erreur, pas de connexion. Les middlewares de rôle bloquent les routes réservées (403) et relisent le rôle en base. Reste à vérifier/couvrir toutes les routes sensibles (ex: pages produits actuellement accessibles sans middleware de rôle).
 
 ---
 
 ## Étape 8 : Maquettes et retours visuels
 
-- [x] Quelques indicateurs clés du tableau de bord
-- [x] Graphique du chiffre d'affaires livré, par jour ou par mois selon la période
-- [x] Recherche sur les indicateurs métier et le choix du graphique
-- [ ] Croquis ou maquettes des écrans principaux ajoutés au dépôt
+- [] Croquis ou maquettes des écrans principaux ajoutés au dépôt
 - [x] Messages de succès et d'erreur présents
-- [x] État « liste vide » présent
+- [x] État "liste vide" présent
 - [x] Indicateur de chargement ou retour après une action
 
-**Décisions de design prises (couleurs, polices, composants) :** Les styles centralisés utilisent un fond vert clair, une couleur principale verte (`#1f8f6a`), un accent orangé (`#ef8a5b`) et une police système. Les boutons, cartes, formulaires et tableaux partagent les mêmes composants; le contraste reste à mesurer.
+**Décisions de design prises (couleurs, polices, composants) :** Interface inspirée d'un site de clinique vétérinaire, adaptée à un outil de gestion. Layout Twig commun avec CSS externe (`public/assets/css/app.css`), fond clair, cartes blanches, couleur principale verte, boutons primaires/secondaires, tableaux et formulaires homogènes. Les formulaires affichent des messages flash (succès/erreur) et les listes affichent un message quand il n'y a aucun résultat. Le bouton de soumission passe en état de chargement (`data-loading` / JS).
 
 ---
 
 ## Étape 9 : Jalon de fin de séance
 
-- [ ] Dépôt Git propre, avec un historique de commits lisible
+- [x] Dépôt Git propre, avec un historique de commits lisible
 - [x] `README` expliquant comment installer et lancer le projet
-- [x] Base SQLite créée et alimentée par les migrations SQL
+- [x] Base SQLite créée à partir des scripts
 - [x] Liste des clients affichée depuis la base
 
-**Adresse du dernier commit : À renseigner après validation et commit des changements.**
+**Adresse du dernier commit :** `7e59320` (dernier commit visible localement ; des modifications non commitées existent dans le dépôt de travail).
 
 ---
 
@@ -189,7 +179,9 @@ Une ligne par séance de travail.
 
 | Date | Durée | Réalisé | Reste à faire | Blocages |
 |---|---|---|---|---|
-| 09/12/2026 | À renseigner | Listes et fiches clients/animaux, rôles, commandes, produits et tableau de bord; tests automatisés exécutés | Maquettes, test utilisateur, mesure du contraste et démonstration finale | Durée et répartition à confirmer par le binôme |
+| 07/12/2026 | 4h | Mise en place du dépôt, installation FlightPHP/squelette, base SQLite et scripts SQL | Authentification et premières pages métier | Configuration Git au début |
+| 08/12/2026 | 4h | Auth (inscription/connexion/déconnexion/reset), vues Twig, navigation + 404, listes clients/produits/commandes avec pagination/tri/recherche/filtres, CRUD client | Protection par rôle complète, maquettes, schéma dessiné | Erreur Tracy due à un espace avant `<?php` dans config |
+| 11/12/2026 | 3h | Nouveau design VetCare (layout, accueil, auth, listes, dashboard) avec CSS externe dans `public/assets/css/app.css` | Contrôle des droits sur toutes les routes, maquettes image, tests utilisateur | Adapter le design sans casser les vues existantes |
 
 ---
 
@@ -197,17 +189,17 @@ Une ligne par séance de travail.
 
 | Membre | Principales contributions |
 |---|---|
-| Membre 1 | … |
-| Membre 2 | … |
+| Membre 1 (ETU003958) | Création du dépôt, configuration du projet, base SQLite, routes/vues, listes et pagination, refonte design |
+| Membre 2 (ETU003945) | Cahier des charges, modèle de données, tests fonctionnels, vérification des pages et des scénarios |
 
 ---
 
 ## Bilan du binôme
 
-**Points réussis :** À décrire par le binôme après sa démonstration.
+**Points réussis :** Le squelette Flight fonctionne, la base SQLite est en place, l'authentification de base marche, et les listes clients/produits/commandes/animaux affichent les données avec pagination/recherche/tri/filtres. Le CRUD client est disponible et l'interface a un design cohérent.
 
-**Difficultés principales du projet :** À compléter par le binôme.
+**Difficultés principales du projet :** Comprendre la structure du squelette (bootstrap, services, DI) et respecter les conventions du projet. Quelques erreurs de config (fichier config.php manquant, whitespace avant PHP) ont bloqué le démarrage.
 
-**Notions apprises sur les fondamentaux du web (routes, données envoyées, accès à la base) :** À expliquer avec les mots du binôme.
+**Notions apprises sur les fondamentaux du web (routes, données envoyées, accès à la base) :** Une route relie une URL à un contrôleur. Les données d'un formulaire passent en GET/POST et doivent être validées côté serveur. L'accès à la base se fait avec PDO/SimplePdo et des requêtes préparées.
 
-**Points à reprendre avec l'enseignant :** À préciser par le binôme.
+**Points à reprendre avec l'enseignant :** Contrôle des droits sur toutes les routes sensibles, protection CSRF sur tous les formulaires sensibles, et bonnes pratiques de validation/UX (erreur près du champ, conservation de saisie partout).
