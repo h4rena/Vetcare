@@ -25,8 +25,8 @@ final class DashboardControllerTest extends TestCase
         $request->query['from'] = '2026-12-01';
         $request->query['to'] = '2026-12-08';
         $app->method('request')->willReturn($request);
-        $session = $this->createMock(Session::class);
-        $session->method('get')->with('user')->willReturn(['id' => 1, 'role' => 'admin']);
+        $session = new Session(['test_mode' => true, 'auto_commit' => false]);
+        $session->set('user', ['id' => 1, 'role' => 'admin']);
         $overview = [
             'metrics' => [
                 'customers' => 4,
@@ -74,8 +74,8 @@ final class DashboardControllerTest extends TestCase
 
         $today = new DateTimeImmutable('today');
         $defaultFrom = $today->modify('first day of this month')->setTime(0, 0);
-        $session = $this->createMock(Session::class);
-        $session->method('get')->with('user')->willReturn(['id' => 1, 'role' => 'admin']);
+        $session = new Session(['test_mode' => true, 'auto_commit' => false]);
+        $session->set('user', ['id' => 1, 'role' => 'admin']);
 
         $model = $this->createMock(DashboardModel::class);
         $model->expects($this->once())

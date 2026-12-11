@@ -1,33 +1,49 @@
-<header class="site-header">
-    <div class="header-inner">
-        <a class="brand" href="{{ base_url }}">
-            <span class="brand-mark">V</span>
-            <span>
-                VetCare
-                <span class="brand-sub">Clinique veterinaire</span>
-            </span>
+{% set role = null %}
+{% if utilisateur is not null and utilisateur.role is defined %}
+    {% set role = utilisateur.role %}
+{% endif %}
+{% set brand_url = role == 'admin' ? base_url ~ 'dashboard' : base_url %}
+
+<header class="topbar">
+    <div class="wrap">
+        <a class="brand" href="{{ brand_url }}">
+            {% include 'partial/logo.twig' only %}
+            <span>VetCare</span>
         </a>
 
-        <nav class="main-nav">
-            <a href="{{ base_url }}">Accueil</a>
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Ouvrir le menu" data-nav-toggle>
+            <span class="nav-toggle-icon" aria-hidden="true"><span></span><span></span><span></span></span>
+        </button>
+
+        <nav id="primary-nav" class="nav" aria-label="Navigation principale">
+            {% if role == 'admin' %}
+                <a href="{{ base_url }}dashboard">Tableau de bord</a>
+            {% else %}
+                <a href="{{ base_url }}">Accueil</a>
+            {% endif %}
             <a href="{{ base_url }}produits">Produits</a>
-            <a href="{{ base_url }}consultations">Consultations</a>
+            {% if role != 'admin' %}
+                <a href="{{ base_url }}consultations">Consultations</a>
+            {% endif %}
 
             {% if utilisateur %}
-                {% if utilisateur.role is defined and utilisateur.role in ['utilisateur', 'gestionnaire', 'admin'] %}
+                {% if role in ['utilisateur', 'gestionnaire', 'admin'] %}
                     <a href="{{ base_url }}animaux">Animaux</a>
                 {% endif %}
-                {% if utilisateur.role is defined and utilisateur.role in ['gestionnaire', 'admin'] %}
+                {% if role in ['gestionnaire', 'admin'] %}
                     <a href="{{ base_url }}clients">Clients</a>
                     <a href="{{ base_url }}commandes">Commandes</a>
+                    <a href="{{ base_url }}gestion/consultations">
+                        Demandes
+                        {% if pending_consultations > 0 %}<span class="tag warm">{{ pending_consultations }}</span>{% endif %}
+                    </a>
                 {% endif %}
-                {% if utilisateur.role is defined and utilisateur.role == 'admin' %}
-                    <a href="{{ base_url }}dashboard">Tableau de bord</a>
+                {% if role == 'admin' %}
                     <a href="{{ base_url }}utilisateurs">Utilisateurs</a>
                 {% endif %}
                 <a href="{{ base_url }}profil">Mon profil</a>
                 <form action="{{ base_url }}deconnexion" method="post" data-loading>
-                    <button type="submit" class="nav-link-btn" data-loading-label="Deconnexion...">Deconnexion</button>
+                    <button type="submit" class="link" data-loading-label="Déconnexion...">Déconnexion</button>
                 </form>
             {% else %}
                 <a href="{{ base_url }}connexion">Connexion</a>

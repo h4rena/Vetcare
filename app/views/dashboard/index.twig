@@ -3,27 +3,33 @@
 {% block title %}Tableau de bord — VetCare{% endblock %}
 
 {% block body %}
-<section class="card">
-    <div class="page-header">
-        <div>
-            <h1>Tableau de bord</h1>
-            <p class="muted">Activité de la clinique vétérinaire</p>
-        </div>
-        <a class="btn btn-secondary" href="{{ base_url }}clients">Voir les clients</a>
-    </div>
+{% include 'partial/flash.twig' with {flash: flash} only %}
 
+<div class="section-head">
+    <div>
+        <span class="eyebrow">Administration</span>
+        <h1>Tableau de bord</h1>
+        <p class="muted">Activité de la clinique vétérinaire</p>
+    </div>
+    <div class="actions">
+        <a class="btn ghost" href="{{ base_url }}clients">Voir les clients</a>
+        <a class="btn" href="{{ base_url }}gestion/consultations">Demandes de consultation</a>
+    </div>
+</div>
+
+<section class="card">
     <form method="get" action="{{ base_url }}dashboard" class="form-inline dashboard-period">
-        <div class="form-group form-group-sm">
+        <div class="field">
             <label for="period-from">Du</label>
-            <input id="period-from" type="date" name="from" value="{{ period_start }}" required>
+            <input class="input" id="period-from" type="date" name="from" value="{{ period_start }}" required>
         </div>
-        <div class="form-group form-group-sm">
+        <div class="field">
             <label for="period-to">Au</label>
-            <input id="period-to" type="date" name="to" value="{{ period_end }}" required>
+            <input class="input" id="period-to" type="date" name="to" value="{{ period_end }}" required>
         </div>
         <div class="form-actions">
-            <button type="submit" class="btn btn-primary">Appliquer la période</button>
-            <a class="btn btn-secondary" href="{{ base_url }}dashboard">Période par défaut</a>
+            <button type="submit" class="btn sm">Appliquer la période</button>
+            <a class="btn ghost sm" href="{{ base_url }}dashboard">Période par défaut</a>
         </div>
     </form>
 
@@ -34,30 +40,35 @@
         </div>
     {% endif %}
 
-    <div class="dashboard-metrics">
-        <article class="metric">
-            <h2>Clients</h2>
-            <p>{{ metrics.customers }}</p>
+    <div class="grid g4">
+        <article class="card kpi">
+            <span class="muted">Clients</span>
+            <span class="v">{{ metrics.customers }}</span>
         </article>
-        <article class="metric">
-            <h2>Animaux</h2>
-            <p>{{ metrics.animals }}</p>
+        <article class="card kpi">
+            <span class="muted">Animaux</span>
+            <span class="v">{{ metrics.animals }}</span>
         </article>
-        <article class="metric">
-            <h2>Commandes aujourd'hui</h2>
-            <p>{{ metrics.today_orders }}</p>
+        <article class="card kpi">
+            <span class="muted">Commandes aujourd'hui</span>
+            <span class="v">{{ metrics.today_orders }}</span>
         </article>
-        <article class="metric">
-            <h2>Commandes sur la période</h2>
-            <p>{{ metrics.period_orders }}</p>
+        <article class="card kpi">
+            <span class="muted">Commandes sur la période</span>
+            <span class="v">{{ metrics.period_orders }}</span>
         </article>
-        <article class="metric">
-            <h2>Chiffre d'affaires livré</h2>
-            <p>{{ metrics.revenue|number_format(0, ',', ' ') }}</p>
+        <article class="card kpi">
+            <span class="muted">Chiffre d'affaires livré</span>
+            <span class="v">{{ metrics.revenue|number_format(0, ',', ' ') }}</span>
         </article>
-        <article class="metric">
-            <h2>Commandes en attente</h2>
-            <p>{{ metrics.open_orders }}</p>
+        <article class="card kpi">
+            <span class="muted">Commandes en attente</span>
+            <span class="v">{{ metrics.open_orders }}</span>
+        </article>
+        <article class="card kpi">
+            <span class="muted">Demandes à traiter</span>
+            <span class="v">{{ metrics.pending_consultations }}</span>
+            <a class="muted" href="{{ base_url }}gestion/consultations?status=demand%C3%A9e">Voir les demandes</a>
         </article>
     </div>
 </section>
@@ -70,7 +81,7 @@
     </p>
 
     {% if has_chart_data %}
-        <svg viewBox="0 0 620 230" role="img" aria-labelledby="revenue-chart-title revenue-chart-description" class="dashboard-chart">
+        <svg viewBox="0 0 620 230" role="img" aria-labelledby="revenue-chart-title revenue-chart-description" class="chart">
             <title id="revenue-chart-title">Évolution du chiffre d'affaires livré</title>
             <desc id="revenue-chart-description">Montant des commandes livrées sur la période sélectionnée. Les commandes supprimées ou annulées sont exclues.</desc>
             <line x1="30" y1="178" x2="600" y2="178" class="chart-line" />

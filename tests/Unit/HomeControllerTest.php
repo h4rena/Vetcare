@@ -28,6 +28,22 @@ class HomeControllerTest extends TestCase
         $controller->index();
     }
 
+    public function testIndexRedirectsAnAdminToTheDashboard(): void
+    {
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['redirect', 'render'])
+            ->getMock();
+
+        $session = new Session(['test_mode' => true, 'auto_commit' => false]);
+        $session->set('user', ['id' => 1, 'role' => 'admin']);
+
+        $app->expects($this->once())->method('redirect')->with('/dashboard');
+        $app->expects($this->never())->method('render');
+
+        (new HomeController($app, $session))->index();
+    }
+
     public function testIndexPassesAndConsumesFlashMessage(): void
     {
         $app = $this->getMockBuilder(Engine::class)

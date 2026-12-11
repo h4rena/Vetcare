@@ -11,6 +11,7 @@
 use App\Controller\AuthController;
 use App\Controller\AnimalController;
 use App\Controller\ConsultationController;
+use App\Controller\ConsultationManagementController;
 use App\Controller\CustomerController;
 use App\Controller\DashboardController;
 use App\Controller\HomeController;
@@ -37,6 +38,11 @@ $router->group('', function (Router $router) use ($config) {
             $router->get('/commandes', [OrderController::class, 'index']);
             $router->get('/commandes/nouveau', [OrderController::class, 'create']);
             $router->post('/commandes', [OrderController::class, 'store']);
+
+            // Gestion des demandes de consultation : gestionnaire et admin.
+            $router->get('/gestion/consultations', [ConsultationManagementController::class, 'index']);
+            $router->get('/gestion/consultations/@id:[0-9]+', [ConsultationManagementController::class, 'show']);
+            $router->post('/gestion/consultations/@id:[0-9]+/statut', [ConsultationManagementController::class, 'updateStatus']);
         }, [ManagerAccessMiddleware::class]);
 
         $router->group('', function (Router $router) {
@@ -95,6 +101,8 @@ $router->group('', function (Router $router) use ($config) {
         $router->get('/consultations', [ConsultationController::class, 'create']);
         $router->post('/consultations', [ConsultationController::class, 'store']);
         $router->get('/consultations/merci', [ConsultationController::class, 'confirmation']);
+        $router->get('/consultations/suivi', [ConsultationController::class, 'suivi']);
+        $router->post('/consultations/suivi', [ConsultationController::class, 'lookup']);
     }
 }, [SecurityHeadersMiddleware::class]);
 

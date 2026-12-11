@@ -3,26 +3,27 @@
 {% block title %}Animaux — VetCare{% endblock %}
 
 {% block body %}
-{% include 'partial/flash.twig' with {flash: flash} only %}
-<div class="card">
-    <div class="page-header">
-        <div>
-            <h1>Animaux</h1>
-            <p class="muted">Animaux et propriétaires enregistrés à la clinique.</p>
-        </div>
+<div class="section-head">
+    <div>
+        <span class="eyebrow">Gestion</span>
+        <h1>Animaux</h1>
+        <p class="muted">Animaux et propriétaires enregistrés à la clinique.</p>
     </div>
+</div>
 
+<div class="card">
+    {% include 'partial/flash.twig' with {flash: flash} only %}
     <form method="get" action="{{ base_url }}animaux" class="form-inline">
-        <div class="form-group">
+        <div class="field">
             <label for="q">Recherche</label>
-            <input type="text" id="q" name="q" value="{{ q }}" placeholder="Animal, type, race ou propriétaire">
+            <input class="input" type="search" id="q" name="q" value="{{ q }}" placeholder="Animal, type, race ou propriétaire">
         </div>
         <input type="hidden" name="sort" value="{{ sort }}">
         <input type="hidden" name="dir" value="{{ dir }}">
         <div class="form-actions">
-            <button type="submit" class="btn btn-primary">Rechercher</button>
+            <button type="submit" class="btn sm">Rechercher</button>
             {% if q %}
-                <a class="btn btn-secondary" href="{{ base_url }}animaux">Effacer</a>
+                <a class="btn ghost sm" href="{{ base_url }}animaux">Effacer</a>
             {% endif %}
         </div>
     </form>
@@ -37,7 +38,7 @@
             message: q ? 'Essayez un autre nom, type, race ou propriétaire.' : 'Les animaux apparaîtront ici après l’enregistrement d’une demande de consultation.'
         } only %}
     {% else %}
-        <div class="table-wrap">
+        <div class="tablewrap">
             <table>
                 <thead>
                     <tr>
@@ -56,8 +57,8 @@
                     {% for animal in items %}
                         <tr>
                             <td>{{ animal.id }}</td>
-                            <td>{{ animal.nom }}</td>
-                            <td>{{ animal.type_animal }}</td>
+                            <td><strong>{{ animal.nom }}</strong></td>
+                            <td><span class="tag">{{ animal.type_animal }}</span></td>
                             <td>{{ animal.race }}</td>
                             <td>{{ animal.date_naissance }}</td>
                             <td>{{ animal.poids }} kg</td>
@@ -70,7 +71,7 @@
                                         {% for owner in animal.owners %}
                                             <li>
                                                 {% if owner.deleted %}
-                                                    {{ owner.prenom }} {{ owner.nom }} <span class="badge">Client supprimé</span>
+                                                    {{ owner.prenom }} {{ owner.nom }} <span class="tag warm">Client supprimé</span>
                                                 {% else %}
                                                     <a href="{{ base_url }}clients/{{ owner.id }}">{{ owner.prenom }} {{ owner.nom }}</a>
                                                 {% endif %}
@@ -80,14 +81,14 @@
                                 {% endif %}
                             </td>
                             {% if can_manage %}
-                                <td class="actions">
+                                <td class="act">
                                     <form action="{{ base_url }}animaux/{{ animal.id }}/supprimer" method="post" data-loading data-confirm="Supprimer cet animal ? Ses propriétaires et ses consultations seront conservés.">
                                         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                                         <input type="hidden" name="q" value="{{ q }}">
                                         <input type="hidden" name="sort" value="{{ sort }}">
                                         <input type="hidden" name="dir" value="{{ dir }}">
                                         <input type="hidden" name="page" value="{{ page }}">
-                                        <button class="btn btn-danger btn-sm" type="submit">Supprimer</button>
+                                        <button class="btn danger sm" type="submit">Supprimer</button>
                                     </form>
                                     {% if can_delete_permanently %}
                                         <form action="{{ base_url }}animaux/{{ animal.id }}/supprimer-definitivement" method="post" data-loading data-confirm="Supprimer définitivement cet animal ? Cette action est irréversible.">
@@ -96,7 +97,7 @@
                                             <input type="hidden" name="sort" value="{{ sort }}">
                                             <input type="hidden" name="dir" value="{{ dir }}">
                                             <input type="hidden" name="page" value="{{ page }}">
-                                            <button class="btn btn-danger btn-sm" type="submit">Suppression définitive</button>
+                                            <button class="btn danger sm" type="submit">Suppression définitive</button>
                                         </form>
                                     {% endif %}
                                 </td>

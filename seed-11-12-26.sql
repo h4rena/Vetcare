@@ -323,3 +323,15 @@ INNER JOIN animal a ON a.nom = 'Rex' AND a.id_type_animal = 1
 WHERE c.num = '0000000001'
   AND a.id = (SELECT MIN(a2.id) FROM animal a2 WHERE a2.nom = 'Rex' AND a2.id_type_animal = 1)
   AND NOT EXISTS (SELECT 1 FROM consultation x WHERE x.id_customer = c.id AND x.id_animal = a.id AND x.date_souhaitee = '2026-12-02' AND x.motif = 'Rappel de vaccin');
+
+-- -----------------------------------------------------------------------------
+-- Créneaux des consultations de démonstration
+-- (les colonnes date_confirmee / motif_annulation viennent des migrations)
+-- -----------------------------------------------------------------------------
+UPDATE consultation
+SET date_confirmee = date_souhaitee || ' 09:00:00'
+WHERE status = 'confirmée' AND date_confirmee IS NULL;
+
+UPDATE consultation
+SET motif_annulation = COALESCE(notes, 'Annulée')
+WHERE status = 'annulée' AND motif_annulation IS NULL;

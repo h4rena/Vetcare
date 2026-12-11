@@ -69,6 +69,68 @@ final class ConsultationController
         $this->app->render('consultations/confirmation', ['flash' => $flash]);
     }
 
+    public function suivi(): void
+    {
+        $this->renderSuivi(['reference' => '', 'num' => ''], [], null);
+    }
+
+    public function lookup(): void
+    {
+        $data = $this->app->request()->data;
+        $values = [
+            'reference' => $this->requestString($data->reference ?? null),
+            'num' => $this->requestString($data->num ?? null),
+        ];
+        $errors = [];
+
+        if (!$this->hasValidCsrfToken()) {
+            $errors['csrf_token'] = 'Le formulaire a expiré. Vérifiez les données puis réessayez.';
+            $this->renderSuivi($values, $errors, null, 403);
+            return;
+        }
+
+        $reference = (int) $values['reference'];
+        if ($reference <= 0) {
+            $errors['reference'] = 'La référence de la demande est obligatoire.';
+        }
+
+        $phone = ConsultationModel::normalizePhone($values['num']);
+        if (strlen($phone) < 6 || strlen($phone) > 20) {
+            $errors['num'] = 'Le numéro de téléphone est invalide.';
+        }
+
+        if ($errors !== []) {
+            $this->renderSuivi($values, $errors, null, 422);
+            return;
+        }
+
+        $result = $this->model->findForCustomer($reference, $phone);
+        if ($result === null) {
+            $errors['lookup'] = 'Aucune demande ne correspond à cette référence et à ce téléphone.';
+        }
+
+        $this->renderSuivi($values, $errors, $result);
+    }
+
+    /**
+     * @param array{reference: string, num: string} $values
+     * @param array<string, string> $errors
+     * @param array<string, mixed>|null $result
+     */
+    private function renderSuivi(array $values, array $errors, ?array $result, int $status = 200): void
+    {
+        if ($status !== 200) {
+            $this->app->response()->status($status);
+        }
+
+        $this->app->render('consultations/suivi', [
+            'values' => $values,
+            'errors' => $errors,
+            'result' => $result,
+            'csrf_token' => $this->csrfToken(),
+        ]);
+    }
+
     /**
      * @param array{
      *   nom: string, prenom: string, num: string, adresse: string,

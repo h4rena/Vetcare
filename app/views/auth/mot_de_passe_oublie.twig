@@ -1,7 +1,7 @@
 {% extends 'layout.twig' %}
 
-{% block title %}Mot de passe oublie — VetCare{% endblock %}
-{% block main_class %}page-main page-main-narrow{% endblock %}
+{% block title %}Mot de passe oublié — VetCare{% endblock %}
+{% block main_class %}wrap{% endblock %}
 
 {% block body %}
 {% include 'partial/breadcrumbs.twig' with {breadcrumbs: [
@@ -11,25 +11,23 @@
 ]} only %}
 
 <div class="card auth-card">
-    <p class="hero-kicker">Securite</p>
-    <h1>Mot de passe oublie</h1>
-    <p class="muted">Indiquez votre adresse e-mail pour recevoir un lien de reinitialisation.</p>
+    <span class="eyebrow">Sécurité</span>
+    <h1>Mot de passe oublié</h1>
+    <p class="muted">Indiquez votre adresse e-mail pour recevoir un lien de réinitialisation.</p>
 
     {% include 'partial/flash.twig' with {flash: flash} only %}
 
     <form action="{{ base_url }}mot-de-passe-oublie" method="POST" data-loading>
-        <div class="form-group">
+        <div class="field">
             <label for="email">Adresse e-mail</label>
-            <input type="email" id="email" name="email" required>
+            <input class="input" type="email" id="email" name="email" autocomplete="email" required>
         </div>
 
-        <div class="form-actions">
-            <button type="submit" class="btn btn-primary">Recevoir un lien</button>
-        </div>
+        <button type="submit" class="btn btn-block">Recevoir un lien</button>
     </form>
 
     <div class="form-footer">
-        <p><a href="{{ base_url }}connexion">Retour a la connexion</a></p>
+        <p><a href="{{ base_url }}connexion">Retour à la connexion</a></p>
     </div>
 </div>
 {% endblock %}

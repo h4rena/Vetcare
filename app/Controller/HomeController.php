@@ -31,6 +31,12 @@ class HomeController
 
     public function index(): void
     {
+        $user = $this->session->get('user');
+        if (is_array($user) && ($user['role'] ?? null) === 'admin') {
+            $this->app->redirect('/dashboard');
+            return;
+        }
+
         $this->app->render('index', ['flash' => $this->pullFlash()]);
     }
 

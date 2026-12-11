@@ -4,29 +4,31 @@
 
 {% block body %}
 {% set listQuery = {q: q, sort: sort, dir: dir, page: page} %}
+
+<div class="section-head">
+    <div>
+        <span class="eyebrow">Gestion</span>
+        <h1>Clients</h1>
+        <p class="muted">Gérez les fiches clients de la clinique.</p>
+    </div>
+    {% if can_manage %}
+        <a class="btn" href="{{ base_url }}clients/nouveau?{{ listQuery|url_encode }}">Ajouter un client</a>
+    {% endif %}
+</div>
+
 <div class="card">
     {% include 'partial/flash.twig' with {flash: flash} only %}
-    <div class="page-header">
-        <div>
-            <h1>Clients</h1>
-            <p class="muted">Gerez les fiches clients de la clinique.</p>
-        </div>
-        {% if can_manage %}
-            <a class="btn btn-primary" href="{{ base_url }}clients/nouveau?{{ listQuery|url_encode }}">Ajouter un client</a>
-        {% endif %}
-    </div>
-
     <form method="get" action="{{ base_url }}clients" class="form-inline">
-        <div class="form-group">
+        <div class="field">
             <label for="q">Recherche</label>
-            <input type="text" id="q" name="q" value="{{ q }}" placeholder="Nom, prenom, numero, adresse">
+            <input class="input" type="search" id="q" name="q" value="{{ q }}" placeholder="Nom, prénom, numéro, adresse">
         </div>
         <input type="hidden" name="sort" value="{{ sort }}">
         <input type="hidden" name="dir" value="{{ dir }}">
         <div class="form-actions">
-            <button type="submit" class="btn btn-primary">Rechercher</button>
+            <button type="submit" class="btn sm">Rechercher</button>
             {% if q %}
-                <a class="btn btn-secondary" href="{{ base_url }}clients?sort={{ sort }}&dir={{ dir }}">Effacer</a>
+                <a class="btn ghost sm" href="{{ base_url }}clients?sort={{ sort }}&dir={{ dir }}">Effacer</a>
             {% endif %}
         </div>
     </form>
@@ -54,14 +56,14 @@
             } only %}
         {% endif %}
     {% else %}
-        <div class="table-wrap">
+        <div class="tablewrap">
             <table>
                 <thead>
                     <tr>
                         <th><a href="{{ base_url }}clients?sort=id&dir={{ sort == 'id' and dir == 'asc' ? 'desc' : 'asc' }}&q={{ q|url_encode }}&page=1">ID</a></th>
                         <th><a href="{{ base_url }}clients?sort=nom&dir={{ sort == 'nom' and dir == 'asc' ? 'desc' : 'asc' }}&q={{ q|url_encode }}&page=1">Nom</a></th>
-                        <th><a href="{{ base_url }}clients?sort=prenom&dir={{ sort == 'prenom' and dir == 'asc' ? 'desc' : 'asc' }}&q={{ q|url_encode }}&page=1">Prenom</a></th>
-                        <th><a href="{{ base_url }}clients?sort=num&dir={{ sort == 'num' and dir == 'asc' ? 'desc' : 'asc' }}&q={{ q|url_encode }}&page=1">Telephone</a></th>
+                        <th><a href="{{ base_url }}clients?sort=prenom&dir={{ sort == 'prenom' and dir == 'asc' ? 'desc' : 'asc' }}&q={{ q|url_encode }}&page=1">Prénom</a></th>
+                        <th><a href="{{ base_url }}clients?sort=num&dir={{ sort == 'num' and dir == 'asc' ? 'desc' : 'asc' }}&q={{ q|url_encode }}&page=1">Téléphone</a></th>
                         <th><a href="{{ base_url }}clients?sort=adresse&dir={{ sort == 'adresse' and dir == 'asc' ? 'desc' : 'asc' }}&q={{ q|url_encode }}&page=1">Adresse</a></th>
                         <th>Actions</th>
                     </tr>
@@ -75,9 +77,9 @@
                             <td>{{ c.num }}</td>
                             <td>{{ c.adresse }}</td>
                             {% if can_manage %}
-                                <td class="actions">
-                                    <a href="{{ base_url }}clients/{{ c.id }}?{{ listQuery|url_encode }}">Voir</a>
-                                    <a href="{{ base_url }}clients/{{ c.id }}/modifier?{{ listQuery|url_encode }}">Modifier</a>
+                                <td class="act">
+                                    <a class="btn ghost sm" href="{{ base_url }}clients/{{ c.id }}?{{ listQuery|url_encode }}">Voir</a>
+                                    <a class="btn ghost sm" href="{{ base_url }}clients/{{ c.id }}/modifier?{{ listQuery|url_encode }}">Modifier</a>
                                     {% if can_delete %}
                                         <form action="{{ base_url }}clients/{{ c.id }}/supprimer" method="post" data-loading data-confirm="Supprimer ce client ? Ses données liées seront conservées.">
                                             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
@@ -85,7 +87,7 @@
                                             <input type="hidden" name="sort" value="{{ sort }}">
                                             <input type="hidden" name="dir" value="{{ dir }}">
                                             <input type="hidden" name="page" value="{{ page }}">
-                                            <button class="btn btn-danger btn-sm" type="submit">Supprimer</button>
+                                            <button class="btn danger sm" type="submit">Supprimer</button>
                                         </form>
                                         <form action="{{ base_url }}clients/{{ c.id }}/supprimer-definitivement" method="post" data-loading data-confirm="Supprimer définitivement ce client ? Cette action est irréversible.">
                                             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
@@ -93,12 +95,12 @@
                                             <input type="hidden" name="sort" value="{{ sort }}">
                                             <input type="hidden" name="dir" value="{{ dir }}">
                                             <input type="hidden" name="page" value="{{ page }}">
-                                            <button class="btn btn-danger btn-sm" type="submit">Supprimer définitivement</button>
+                                            <button class="btn danger sm" type="submit">Supprimer définitivement</button>
                                         </form>
                                     {% endif %}
                                 </td>
                             {% else %}
-                                <td><a href="{{ base_url }}clients/{{ c.id }}?{{ listQuery|url_encode }}">Voir</a></td>
+                                <td class="act"><a class="btn ghost sm" href="{{ base_url }}clients/{{ c.id }}?{{ listQuery|url_encode }}">Voir</a></td>
                             {% endif %}
                         </tr>
                     {% endfor %}
@@ -106,14 +108,12 @@
             </table>
         </div>
 
-        <p>
-            {% include 'partial/pagination.twig' with {
-                path: 'clients',
-                page: page,
-                pages: pages,
-                query: {q: q, sort: sort, dir: dir}
-            } %}
-        </p>
+        {% include 'partial/pagination.twig' with {
+            path: 'clients',
+            page: page,
+            pages: pages,
+            query: {q: q, sort: sort, dir: dir}
+        } %}
     {% endif %}
 </div>
 {% endblock %}

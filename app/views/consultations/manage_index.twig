@@ -1,0 +1,126 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Demandes de consultation — VetCare{% endblock %}
+
+{% block body %}
+{% set statusLabels = {'demandée': 'Demandées', 'confirmée': 'Confirmées', 'annulée': 'Annulées', 'terminée': 'Terminées'} %}
+{% set statusClass = {'demandée': 'warm', 'confirmée': '', 'annulée': 'bad', 'terminée': 'good'} %}
+
+<div class="section-head">
+    <div>
+        <span class="eyebrow">Gestion</span>
+        <h1>Demandes de consultation</h1>
+        <p class="muted">Confirmez, annulez ou clôturez les demandes envoyées depuis le site.</p>
+    </div>
+    <a class="btn ghost" href="{{ base_url }}consultations" target="_blank" rel="noopener">Voir le formulaire public</a>
+</div>
+
+{% include 'partial/flash.twig' with {flash: flash} only %}
+
+<div class="card">
+    <div class="chips" role="group" aria-label="Filtrer par statut">
+        <a class="sort-chip {{ status == '' ? 'is-active' }}" href="{{ base_url }}gestion/consultations?{{ {q: q, from: from, to: to, sort: sort, dir: dir}|url_encode }}">
+            Toutes ({{ total_all }})
+        </a>
+        {% for s in statuses %}
+            <a class="sort-chip {{ status == s ? 'is-active' }}" href="{{ base_url }}gestion/consultations?status={{ s|url_encode }}&{{ {q: q, from: from, to: to, sort: sort, dir: dir}|url_encode }}">
+                {{ statusLabels[s] }} ({{ counts[s] }})
+            </a>
+        {% endfor %}
+    </div>
+
+    <form method="get" action="{{ base_url }}gestion/consultations" class="form-inline">
+        <input type="hidden" name="status" value="{{ status }}">
+        <input type="hidden" name="sort" value="{{ sort }}">
+        <input type="hidden" name="dir" value="{{ dir }}">
+
+        <div class="field">
+            <label for="q">Recherche</label>
+            <input class="input" type="search" id="q" name="q" value="{{ q }}" placeholder="Client, animal, téléphone ou motif">
+        </div>
+
+        <div class="field">
+            <label for="from">Du</label>
+            <input class="input" type="date" id="from" name="from" value="{{ from }}">
+        </div>
+
+        <div class="field">
+            <label for="to">Au</label>
+            <input class="input" type="date" id="to" name="to" value="{{ to }}">
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn sm">Filtrer</button>
+            {% if q or status or from or to %}
+                <a class="btn ghost sm" href="{{ base_url }}gestion/consultations">Réinitialiser</a>
+            {% endif %}
+        </div>
+    </form>
+</div>
+
+<div class="card">
+    <p class="muted">{{ total }} demande(s)</p>
+
+    {% if items is empty %}
+        {% include 'partial/empty_state.twig' with {
+            icon: 'C',
+            title: 'Aucune demande ne correspond à ces filtres.',
+            message: 'Modifiez la recherche, la période ou le statut pour retrouver une demande.',
+            action_url: base_url ~ 'gestion/consultations',
+            action_label: 'Afficher toutes les demandes'
+        } only %}
+    {% else %}
+        <div class="tablewrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Date souhaitée</th>
+                        <th>Rendez-vous</th>
+                        <th>Client</th>
+                        <th>Animal</th>
+                        <th>Motif</th>
+                        <th>Statut</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for c in items %}
+                        <tr>
+                            <td>{{ c.id }}</td>
+                            <td>{{ c.date_souhaitee|date('d/m/Y') }}</td>
+                            <td>
+                                {% if c.date_confirmee %}
+                                    {{ c.date_confirmee|date('d/m/Y H:i') }}
+                                {% else %}
+                                    <span class="muted">—</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {{ c.client_prenom }} {{ c.client_nom }}
+                                {% if c.client_deleted_at %}<span class="tag warm">Client supprimé</span>{% endif %}
+                                <div class="muted">{{ c.client_num }}</div>
+                            </td>
+                            <td>
+                                {{ c.animal_nom }}
+                                {% if c.animal_deleted_at %}<span class="tag warm">Animal supprimé</span>{% endif %}
+                                <div class="muted">{{ c.race }} · {{ c.type_animal }}</div>
+                            </td>
+                            <td>{{ c.motif|length > 60 ? c.motif|slice(0, 60) ~ '…' : c.motif }}</td>
+                            <td><span class="tag {{ statusClass[c.status] }}">{{ c.status }}</span></td>
+                            <td><a class="btn ghost sm" href="{{ base_url }}gestion/consultations/{{ c.id }}">Consulter</a></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% include 'partial/pagination.twig' with {
+            path: 'gestion/consultations',
+            page: page,
+            pages: pages,
+            query: {q: q, status: status, from: from, to: to, sort: sort, dir: dir}
+        } %}
+    {% endif %}
+</div>
+{% endblock %}

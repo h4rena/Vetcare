@@ -60,8 +60,25 @@ final class DashboardController
         $overview['period_start'] = $from->format('Y-m-d');
         $overview['period_end'] = $to->format('Y-m-d');
         $overview['period_error'] = $periodError;
+        $overview['flash'] = $this->pullFlash();
 
         $this->app->render('dashboard/index', $overview);
+    }
+
+    /** @return array{type: string, message: string}|null */
+    private function pullFlash(): ?array
+    {
+        $flash = $this->session->get('flash');
+        $this->session->delete('flash');
+
+        if (!is_array($flash) || !isset($flash['type'], $flash['message'])) {
+            return null;
+        }
+
+        return [
+            'type' => (string) $flash['type'],
+            'message' => (string) $flash['message'],
+        ];
     }
 
     private function parseDate(string $value): ?DateTimeImmutable

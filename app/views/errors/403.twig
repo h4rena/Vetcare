@@ -1,15 +1,15 @@
 {% extends 'layout.twig' %}
 
-{% block title %}Acces refuse — VetCare{% endblock %}
-{% block main_class %}page-main page-main-narrow{% endblock %}
+{% block title %}Accès refusé — VetCare{% endblock %}
+{% block main_class %}wrap{% endblock %}
 
 {% block body %}
 <div class="card">
-    <p class="hero-kicker">Erreur 403</p>
-    <h1>Acces refuse</h1>
-    <p class="muted">Cette page est reservee aux utilisateurs autorises.</p>
-    <div class="form-actions">
-        <a class="btn btn-primary" href="{{ base_url }}">Retour a l accueil</a>
+    <span class="eyebrow">Erreur 403</span>
+    <h1>Accès refusé</h1>
+    <p class="muted">Cette page est réservée aux utilisateurs autorisés.</p>
+    <div class="actions">
+        <a class="btn" href="{{ base_url }}">Retour à l'accueil</a>
     </div>
 </div>
 {% endblock %}

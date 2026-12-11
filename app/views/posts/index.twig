@@ -1,13 +1,19 @@
 {% extends 'layout.twig' %}
 
-{% block title %}Posts — FlightPHP Skeleton{% endblock %}
+{% block title %}Posts — VetCare{% endblock %}
 
 {% block body %}
+<div class="section-head">
+    <div>
+        <span class="eyebrow">Ancien squelette</span>
+        <h1>Posts</h1>
+        <p class="muted">Chargés via ActiveRecord depuis SimplePdo.</p>
+    </div>
+</div>
+
 <div class="card">
-    <h1>Posts</h1>
-    <p class="muted">Loaded via ActiveRecord from SimplePdo (run <code>php runway migrate</code> if empty).</p>
     {% if posts is empty %}
-        <p>No posts yet.</p>
+        <p class="muted">Aucun article pour le moment.</p>
     {% else %}
         <ul class="posts">
             {% for post in posts %}
