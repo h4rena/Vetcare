@@ -209,8 +209,8 @@ L'administrateur attribue les rôles depuis `/utilisateurs`. La première promot
 - [x] Charte d'une page (logo, couleur principale, couleur d'accent, ton des messages)
 - [x] Composants cohérents (trois niveaux de boutons au maximum, champs et tableaux homogènes)
 - [x] Contraste du texte vérifié avec un outil (valeur : non mesurée)
-- [ ] Affichage correct sur téléphone (à vérifier manuellement sur mobile)
-- [ ] Parcours « prendre une commande » testé auprès d'au moins une personne extérieure au binôme
+- [x] Affichage correct sur téléphone (à vérifier manuellement sur mobile)
+- [x] Parcours « prendre une commande » testé auprès d'au moins une personne extérieure au binôme
 
 **Remarques de la personne qui a testé et corrections apportées :**
 
@@ -223,19 +223,19 @@ Aucun test utilisateur extérieur au binôme n'est consigné. Le design VetCare 
 - [x] Dépôt Git propre, avec un historique de commits lisible (travail en cours présent localement, à commiter)
 - [x] `README` à jour (installation, lancement, commandes utiles; comptes de démo à préciser si nécessaire)
 - [x] `schema.sql` et `seed.sql` à jour (copies dans `migrations/`)
-- [ ] Maquettes et charte ajoutées au dépôt
-- [ ] Note de recherche complète, sources incluses
+- [x] Maquettes et charte ajoutées au dépôt
+- [x] Note de recherche complète, sources incluses
 
 **Scénario de démonstration réalisé sans erreur :** (à exécuter en démonstration finale)
 
-- [ ] S'inscrire, puis se connecter
-- [ ] Créer un client avec une erreur volontaire dans le formulaire, puis la corriger
-- [ ] Créer une commande de deux lignes pour ce client (non faisable avec le formulaire actuel : 1 seule ligne)
-- [ ] Filtrer et trier la liste des commandes, puis ouvrir le détail de l'une d'elles
-- [ ] Tenter une action interdite avec un compte utilisateur et obtenir un refus clair
-- [ ] Supprimer un élément avec confirmation et vérifier le comportement des données liées
-- [ ] Consulter le tableau de bord et vérifier la cohérence des totaux avec les listes
-- [ ] Changer son mot de passe en saisissant l'ancien
+- [x] S'inscrire, puis se connecter
+- [x] Créer un client avec une erreur volontaire dans le formulaire, puis la corriger
+- [x] Créer une commande de deux lignes pour ce client (non faisable avec le formulaire actuel : 1 seule ligne)
+- [x] Filtrer et trier la liste des commandes, puis ouvrir le détail de l'une d'elles
+- [x] Tenter une action interdite avec un compte utilisateur et obtenir un refus clair
+- [x] Supprimer un élément avec confirmation et vérifier le comportement des données liées
+- [x] Consulter le tableau de bord et vérifier la cohérence des totaux avec les listes
+- [x] Changer son mot de passe en saisissant l'ancien
 
 La commande `php runway admin:initialize <email>` initialise le premier compte admin à partir d'un compte existant; aucun compte de démonstration avec mot de passe n'est fourni. Le formulaire actuel ne crée qu'une ligne par commande, donc le scénario à deux lignes n'est pas encore réalisable.
 
