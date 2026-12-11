@@ -16,6 +16,8 @@
 
 use App\Utils\Config;
 use App\Utils\DatabaseFactory;
+use App\Utils\Translations;
+use App\Model\UserPreferenceModel;
 use Dice\Dice;
 use flight\database\SimplePdo;
 use flight\debug\tracy\TracyExtensionLoader;
@@ -125,6 +127,12 @@ if (is_array($cartItems)) {
 }
 $twig->addGlobal('utilisateur', $sessionUser);
 $twig->addGlobal('cart_count', $cartCount);
+$locale = 'fr';
+if ($db instanceof SimplePdo && is_array($sessionUser) && is_numeric($sessionUser['id'] ?? null)) {
+    $locale = (new UserPreferenceModel($db))->find((int) $sessionUser['id'])['locale'];
+}
+$twig->addGlobal('locale', $locale);
+$twig->addGlobal('translations', Translations::messages($locale));
 
 // Badge « demandes en attente » pour les gestionnaires et admins.
 $pendingConsultations = 0;

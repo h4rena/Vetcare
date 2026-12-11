@@ -7,6 +7,7 @@ namespace Tests\Unit;
 use App\Controller\ProductController;
 use App\Model\ProductModel;
 use App\Utils\ListQuery;
+use App\Utils\ProductImageUploader;
 use flight\Engine;
 use flight\net\Response;
 use flight\net\Request;
@@ -70,7 +71,7 @@ final class ProductControllerTest extends TestCase
                     && $data['categories'] === $categories;
             }));
 
-        $controller = new ProductController($app, $model, $this->createSession());
+        $controller = new ProductController($app, $model, $this->createSession(), new ProductImageUploader());
         $controller->index();
     }
 
@@ -90,7 +91,7 @@ final class ProductControllerTest extends TestCase
                 return $data['product'] === $product && is_string($data['csrf_token']);
             }));
 
-        (new ProductController($app, $model, $this->createSession()))->show('4');
+        (new ProductController($app, $model, $this->createSession(), new ProductImageUploader()))->show('4');
     }
 
     public function testShowRendersNotFoundPageWhenProductDoesNotExist(): void
@@ -107,7 +108,41 @@ final class ProductControllerTest extends TestCase
         $model = $this->createMock(ProductModel::class);
         $model->expects($this->once())->method('detail')->with(404)->willReturn(null);
 
-        (new ProductController($app, $model, $this->createSession()))->show('404');
+        (new ProductController($app, $model, $this->createSession(), new ProductImageUploader()))->show('404');
+    }
+
+    public function testStoreCreatesProductWithoutAnImage(): void
+    {
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['redirect', 'request'])
+            ->getMock();
+        $request = new Request();
+        $request->data = new \flight\util\Collection([
+            'csrf_token' => 'valid-token',
+            'libelle' => 'Gamelle',
+            'description' => 'Gamelle inox',
+            'prix_unitaire' => '12000',
+            'id_category' => '2',
+        ]);
+        $app->method('request')->willReturn($request);
+        $app->expects($this->once())->method('redirect')->with('/produits/6', 303);
+
+        $model = $this->createMock(ProductModel::class);
+        $model->expects($this->once())->method('categories')->willReturn([
+            ['id' => 2, 'libelle' => 'Accessoires'],
+        ]);
+        $model->expects($this->once())->method('create')->with([
+            'libelle' => 'Gamelle',
+            'description' => 'Gamelle inox',
+            'prix_unitaire' => 12000.0,
+            'id_category' => 2,
+            'image' => null,
+        ])->willReturn(6);
+
+        $session = $this->createSession();
+        $session->set('product_create_csrf', 'valid-token');
+        (new ProductController($app, $model, $session, new ProductImageUploader()))->store();
     }
 
     private function createSession(): Session

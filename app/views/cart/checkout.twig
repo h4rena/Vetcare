@@ -1,34 +1,37 @@
 {% extends 'layout.twig' %}
 
-{% block title %}Finaliser ma commande — VetCare{% endblock %}
+{% block title %}{{ translations.shop.checkout }} — VetCare{% endblock %}
 
 {% block body %}
 {% include 'partial/breadcrumbs.twig' with {breadcrumbs: [
     {label: 'Accueil', url: '/'},
-    {label: 'Panier', url: '/panier'},
+    {label: translations.shop.cart_title, url: '/panier'},
     {label: 'Coordonnées'}
 ]} only %}
 
 <section class="card narrow">
-    <span class="eyebrow">Dernière étape</span>
-    <h1>Vos coordonnées</h1>
+    <span class="eyebrow">{{ translations.shop.last_step }}</span>
+    <h1>{{ translations.shop.checkout_title }}</h1>
     {% if is_authenticated %}
-        <p class="muted">Votre nom et votre e-mail proviennent de votre compte. Vérifiez le téléphone et l’adresse de livraison.</p>
+        <p class="muted">{{ translations.shop.checkout_intro_logged }}</p>
     {% else %}
-        <p class="muted">Renseignez vos coordonnées pour que la clinique puisse préparer votre commande.</p>
+        <p class="muted">{{ translations.shop.checkout_intro_guest }}</p>
     {% endif %}
     {% include 'partial/form_errors.twig' with {errors: errors} only %}
 
-    <form action="{{ base_url }}panier/commande" method="post" data-loading>
+    <form action="{{ base_url }}panier/commande" method="post" data-loading data-resilient-submit
+          data-offline-message="{{ translations.shop.offline|e('html_attr') }}"
+          data-network-message="{{ translations.shop.network_error|e('html_attr') }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="idempotency_key" value="{{ idempotency_key }}">
         <div class="row2">
             <div class="field">
-                <label for="nom">Nom</label>
+                <label for="nom">{{ translations.shop.name }}</label>
                 <input class="input" type="text" id="nom" name="nom" value="{{ values.nom }}" maxlength="255" autocomplete="family-name" {% if is_authenticated %}readonly{% else %}required{% endif %}>
                 {% if errors.nom is defined %}<p class="err">{{ errors.nom }}</p>{% endif %}
             </div>
             <div class="field">
-                <label for="prenom">Prénom</label>
+                <label for="prenom">{{ translations.shop.first_name }}</label>
                 <input class="input" type="text" id="prenom" name="prenom" value="{{ values.prenom }}" maxlength="255" autocomplete="given-name">
                 {% if errors.prenom is defined %}<p class="err">{{ errors.prenom }}</p>{% endif %}
             </div>
@@ -36,19 +39,19 @@
 
         <div class="row2">
             <div class="field">
-                <label for="email">Adresse e-mail</label>
+                <label for="email">{{ translations.shop.email }}</label>
                 <input class="input" type="email" id="email" name="email" value="{{ values.email }}" maxlength="255" autocomplete="email" {% if is_authenticated %}readonly{% else %}required{% endif %}>
                 {% if errors.email is defined %}<p class="err">{{ errors.email }}</p>{% endif %}
             </div>
             <div class="field">
-                <label for="num">Téléphone</label>
+                <label for="num">{{ translations.shop.phone }}</label>
                 <input class="input" type="tel" id="num" name="num" value="{{ values.num }}" maxlength="20" autocomplete="tel" required>
                 {% if errors.num is defined %}<p class="err">{{ errors.num }}</p>{% endif %}
             </div>
         </div>
 
         <div class="field">
-            <label for="adresse">Adresse de livraison</label>
+            <label for="adresse">{{ translations.shop.address }}</label>
             <textarea class="input" id="adresse" name="adresse" maxlength="255" autocomplete="street-address" required>{{ values.adresse }}</textarea>
             {% if errors.adresse is defined %}<p class="err">{{ errors.adresse }}</p>{% endif %}
         </div>
@@ -60,11 +63,13 @@
             {% endfor %}
             <div><strong>Total</strong><strong>{{ total|number_format(0, ',', ' ') }} Ar</strong></div>
         </div>
-        <p class="muted">Le paiement sera organisé avec la clinique après validation de la commande.</p>
+        <p class="muted">{{ translations.shop.payment_note }}</p>
         <div class="actions">
-            <a class="btn ghost" href="{{ base_url }}panier">Retour au panier</a>
-            <button type="submit" class="btn">Confirmer la commande</button>
+            <a class="btn ghost" href="{{ base_url }}panier">{{ translations.shop.back_to_cart }}</a>
+            <button type="submit" class="btn">{{ translations.shop.confirm }}</button>
+            <button type="button" class="btn ghost" data-retry-submit hidden>{{ translations.shop.retry }}</button>
         </div>
+        <p class="alert alert-error" data-network-status role="status" aria-live="polite" hidden></p>
     </form>
 </section>
 {% endblock %}

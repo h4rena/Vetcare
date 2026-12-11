@@ -88,7 +88,10 @@
 
             <div class="field">
                 <label for="ancien_mot_de_passe">Ancien mot de passe</label>
-                <input class="input" type="password" id="ancien_mot_de_passe" name="ancien_mot_de_passe" autocomplete="current-password" required>
+                <div class="password-input">
+                    <input class="input" type="password" id="ancien_mot_de_passe" name="ancien_mot_de_passe" autocomplete="current-password" required>
+                    {% include 'partial/password_toggle.twig' with {input_id: 'ancien_mot_de_passe'} only %}
+                </div>
                 {% if password_errors.ancien_mot_de_passe %}
                     <p class="err">{{ password_errors.ancien_mot_de_passe }}</p>
                 {% endif %}
@@ -97,7 +100,10 @@
             <div class="row2">
                 <div class="field">
                     <label for="mot_de_passe">Nouveau mot de passe</label>
-                    <input class="input" type="password" id="mot_de_passe" name="mot_de_passe" autocomplete="new-password" minlength="8" required>
+                    <div class="password-input">
+                        <input class="input" type="password" id="mot_de_passe" name="mot_de_passe" autocomplete="new-password" minlength="8" required>
+                        {% include 'partial/password_toggle.twig' with {input_id: 'mot_de_passe'} only %}
+                    </div>
                     {% if password_errors.mot_de_passe %}
                         <p class="err">{{ password_errors.mot_de_passe }}</p>
                     {% endif %}
@@ -105,7 +111,10 @@
 
                 <div class="field">
                     <label for="confirmation">Confirmer le nouveau mot de passe</label>
-                    <input class="input" type="password" id="confirmation" name="confirmation" autocomplete="new-password" minlength="8" required>
+                    <div class="password-input">
+                        <input class="input" type="password" id="confirmation" name="confirmation" autocomplete="new-password" minlength="8" required>
+                        {% include 'partial/password_toggle.twig' with {input_id: 'confirmation'} only %}
+                    </div>
                     {% if password_errors.confirmation %}
                         <p class="err">{{ password_errors.confirmation }}</p>
                     {% endif %}

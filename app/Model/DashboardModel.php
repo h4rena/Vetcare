@@ -7,10 +7,62 @@ namespace App\Model;
 use DateTimeImmutable;
 use flight\database\SimplePdo;
 use PDO;
+use RuntimeException;
 
 class DashboardModel
 {
     public function __construct(private SimplePdo $db) {}
+
+    /**
+     * @return list<array{id: int, libelle: string, stock_quantity: int, low_stock_threshold: int}>
+     */
+    public function lowStockProducts(): array
+    {
+        $statement = $this->db->query(
+            'SELECT id, libelle, stock_quantity, low_stock_threshold FROM product'
+                . ' WHERE stock_quantity < low_stock_threshold ORDER BY stock_quantity ASC, libelle ASC'
+        );
+        if ($statement === false) {
+            throw new RuntimeException('Unable to query low-stock products.');
+        }
+        /** @var list<array{id: int|string, libelle: string, stock_quantity: int|string, low_stock_threshold: int|string}> $rows */
+        $rows = $statement->fetchAll(PDO::FETCH_ASSOC);
+
+        return array_map(static function (array $row): array {
+            return [
+                'id' => (int) $row['id'],
+                'libelle' => $row['libelle'],
+                'stock_quantity' => (int) $row['stock_quantity'],
+                'low_stock_threshold' => (int) $row['low_stock_threshold'],
+            ];
+        }, $rows);
+    }
+
+    /**
+     * @return list<array{id: int, date_commande: string, status: string}>
+     */
+    public function lateOrders(DateTimeImmutable $today): array
+    {
+        $cutoff = $today->setTime(0, 0)->modify('-7 days')->format('Y-m-d');
+        $statement = $this->db->prepare(
+            "SELECT o.id, o.date_commande, o.status FROM orders o"
+                . " WHERE o.status = 'en cours' AND COALESCE("
+                . " (SELECT MAX(h.created_at) FROM order_status_history h"
+                . " WHERE h.order_id = o.id AND h.new_status = 'en cours'), o.date_commande) < :cutoff"
+                . ' AND o.deleted_at IS NULL ORDER BY o.date_commande ASC, o.id ASC'
+        );
+        $statement->execute([':cutoff' => $cutoff]);
+        /** @var list<array{id: int|string, date_commande: string, status: string}> $rows */
+        $rows = $statement->fetchAll(PDO::FETCH_ASSOC);
+
+        return array_map(static function (array $row): array {
+            return [
+                'id' => (int) $row['id'],
+                'date_commande' => $row['date_commande'],
+                'status' => $row['status'],
+            ];
+        }, $rows);
+    }
 
     /**
      * @return array{

@@ -55,6 +55,15 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .nav a, .nav button.link { padding: .5rem .8rem; border-radius: 8px; text-decoration: none; color: var(--fg); font-weight: 500; background: none; border: 0; cursor: pointer; font-size: .95rem; }
 .nav a:hover, .nav button.link:hover { background: var(--accent-soft); }
 .nav a[aria-current="page"] { background: var(--accent-soft); color: var(--accent); }
+.nav-group { position: relative; }
+.nav-group > summary { padding: .5rem .8rem; border-radius: 8px; color: var(--fg); font-size: .95rem; font-weight: 500; cursor: pointer; list-style: none; }
+.nav-group > summary::-webkit-details-marker { display: none; }
+.nav-group > summary::after { content: "v"; margin-left: .4rem; }
+.nav-group[open] > summary, .nav-group > summary:hover { background: var(--accent-soft); }
+.nav-submenu { position: absolute; top: calc(100% + .25rem); right: 0; z-index: 25; display: grid; min-width: 13rem;
+  max-width: min(20rem, calc(100vw - 2rem)); max-height: min(70vh, 32rem); overflow-y: auto; padding: .4rem;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--surface); box-shadow: 0 12px 30px rgb(0 0 0 / 14%); }
+.nav-submenu a { display: flex; align-items: center; gap: .5rem; }
 .cart-badge { display: inline-block; min-width: 1.25rem; padding: 0 .35rem; margin-left: .3rem; border-radius: 99px; background: var(--warm); color: #fff; font-size: .75rem; text-align: center; font-weight: 700; }
 
 /* Boutons */
@@ -106,6 +115,15 @@ main { padding-block: 2rem 3rem; min-height: 70vh; }
 .filters label, .field label { font-size: .85rem; font-weight: 600; display: block; margin-bottom: .3rem; }
 .input, select.input, textarea.input { width: 100%; padding: .6rem .75rem; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
 .input:focus { outline: 2px solid var(--accent); border-color: var(--accent); }
+.password-input { position: relative; }
+.password-input > .input { padding-right: 3rem; }
+.password-toggle { position: absolute; top: 50%; right: .35rem; display: inline-grid; place-items: center; width: 2.25rem; height: 2.25rem;
+  transform: translateY(-50%); border: 0; border-radius: 7px; background: transparent; color: var(--muted); cursor: pointer; }
+.password-toggle:hover { background: var(--accent-soft); color: var(--accent); }
+.password-toggle[hidden] { display: none; }
+.password-toggle svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.password-toggle[data-password-visible="true"] .password-eye-slash { display: block; }
+.password-eye-slash { display: none; }
 .chips { display: flex; flex-wrap: wrap; gap: .4rem; }
 .chip { padding: .3rem .7rem; border-radius: 99px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; font-size: .85rem; }
 .chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
@@ -541,6 +559,10 @@ textarea.input { min-height: 110px; resize: vertical; }
   }
   .nav.is-open { display: flex; }
   .nav a, .nav button.link { width: 100%; text-align: left; }
+  .nav-group { width: 100%; }
+  .nav-group > summary { padding: .5rem .8rem; }
+  .nav-submenu { position: static; width: 100%; max-width: none; max-height: none; overflow: visible; padding: .25rem 0 .25rem 1rem;
+    border: 0; border-radius: 0; background: transparent; box-shadow: none; }
   .nav form { width: 100%; }
   .nav form button.link { width: 100%; text-align: left; }
 }

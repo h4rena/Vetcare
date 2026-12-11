@@ -41,6 +41,8 @@ class MigrateCommandTest extends TestCase
             $this->migrationsDir . '/20240102000000_other.sql',
             "CREATE TABLE IF NOT EXISTS other (id INTEGER PRIMARY KEY);\n"
         );
+        file_put_contents($this->migrationsDir . '/table-final.sql', 'CREATE TABLE snapshot (id INTEGER);');
+        file_put_contents($this->migrationsDir . '/seed.sql', 'INSERT INTO snapshot (id) VALUES (1);');
     }
 
     protected function tearDown(): void

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Model\AuthModel;
+use App\Model\AuditLogModel;
 use flight\Engine;
 use flight\Session;
 
@@ -19,6 +20,7 @@ final class AuthController
         private Engine $app,
         private AuthModel $model,
         private Session $session,
+        private ?AuditLogModel $audit = null,
     ) {}
 
     public function connexion(): void

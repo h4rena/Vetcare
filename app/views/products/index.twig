@@ -1,26 +1,29 @@
 {% extends 'layout.twig' %}
 
-{% block title %}Produits — VetCare{% endblock %}
+{% block title %}{{ translations.shop.title }} — VetCare{% endblock %}
 
 {% block body %}
 <div class="section-head">
     <div>
         <span class="eyebrow">Boutique</span>
-        <h1>Nos produits</h1>
+        <h1>{{ translations.shop.title }}</h1>
         <p class="muted">Alimentation, hygiène, jouets, accessoires et santé pour vos compagnons.</p>
     </div>
+    {% if can_manage %}
+        <a class="btn" href="{{ base_url }}produits/nouveau">Ajouter un produit</a>
+    {% endif %}
 </div>
 
 <div class="shop">
     <aside class="card filters" aria-label="Filtres">
         <form method="get" action="{{ base_url }}produits">
             <div class="field">
-                <label for="q">Rechercher</label>
+                <label for="q">{{ translations.shop.search }}</label>
                 <input class="input" type="search" id="q" name="q" value="{{ q }}" placeholder="Libellé ou description">
             </div>
 
             <div class="field">
-                <label for="category">Catégorie</label>
+                <label for="category">{{ translations.shop.category }}</label>
                 <select class="input" id="category" name="category">
                     <option value="0">Toutes les catégories</option>
                     {% for cat in categories %}
@@ -33,7 +36,7 @@
             <input type="hidden" name="dir" value="{{ dir }}">
 
             <div class="form-actions">
-                <button type="submit" class="btn sm">Filtrer</button>
+                <button type="submit" class="btn sm">{{ translations.shop.filter }}</button>
                 {% if q or category %}
                     <a class="btn ghost sm" href="{{ base_url }}produits?sort={{ sort }}&dir={{ dir }}">Réinitialiser</a>
                 {% endif %}
@@ -105,7 +108,7 @@
                             <form action="{{ base_url }}panier/ajouter/{{ p.id }}" method="post" data-loading>
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                                 <input type="hidden" name="quantity" value="1">
-                                <button type="submit" class="btn sm btn-block">Ajouter au panier</button>
+                                <button type="submit" class="btn sm btn-block">{{ translations.shop.add_to_cart }}</button>
                             </form>
                         </div>
                     </article>

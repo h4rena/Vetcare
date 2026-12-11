@@ -1,0 +1,56 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Ajouter un produit — VetCare{% endblock %}
+
+{% block body %}
+<section class="card narrow">
+    <span class="eyebrow">Catalogue</span>
+    <h1>Ajouter un produit</h1>
+    {% include 'partial/form_errors.twig' with {errors: errors} only %}
+
+    <form action="{{ base_url }}produits" method="post" enctype="multipart/form-data" data-loading>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+        <div class="field">
+            <label for="libelle">Nom du produit</label>
+            <input class="input" type="text" id="libelle" name="libelle" value="{{ values.libelle }}" maxlength="255" required>
+            {% if errors.libelle is defined %}<p class="err">{{ errors.libelle }}</p>{% endif %}
+        </div>
+
+        <div class="field">
+            <label for="id_category">Catégorie</label>
+            <select class="input" id="id_category" name="id_category" required>
+                <option value="">Choisir une catégorie</option>
+                {% for category in categories %}
+                    <option value="{{ category.id }}" {% if values.id_category == category.id %}selected{% endif %}>{{ category.libelle }}</option>
+                {% endfor %}
+            </select>
+            {% if errors.id_category is defined %}<p class="err">{{ errors.id_category }}</p>{% endif %}
+        </div>
+
+        <div class="field">
+            <label for="prix_unitaire">Prix (Ar)</label>
+            <input class="input" type="number" id="prix_unitaire" name="prix_unitaire" min="0.01" max="99999999.99" step="0.01" value="{{ values.prix_unitaire }}" required>
+            {% if errors.prix_unitaire is defined %}<p class="err">{{ errors.prix_unitaire }}</p>{% endif %}
+        </div>
+
+        <div class="field">
+            <label for="description">Description</label>
+            <textarea class="input" id="description" name="description" maxlength="10000" rows="5">{{ values.description }}</textarea>
+            {% if errors.description is defined %}<p class="err">{{ errors.description }}</p>{% endif %}
+        </div>
+
+        <div class="field">
+            <label for="image">Photo du produit (facultative)</label>
+            <input class="input" type="file" id="image" name="image" accept="image/jpeg,image/png,image/webp">
+            <small class="muted">JPEG, PNG ou WebP, 5 Mo maximum.</small>
+            {% if errors.image is defined %}<p class="err">{{ errors.image }}</p>{% endif %}
+        </div>
+
+        <div class="actions">
+            <a class="btn ghost" href="{{ base_url }}produits">Annuler</a>
+            <button type="submit" class="btn">Ajouter le produit</button>
+        </div>
+    </form>
+</section>
+{% endblock %}

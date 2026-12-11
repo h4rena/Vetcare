@@ -31,7 +31,10 @@
 
         <div class="field">
             <label for="mot_de_passe">Mot de passe</label>
-            <input class="input" type="password" id="mot_de_passe" name="mot_de_passe" autocomplete="current-password" required>
+            <div class="password-input">
+                <input class="input" type="password" id="mot_de_passe" name="mot_de_passe" autocomplete="current-password" required>
+                {% include 'partial/password_toggle.twig' with {input_id: 'mot_de_passe'} only %}
+            </div>
         </div>
 
         <button type="submit" class="btn btn-block">Se connecter</button>

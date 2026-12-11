@@ -30,11 +30,18 @@
             </select>
         </div>
 
+        <div class="field">
+            <label for="late">Commandes en retard</label>
+            <select class="input" id="late" name="late">
+                <option value="">Toutes</option>
+                <option value="1" {% if late %}selected{% endif %}>En cours depuis plus de 7 jours</option>
+            </select>
+        </div>
         <input type="hidden" name="sort" value="{{ sort }}">
         <input type="hidden" name="dir" value="{{ dir }}">
         <div class="form-actions">
             <button type="submit" class="btn sm">Filtrer</button>
-            {% if q or status %}
+            {% if q or status or late %}
                 <a class="btn ghost sm" href="{{ base_url }}commandes?sort={{ sort }}&dir={{ dir }}">Effacer</a>
             {% endif %}
         </div>
@@ -45,7 +52,7 @@
     <p class="muted">{{ total }} commande(s)</p>
 
     {% if items is empty %}
-        {% if q or status %}
+        {% if q or status or late %}
             {% include 'partial/empty_state.twig' with {
                 icon: 'O',
                 title: 'Aucune commande ne correspond à ces filtres.',
@@ -67,10 +74,10 @@
             <table>
                 <thead>
                     <tr>
-                        <th><a href="{{ base_url }}commandes?sort=id&dir={{ sort == 'id' and dir == 'asc' ? 'desc' : 'asc' }}&q={{ q|url_encode }}&status={{ status|url_encode }}&page=1">ID</a></th>
-                        <th><a href="{{ base_url }}commandes?sort=date_commande&dir={{ sort == 'date_commande' and dir == 'asc' ? 'desc' : 'asc' }}&q={{ q|url_encode }}&status={{ status|url_encode }}&page=1">Date</a></th>
-                        <th><a href="{{ base_url }}commandes?sort=client&dir={{ sort == 'client' and dir == 'asc' ? 'desc' : 'asc' }}&q={{ q|url_encode }}&status={{ status|url_encode }}&page=1">Client</a></th>
-                        <th><a href="{{ base_url }}commandes?sort=status&dir={{ sort == 'status' and dir == 'asc' ? 'desc' : 'asc' }}&q={{ q|url_encode }}&status={{ status|url_encode }}&page=1">Statut</a></th>
+                        <th><a href="{{ base_url }}commandes?sort=id&dir={{ sort == 'id' and dir == 'asc' ? 'desc' : 'asc' }}&q={{ q|url_encode }}&status={{ status|url_encode }}&late={{ late ? '1' : '' }}&page=1">ID</a></th>
+                        <th><a href="{{ base_url }}commandes?sort=date_commande&dir={{ sort == 'date_commande' and dir == 'asc' ? 'desc' : 'asc' }}&q={{ q|url_encode }}&status={{ status|url_encode }}&late={{ late ? '1' : '' }}&page=1">Date</a></th>
+                        <th><a href="{{ base_url }}commandes?sort=client&dir={{ sort == 'client' and dir == 'asc' ? 'desc' : 'asc' }}&q={{ q|url_encode }}&status={{ status|url_encode }}&late={{ late ? '1' : '' }}&page=1">Client</a></th>
+                        <th><a href="{{ base_url }}commandes?sort=status&dir={{ sort == 'status' and dir == 'asc' ? 'desc' : 'asc' }}&q={{ q|url_encode }}&status={{ status|url_encode }}&late={{ late ? '1' : '' }}&page=1">Statut</a></th>
                         {% if can_delete %}<th>Actions</th>{% endif %}
                     </tr>
                 </thead>
@@ -92,6 +99,7 @@
                                         <input type="hidden" name="sort" value="{{ sort }}">
                                         <input type="hidden" name="dir" value="{{ dir }}">
                                         <input type="hidden" name="status" value="{{ status }}">
+                                        <input type="hidden" name="late" value="{{ late ? '1' : '' }}">
                                         <input type="hidden" name="page" value="{{ page }}">
                                         <button class="btn danger sm" type="submit">Supprimer</button>
                                     </form>
@@ -102,6 +110,7 @@
                                             <input type="hidden" name="sort" value="{{ sort }}">
                                             <input type="hidden" name="dir" value="{{ dir }}">
                                             <input type="hidden" name="status" value="{{ status }}">
+                                            <input type="hidden" name="late" value="{{ late ? '1' : '' }}">
                                             <input type="hidden" name="page" value="{{ page }}">
                                             <button class="btn danger sm" type="submit">Supprimer définitivement</button>
                                         </form>
@@ -118,7 +127,7 @@
             path: 'commandes',
             page: page,
             pages: pages,
-            query: {q: q, sort: sort, dir: dir, status: status}
+            query: {q: q, sort: sort, dir: dir, status: status, late: late ? '1' : ''}
         } %}
     {% endif %}
 </div>

@@ -101,6 +101,30 @@ final class DashboardModelTest extends TestCase
         self::assertCount(8, $overview['chart']);
     }
 
+    public function testAlertsDetectLowStockAndOrdersOlderThanSevenDays(): void
+    {
+        $db = $this->createDatabase();
+        $db->exec('CREATE TABLE product (id INTEGER PRIMARY KEY, libelle TEXT, stock_quantity INTEGER, low_stock_threshold INTEGER)');
+        $db->exec('CREATE TABLE order_status_history (order_id INTEGER, new_status TEXT, created_at TEXT)');
+        $db->exec("INSERT INTO product VALUES (1, 'Croquettes', 4, 5), (2, 'Jouet', 5, 5)");
+        $db->exec(
+            'INSERT INTO orders (id, status, date_commande, deleted_at) VALUES'
+                . " (1, 'en cours', '2026-12-01', NULL),"
+                . " (2, 'en cours', '2026-12-02', NULL),"
+                . " (3, 'livrée', '2026-12-01', NULL),"
+                . " (4, 'en cours', '2026-12-01', '2026-12-08')"
+        );
+        $db->exec(
+            "INSERT INTO order_status_history (order_id, new_status, created_at) VALUES"
+                . " (1, 'en cours', '2026-12-01'),"
+                . " (2, 'en cours', '2026-12-05')"
+        );
+        $model = new DashboardModel($db);
+
+        self::assertSame([1], array_column($model->lowStockProducts(), 'id'));
+        self::assertSame([1], array_column($model->lateOrders(new DateTimeImmutable('2026-12-09')), 'id'));
+    }
+
     private function createDatabase(): SimplePdo
     {
         $db = new SimplePdo('sqlite::memory:');

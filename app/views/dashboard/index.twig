@@ -73,6 +73,33 @@
     </div>
 </section>
 
+{% if low_stock_products is not empty or late_orders is not empty %}
+<section class="grid g2" aria-label="Alertes">
+    {% if low_stock_products is not empty %}
+        <article class="card">
+            <h2><span aria-hidden="true">{{ translations.dashboard.icon_stock }}</span> {{ translations.dashboard.low_stock }} ({{ low_stock_products|length }})</h2>
+            <ul>
+                {% for product in low_stock_products %}
+                    <li>{{ product.libelle }} — {{ product.stock_quantity }} / {{ product.low_stock_threshold }}</li>
+                {% endfor %}
+            </ul>
+            <a class="btn sm" href="{{ base_url }}gestion/stock?low=1">{{ translations.dashboard.stock_link }}</a>
+        </article>
+    {% endif %}
+    {% if late_orders is not empty %}
+        <article class="card">
+            <h2><span aria-hidden="true">{{ translations.dashboard.icon_orders }}</span> {{ translations.dashboard.late_orders }} ({{ late_orders|length }})</h2>
+            <ul>
+                {% for order in late_orders %}
+                    <li>Commande #{{ order.id }} — {{ order.date_commande }}</li>
+                {% endfor %}
+            </ul>
+            <a class="btn sm" href="{{ base_url }}commandes?late=1">{{ translations.dashboard.orders_link }}</a>
+        </article>
+    {% endif %}
+</section>
+{% endif %}
+
 <section class="card">
     <h2>Évolution du chiffre d'affaires livré</h2>
     <p class="muted">

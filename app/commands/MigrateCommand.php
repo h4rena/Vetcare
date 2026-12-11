@@ -101,8 +101,8 @@ class MigrateCommand extends AbstractBaseCommand
     /**
      * Pick migration files for the active driver.
      *
-     * - sqlite (default): *.sql excluding *.mysql.sql
-     * - mysql: *.mysql.sql only
+     * - sqlite (default): timestamped *.sql excluding *.mysql.sql
+     * - mysql: timestamped *.mysql.sql only
      *
      * @return array<int,string> Absolute paths, sorted
      */
@@ -120,14 +120,14 @@ class MigrateCommand extends AbstractBaseCommand
             $isMysql = self::isMysqlMigrationName($name);
 
             if ($driver === 'mysql') {
-                if ($isMysql) {
+                if ($isMysql && self::isTimestampedMigrationName($name, true)) {
                     $files[] = $file;
                 }
                 continue;
             }
 
             // sqlite and any other non-mysql default: plain .sql only
-            if (!$isMysql) {
+            if (!$isMysql && self::isTimestampedMigrationName($name)) {
                 $files[] = $file;
             }
         }
@@ -139,6 +139,12 @@ class MigrateCommand extends AbstractBaseCommand
     public static function isMysqlMigrationName(string $basename): bool
     {
         return (bool) preg_match('/\.mysql\.sql$/', $basename);
+    }
+
+    private static function isTimestampedMigrationName(string $basename, bool $mysql = false): bool
+    {
+        $suffix = $mysql ? '\.mysql\.sql' : '\.sql';
+        return (bool) preg_match('/^\d{14}_.+' . $suffix . '$/', $basename);
     }
 
     private function loadAppConfig(string $projectRoot): Config
