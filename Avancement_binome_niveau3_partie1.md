@@ -37,7 +37,7 @@
 | # | Étape | Statut | Date de fin |
 |---|---|---|---|
 | 1 | Mot de passe oublié | Terminé | 11/12/2026 |
-| 2 | Vérification de l'adresse e-mail | À faire | … |
+| 2 | Vérification de l'adresse e-mail | Terminé | 11/12/2026 |
 | 3 | Journal des actions sensibles | À faire | … |
 | 4 | Historique des changements de statut des commandes | À faire | … |
 | 5 | Tests de sécurité de la partie 1 | À faire | … |
@@ -73,16 +73,16 @@ Le jeton donne un acces sensible (changer le mot de passe). S'il expirait tard o
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Champ de suivi de la vérification (par exemple `email_verified_at`) | [ ] | … | … |
-| Lien de vérification envoyé à l'inscription | [ ] | … | … |
-| Renvoi possible du lien | [ ] | … | … |
-| Accès limité tant que l'adresse n'est pas vérifiée | [ ] | … | … |
-| Changement d'adresse : nouvelle adresse vérifiée avant remplacement | [ ] | … | … |
-| Ancienne adresse conservée jusqu'à la confirmation | [ ] | … | … |
+| Champ de suivi de la vérification (par exemple `email_verified_at`) | [x] | 11/12/2026 | les deux |
+| Lien de vérification envoyé à l'inscription | [x] | 11/12/2026 | les deux (simulé via lien flash en dev) |
+| Renvoi possible du lien | [x] | 11/12/2026 | les deux |
+| Accès limité tant que l'adresse n'est pas vérifiée | [x] | 11/12/2026 | les deux |
+| Changement d'adresse : nouvelle adresse vérifiée avant remplacement | [x] | 11/12/2026 | les deux |
+| Ancienne adresse conservée jusqu'à la confirmation | [x] | 11/12/2026 | les deux |
 
 **Règle retenue pour l'accès avant vérification (fonctions bloquées ou non) et justification :**
 
-…
+Un compte non vérifié peut se connecter et accéder à son profil pour renvoyer le lien, mais les routes protégées par rôles (clients, commandes, animaux, dashboard, gestion consultations, utilisateurs, etc.) sont bloquées et redirigent vers le profil avec un message. Cela évite de bloquer complètement l'utilisateur tout en empêchant l'usage des fonctionnalités sensibles avant confirmation de l'e-mail.
 
 ---
 

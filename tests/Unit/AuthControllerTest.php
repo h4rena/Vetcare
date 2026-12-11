@@ -82,7 +82,9 @@ final class AuthControllerTest extends TestCase
                 'role_id' => 2,
                 'role' => 'utilisateur',
                 'mot_de_passe' => password_hash('secret', PASSWORD_DEFAULT),
+                'email_verified_at' => '2026-12-11 00:00:00',
             ]);
+        $model->method('isEmailVerified')->willReturn(true);
         $session = $this->createSession();
 
         (new AuthController($app, $model, $session))->traiterConnexion();
@@ -113,7 +115,9 @@ final class AuthControllerTest extends TestCase
             'role_id' => 1,
             'role' => 'admin',
             'mot_de_passe' => password_hash('secret', PASSWORD_DEFAULT),
+            'email_verified_at' => '2026-12-11 00:00:00',
         ]);
+        $model->method('isEmailVerified')->willReturn(true);
         $session = $this->createSession();
 
         (new AuthController($app, $model, $session))->traiterConnexion();
@@ -143,7 +147,9 @@ final class AuthControllerTest extends TestCase
             'role_id' => 2,
             'role' => 'gestionnaire',
             'mot_de_passe' => password_hash('secret', PASSWORD_DEFAULT),
+            'email_verified_at' => '2026-12-11 00:00:00',
         ]);
+        $model->method('isEmailVerified')->willReturn(true);
         $session = $this->createSession();
 
         (new AuthController($app, $model, $session))->traiterConnexion();
@@ -227,36 +233,35 @@ final class AuthControllerTest extends TestCase
         $controller->profil();
     }
 
-    public function testProfileRequestCannotChangeRole(): void
+    public function testProfileRequestCannotChangeRoleAndEmailChangeRequiresConfirmation(): void
     {
         $db = $this->createDatabase();
-        $db->exec("INSERT INTO role (id, libelle) VALUES (2, 'utilisateur'), (4, 'admin')");
+        $db->exec("INSERT INTO role (id, libelle) VALUES (2, 'utilisateur')");
         $db->exec(
-            "INSERT INTO user (id, role_id, nom, email, mot_de_passe)
-             VALUES (1, 2, 'Ancien', 'ancien@example.test', 'hash')"
+            "INSERT INTO user (id, role_id, nom, email, mot_de_passe, email_verified_at)
+             VALUES (1, 2, 'Ancien', 'ancien@example.test', 'hash', '2026-12-11 00:00:00')"
         );
 
         $app = $this->getMockBuilder(Engine::class)
             ->disableOriginalConstructor()
-            ->addMethods(['redirect', 'request'])
+            ->addMethods(['request', 'response', 'render', 'redirect'])
             ->getMock();
 
         $request = new Request();
-        // Une requête malveillante tente explicitement de changer le rôle.
+        $request->method = 'POST';
         $request->data = new Collection([
-            'csrf_token' => 'valid-token',
             'nom' => 'Nouveau nom',
             'email' => 'nouveau@example.test',
-            'role_id' => '4',
             'role' => 'admin',
+            'role_id' => '1',
+            'csrf_token' => 'token',
         ]);
         $app->method('request')->willReturn($request);
-        $app->expects($this->once())
-            ->method('redirect')
-            ->with('/profil', 303);
+        $app->method('response')->willReturn(new Response());
+        $app->expects($this->once())->method('redirect')->with('/profil', 303);
 
         $session = $this->createSession();
-        $session->set('profile_csrf', 'valid-token');
+        $session->set('profile_csrf', 'token');
         $session->set('user', [
             'id' => 1,
             'nom' => 'Ancien',
@@ -269,13 +274,19 @@ final class AuthControllerTest extends TestCase
 
         $row = $this->fetchUser($db);
         self::assertSame('Nouveau nom', $row['nom']);
-        self::assertSame('nouveau@example.test', $row['email']);
+        self::assertSame('ancien@example.test', $row['email']); // ancienne adresse conservee jusqu'a confirmation
         self::assertSame(2, (int) $row['role_id']);
 
         $sessionUser = $session->get('user');
         self::assertIsArray($sessionUser);
         self::assertSame(2, (int) $sessionUser['role_id']);
         self::assertSame('utilisateur', $sessionUser['role']);
+        self::assertSame('ancien@example.test', $sessionUser['email']);
+
+        $stmt = $db->query("SELECT new_email FROM email_verification WHERE user_id = 1 AND used_at IS NULL");
+        $pending = $stmt === false ? false : $stmt->fetch(PDO::FETCH_ASSOC);
+        self::assertIsArray($pending);
+        self::assertSame('nouveau@example.test', $pending['new_email']);
     }
 
     public function testPasswordChangeRequiresTheCurrentPassword(): void
@@ -283,8 +294,8 @@ final class AuthControllerTest extends TestCase
         $db = $this->createDatabase();
         $db->exec("INSERT INTO role (id, libelle) VALUES (2, 'utilisateur')");
         $db->exec(
-            "INSERT INTO user (id, role_id, nom, email, mot_de_passe)
-             VALUES (1, 2, 'Lea', 'lea@example.test', '" . password_hash('ancien-secret', PASSWORD_DEFAULT) . "')"
+            "INSERT INTO user (id, role_id, nom, email, mot_de_passe, email_verified_at)
+             VALUES (1, 2, 'Lea', 'lea@example.test', '" . password_hash('ancien-secret', PASSWORD_DEFAULT) . "', '2026-12-11 00:00:00')"
         );
 
         $app = $this->getMockBuilder(Engine::class)
@@ -324,8 +335,8 @@ final class AuthControllerTest extends TestCase
         $db = $this->createDatabase();
         $db->exec("INSERT INTO role (id, libelle) VALUES (2, 'utilisateur')");
         $db->exec(
-            "INSERT INTO user (id, role_id, nom, email, mot_de_passe)
-             VALUES (1, 2, 'Lea', 'lea@example.test', '" . password_hash('ancien-secret', PASSWORD_DEFAULT) . "')"
+            "INSERT INTO user (id, role_id, nom, email, mot_de_passe, email_verified_at)
+             VALUES (1, 2, 'Lea', 'lea@example.test', '" . password_hash('ancien-secret', PASSWORD_DEFAULT) . "', '2026-12-11 00:00:00')"
         );
 
         $app = $this->getMockBuilder(Engine::class)
@@ -370,7 +381,28 @@ final class AuthControllerTest extends TestCase
                 role_id INTEGER,
                 nom TEXT,
                 email TEXT,
-                mot_de_passe TEXT
+                mot_de_passe TEXT,
+                email_verified_at TEXT
+            )'
+        );
+        $db->exec(
+            'CREATE TABLE email_verification (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                new_email TEXT,
+                token_hash TEXT NOT NULL,
+                expires_at TEXT NOT NULL,
+                used_at TEXT,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )'
+        );
+        $db->exec(
+            'CREATE TABLE password_reset (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                token_hash TEXT NOT NULL,
+                expires_at TEXT NOT NULL,
+                used_at TEXT
             )'
         );
 
@@ -380,7 +412,7 @@ final class AuthControllerTest extends TestCase
     /** @return array<string, mixed> */
     private function fetchUser(SimplePdo $db): array
     {
-        $stmt = $db->query('SELECT nom, email, role_id, mot_de_passe FROM user WHERE id = 1');
+        $stmt = $db->query('SELECT nom, email, role_id, mot_de_passe, email_verified_at FROM user WHERE id = 1');
         if ($stmt === false) {
             throw new RuntimeException('Requête utilisateur impossible.');
         }

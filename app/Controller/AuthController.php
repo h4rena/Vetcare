@@ -60,7 +60,14 @@ final class AuthController
             'email' => $user['email'],
             'role_id' => $user['role_id'],
             'role' => $role,
+            'email_verified_at' => $user['email_verified_at'] ?? null,
         ]);
+
+        if (!$this->model->isEmailVerified($user)) {
+            $this->setFlash('warning', "Connexion réussie, mais votre adresse e-mail n'est pas encore vérifiée. Certaines fonctionnalités restent bloquées.");
+            $this->app->redirect('/profil');
+            return;
+        }
 
         $this->setFlash('success', 'Connexion réussie. Bienvenue sur VetCare.');
         $this->app->redirect($this->homePathForRole($role));
@@ -120,15 +127,36 @@ final class AuthController
             return;
         }
 
+        $fresh = $this->model->findById($userId);
+        if ($fresh === null) {
+            $this->session->clear();
+            $this->session->regenerate(true);
+            $this->app->redirect('/connexion');
+            return;
+        }
+
         // Seuls le nom et l'e-mail sont lus : aucun champ rôle n'est accepté.
-        $this->model->updateProfile($userId, $values['nom'], $values['email']);
+        $currentEmail = (string) $fresh['email'];
+        $nameChanged = $values['nom'] !== (string) $fresh['nom'];
+        $emailChanged = strcasecmp($values['email'], $currentEmail) !== 0;
+
+        $this->model->updateProfile($userId, $values['nom'], $currentEmail);
 
         $user['nom'] = $values['nom'];
-        $user['email'] = $values['email'];
+        $user['email'] = $currentEmail;
+        $user['email_verified_at'] = $fresh['email_verified_at'] ?? null;
         $this->session->set('user', $user);
         $this->session->delete(self::PROFILE_CSRF_SESSION_KEY);
 
-        $this->setFlash('success', 'Vos informations ont été mises à jour.');
+        if ($emailChanged) {
+            $token = $this->model->createEmailVerification($userId, $values['email']);
+            $this->setFlash('success', "Nom mis à jour. Un lien de vérification a été généré pour confirmer la nouvelle adresse e-mail. L'ancienne adresse reste active tant que la nouvelle n'est pas confirmée.");
+            $this->setFlashLink('/verification-email/' . $token, "Confirmer la nouvelle adresse e-mail");
+            $this->app->redirect('/profil', 303);
+            return;
+        }
+
+        $this->setFlash('success', $nameChanged ? 'Vos informations ont été mises à jour.' : 'Aucune modification détectée.');
         $this->app->redirect('/profil', 303);
     }
 
@@ -223,9 +251,11 @@ final class AuthController
             return;
         }
 
-        $this->model->createUser($nom, $email, $motDePasse);
+        $userId = $this->model->createUser($nom, $email, $motDePasse);
+        $token = $this->model->createEmailVerification($userId);
 
-        $this->setFlash('success', 'Votre compte a été créé. Vous pouvez maintenant vous connecter.');
+        $this->setFlash('success', "Votre compte a été créé. Vérifiez votre adresse e-mail avant d'accéder aux fonctionnalités réservées.");
+        $this->setFlashLink('/verification-email/' . $token, "Vérifier mon adresse e-mail");
         $this->app->redirect('/connexion');
     }
 
@@ -312,6 +342,93 @@ final class AuthController
 
         $this->setFlash('success', 'Votre mot de passe a été modifié. Vous pouvez vous connecter.');
         $this->app->redirect('/connexion');
+    }
+
+    public function verifierEmail(string $token): void
+    {
+        $result = $this->model->consumeEmailVerification($token);
+
+        if ($result === 'not_found' || $result === 'invalid') {
+            $this->setFlash('error', "Ce lien de vérification est invalide ou a expiré.");
+            $this->app->redirect('/connexion');
+            return;
+        }
+
+        if ($result === 'email_taken') {
+            $this->setFlash('error', "Cette adresse e-mail est déjà utilisée. Demandez un nouveau changement depuis votre profil.");
+            $this->app->redirect('/profil');
+            return;
+        }
+
+        $this->refreshSessionUser();
+
+        if ($result === 'email_changed') {
+            $this->setFlash('success', 'Votre nouvelle adresse e-mail a été confirmée.');
+        } else {
+            $this->setFlash('success', 'Votre adresse e-mail est vérifiée. Merci.');
+        }
+
+        $this->app->redirect($this->session->get('user') ? '/profil' : '/connexion', 303);
+    }
+
+    public function renvoyerVerification(): void
+    {
+        $user = $this->currentUser();
+        if ($user === null) {
+            $this->app->redirect('/connexion');
+            return;
+        }
+
+        if (!$this->hasValidCsrfToken()) {
+            $this->setFlash('error', 'Le formulaire a expiré. Veuillez réessayer.');
+            $this->app->redirect('/profil', 303);
+            return;
+        }
+
+        $fresh = $this->model->findById((int) $user['id']);
+        if ($fresh === null) {
+            $this->app->redirect('/connexion');
+            return;
+        }
+
+        if ($this->model->isEmailVerified($fresh)) {
+            $pending = $this->model->findPendingEmailChange((int) $fresh['id']);
+            if ($pending !== null && is_string($pending['new_email'] ?? null)) {
+                $token = $this->model->createEmailVerification((int) $fresh['id'], (string) $pending['new_email']);
+                $this->setFlash('success', "Un nouveau lien de confirmation a été généré pour la nouvelle adresse e-mail.");
+                $this->setFlashLink('/verification-email/' . $token, "Confirmer la nouvelle adresse e-mail");
+                $this->app->redirect('/profil', 303);
+                return;
+            }
+            $this->setFlash('success', 'Votre adresse e-mail est déjà vérifiée.');
+            $this->app->redirect('/profil', 303);
+            return;
+        }
+
+        $token = $this->model->createEmailVerification((int) $fresh['id']);
+        $this->setFlash('success', "Un nouveau lien de vérification a été généré.");
+        $this->setFlashLink('/verification-email/' . $token, "Vérifier mon adresse e-mail");
+        $this->app->redirect('/profil', 303);
+    }
+
+    private function refreshSessionUser(): void
+    {
+        $user = $this->currentUser();
+        if ($user === null) {
+            return;
+        }
+        $fresh = $this->model->findById((int) $user['id']);
+        if ($fresh === null) {
+            return;
+        }
+        $this->session->set('user', [
+            'id' => $fresh['id'],
+            'nom' => $fresh['nom'],
+            'email' => $fresh['email'],
+            'role_id' => $fresh['role_id'],
+            'role' => (string) ($fresh['role'] ?? ''),
+            'email_verified_at' => $fresh['email_verified_at'] ?? null,
+        ]);
     }
 
     /** @return array<string, mixed>|null */
@@ -413,10 +530,20 @@ final class AuthController
             $this->app->response()->status($status);
         }
 
+        $pending = null;
+        $current = $this->currentUser();
+        if (is_array($current) && isset($current['id'])) {
+            $pendingRow = $this->model->findPendingEmailChange((int) $current['id']);
+            if (is_array($pendingRow) && is_string($pendingRow['new_email'] ?? null)) {
+                $pending = $pendingRow['new_email'];
+            }
+        }
+
         $this->app->render('auth/profil', [
             'values' => $values,
             'errors' => $errors,
             'password_errors' => $passwordErrors,
+            'pending_email' => $pending,
             'flash' => $this->pullFlash(),
             'csrf_token' => $this->csrfToken(),
         ]);

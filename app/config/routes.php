@@ -92,6 +92,9 @@ $router->group('', function (Router $router) use ($config) {
         $router->get('/reinitialisation/@token', [AuthController::class, 'reinitialiser']);
         $router->post('/reinitialisation', [AuthController::class, 'traiterReinitialisation']);
 
+        $router->get('/verification-email/@token', [AuthController::class, 'verifierEmail']);
+        $router->post('/verification-email/renvoyer', [AuthController::class, 'renvoyerVerification']);
+
         // Profil du compte connecté
         $router->get('/profil', [AuthController::class, 'profil']);
         $router->post('/profil', [AuthController::class, 'traiterProfil']);

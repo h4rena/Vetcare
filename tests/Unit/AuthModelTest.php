@@ -113,7 +113,7 @@ final class AuthModelTest extends TestCase
     {
         $db = $this->createDatabase();
         $db->exec("INSERT INTO role (id, libelle) VALUES (2, 'utilisateur'), (4, 'admin')");
-        $db->exec("INSERT INTO user (id, role_id, nom, email, mot_de_passe) VALUES (1, 2, 'Lea', 'lea@example.test', 'hash')");
+        $db->exec("INSERT INTO user (id, role_id, nom, email, mot_de_passe, email_verified_at) VALUES (1, 2, 'Lea', 'lea@example.test', 'hash', NULL)");
         $model = new AuthModel($db);
 
         self::assertSame('updated', $model->bootstrapFirstAdmin('lea@example.test'));
@@ -121,6 +121,40 @@ final class AuthModelTest extends TestCase
         $user = $model->findById(1);
         self::assertNotNull($user);
         self::assertSame('admin', $user['role']);
+    }
+
+    public function testEmailVerificationTokenCanBeConsumedOnce(): void
+    {
+        $db = $this->createDatabase();
+        $db->exec("INSERT INTO role (id, libelle) VALUES (2, 'utilisateur')");
+        $db->exec("INSERT INTO user (id, role_id, nom, email, mot_de_passe, email_verified_at) VALUES (1, 2, 'Lea', 'lea@example.test', 'hash', NULL)");
+        $model = new AuthModel($db);
+
+        $token = $model->createEmailVerification(1);
+        self::assertSame('verified', $model->consumeEmailVerification($token));
+        self::assertSame('not_found', $model->consumeEmailVerification($token));
+
+        $user = $model->findById(1);
+        self::assertNotNull($user);
+        self::assertNotEmpty($user['email_verified_at']);
+    }
+
+    public function testPendingEmailChangeKeepsOldEmailUntilConfirmed(): void
+    {
+        $db = $this->createDatabase();
+        $db->exec("INSERT INTO role (id, libelle) VALUES (2, 'utilisateur')");
+        $db->exec("INSERT INTO user (id, role_id, nom, email, mot_de_passe, email_verified_at) VALUES (1, 2, 'Lea', 'old@example.test', 'hash', '2026-12-11 00:00:00')");
+        $model = new AuthModel($db);
+
+        $token = $model->createEmailVerification(1, 'new@example.test');
+        $before = $model->findById(1);
+        self::assertNotNull($before);
+        self::assertSame('old@example.test', $before['email']);
+
+        self::assertSame('email_changed', $model->consumeEmailVerification($token));
+        $after = $model->findById(1);
+        self::assertNotNull($after);
+        self::assertSame('new@example.test', $after['email']);
     }
 
     private function createDatabase(): SimplePdo
@@ -133,7 +167,19 @@ final class AuthModelTest extends TestCase
                 role_id INTEGER,
                 nom TEXT,
                 email TEXT,
-                mot_de_passe TEXT
+                mot_de_passe TEXT,
+                email_verified_at TEXT
+            )'
+        );
+        $db->exec(
+            'CREATE TABLE email_verification (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                new_email TEXT,
+                token_hash TEXT NOT NULL,
+                expires_at TEXT NOT NULL,
+                used_at TEXT,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             )'
         );
 

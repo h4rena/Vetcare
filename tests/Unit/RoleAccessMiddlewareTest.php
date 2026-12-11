@@ -24,6 +24,29 @@ final class RoleAccessMiddlewareTest extends TestCase
         $this->assertForbidden(ListAccessMiddleware::class, null);
     }
 
+    public function testUnverifiedEmailIsRedirectedToProfile(): void
+    {
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['redirect', 'halt'])
+            ->getMock();
+        $session = new Session(['test_mode' => true, 'auto_commit' => false]);
+        $session->set('user', ['id' => 1, 'role' => 'admin']);
+        $twig = $this->createMock(Environment::class);
+        $twig->expects($this->never())->method('render');
+        $app->expects($this->once())->method('redirect')->with('/profil', 303);
+        $app->expects($this->once())->method('halt')->with(303, '');
+
+        $authModel = $this->createMock(AuthModel::class);
+        $authModel->expects($this->once())->method('findById')->with(1)->willReturn([
+            'id' => 1, 'role' => 'admin', 'email' => 'a@example.test', 'nom' => 'A', 'role_id' => 1, 'email_verified_at' => null,
+        ]);
+        $authModel->method('isEmailVerified')->willReturn(false);
+
+        $middleware = new AdminAccessMiddleware($app, $session, $twig, $authModel);
+        $middleware->before([]);
+    }
+
     public function testCustomerAndOrderAccessIsRestrictedToManagerAndAdmin(): void
     {
         $this->assertForbidden(ManagerAccessMiddleware::class, 'utilisateur');
@@ -56,7 +79,8 @@ final class RoleAccessMiddlewareTest extends TestCase
         $authModel->expects($this->once())
             ->method('findById')
             ->with(1)
-            ->willReturn(['id' => 1, 'role' => 'utilisateur']);
+            ->willReturn(['id' => 1, 'role' => 'utilisateur', 'email' => 'u@example.test', 'nom' => 'U', 'role_id' => 2, 'email_verified_at' => '2026-12-11 00:00:00']);
+        $authModel->method('isEmailVerified')->willReturn(true);
         $twig = new Environment(new \Twig\Loader\FilesystemLoader(__DIR__ . '/../../app/views'));
 
         (new AdminAccessMiddleware($app, $session, $twig, $authModel))->before([]);
@@ -106,7 +130,8 @@ final class RoleAccessMiddlewareTest extends TestCase
             $authModel->expects($this->once())
                 ->method('findById')
                 ->with(1)
-                ->willReturn(['id' => 1, 'role' => $role]);
+                ->willReturn(['id' => 1, 'role' => $role, 'email' => 'u@example.test', 'nom' => 'U', 'role_id' => 1, 'email_verified_at' => '2026-12-11 00:00:00']);
+            $authModel->method('isEmailVerified')->willReturn(true);
         } else {
             $authModel->expects($this->never())->method('findById');
         }
