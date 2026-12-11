@@ -107,4 +107,48 @@ class ProductModel
 
         return $product === false ? null : $product;
     }
+
+    /**
+     * @param array<int, int> $quantities Product ID => quantity.
+     * @return list<array<string, mixed>>
+     */
+    public function cartItems(array $quantities): array
+    {
+        if ($quantities === []) {
+            return [];
+        }
+
+        $placeholders = [];
+        $params = [];
+        foreach (array_keys($quantities) as $index => $productId) {
+            $placeholder = ':product' . $index;
+            $placeholders[] = $placeholder;
+            $params[$placeholder] = $productId;
+        }
+
+        $statement = $this->db->prepare(
+            'SELECT p.id, p.libelle, p.prix_unitaire, p.image, c.libelle AS categorie'
+                . ' FROM product p LEFT JOIN category c ON c.id = p.id_category'
+                . ' WHERE p.id IN (' . implode(', ', $placeholders) . ') ORDER BY p.libelle ASC'
+        );
+        $statement->execute($params);
+        /** @var list<array{id: int|string, libelle: string, prix_unitaire: int|float|string, image: string|null, categorie: string|null}> $rows */
+        $rows = $statement->fetchAll(PDO::FETCH_ASSOC);
+
+        return array_map(static function (array $row) use ($quantities): array {
+            $id = (int) $row['id'];
+            $price = (float) $row['prix_unitaire'];
+            $quantity = $quantities[$id];
+
+            return [
+                'id' => $id,
+                'libelle' => $row['libelle'],
+                'prix_unitaire' => $price,
+                'image' => $row['image'],
+                'categorie' => $row['categorie'],
+                'quantity' => $quantity,
+                'subtotal' => $price * $quantity,
+            ];
+        }, $rows);
+    }
 }

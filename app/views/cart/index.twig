@@ -1,0 +1,64 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Mon panier — VetCare{% endblock %}
+
+{% block body %}
+{% include 'partial/breadcrumbs.twig' with {breadcrumbs: [
+    {label: 'Accueil', url: '/'},
+    {label: 'Produits', url: '/produits'},
+    {label: 'Mon panier'}
+]} only %}
+
+<section class="card">
+    <span class="eyebrow">Boutique</span>
+    <h1>Mon panier</h1>
+    {% include 'partial/flash.twig' with {flash: flash} only %}
+
+    {% if items is empty %}
+        <p class="muted">Votre panier est vide. Parcourez la boutique pour trouver les produits de vos compagnons.</p>
+        <div class="actions">
+            <a class="btn" href="{{ base_url }}produits">Voir les produits</a>
+        </div>
+    {% else %}
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr><th>Produit</th><th>Prix unitaire</th><th>Quantité</th><th>Sous-total</th><th>Actions</th></tr>
+                </thead>
+                <tbody>
+                    {% for item in items %}
+                        <tr>
+                            <td><a href="{{ base_url }}produits/{{ item.id }}">{{ item.libelle }}</a></td>
+                            <td>{{ item.prix_unitaire|number_format(0, ',', ' ') }} Ar</td>
+                            <td>
+                                <form action="{{ base_url }}panier/{{ item.id }}/quantite" method="post" class="form-inline" data-loading>
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                    <label class="sr-only" for="quantity-{{ item.id }}">Quantité de {{ item.libelle }}</label>
+                                    <input class="input cart-quantity" type="number" id="quantity-{{ item.id }}" name="quantity" min="1" max="999" value="{{ item.quantity }}" required>
+                                    <button type="submit" class="btn sm ghost">Mettre à jour</button>
+                                </form>
+                            </td>
+                            <td>{{ item.subtotal|number_format(0, ',', ' ') }} Ar</td>
+                            <td>
+                                <form action="{{ base_url }}panier/{{ item.id }}/retirer" method="post" data-loading>
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                    <button type="submit" class="btn sm danger">Retirer</button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="cart-total">
+            <strong>Total</strong>
+            <strong>{{ total|number_format(0, ',', ' ') }} Ar</strong>
+        </div>
+        <div class="actions">
+            <a class="btn ghost" href="{{ base_url }}produits">Continuer mes achats</a>
+            <a class="btn" href="{{ base_url }}panier/commande">Passer la commande</a>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

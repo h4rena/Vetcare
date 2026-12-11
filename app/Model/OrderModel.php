@@ -263,6 +263,128 @@ class OrderModel
     }
 
     /**
+     * @param array{nom: string, prenom: string, num: string, adresse: string, email: string} $customer
+     * @param array<int, int> $items Product ID => quantity.
+     */
+    public function createCheckoutOrder(?int $userId, array $customer, array $items): ?int
+    {
+        if ($items === []) {
+            return null;
+        }
+
+        foreach ($items as $productId => $quantity) {
+            if ($productId < 1 || $quantity < 1 || $quantity > 999) {
+                return null;
+            }
+        }
+
+        $this->db->beginTransaction();
+
+        try {
+            $customerId = null;
+            if ($userId !== null) {
+                $existingCustomer = $this->db->prepare(
+                    'SELECT id FROM customer WHERE user_id = :user_id AND deleted_at IS NULL'
+                );
+                $existingCustomer->execute([':user_id' => $userId]);
+                $existingId = $existingCustomer->fetchColumn();
+                if ($existingId !== false) {
+                    $customerId = (int) $existingId;
+                    $updateCustomer = $this->db->prepare(
+                        'UPDATE customer SET nom = :nom, prenom = :prenom, num = :num, adresse = :adresse,'
+                            . ' email = :email WHERE id = :id'
+                    );
+                    $updateCustomer->execute([
+                        ':id' => $customerId,
+                        ':nom' => $customer['nom'],
+                        ':prenom' => $customer['prenom'],
+                        ':num' => $customer['num'],
+                        ':adresse' => $customer['adresse'],
+                        ':email' => $customer['email'],
+                    ]);
+                }
+            }
+
+            if ($customerId === null) {
+                $insertCustomer = $this->db->prepare(
+                    'INSERT INTO customer (nom, prenom, num, adresse, email, user_id)'
+                        . ' VALUES (:nom, :prenom, :num, :adresse, :email, :user_id)'
+                );
+                $insertCustomer->execute([
+                    ':nom' => $customer['nom'],
+                    ':prenom' => $customer['prenom'],
+                    ':num' => $customer['num'],
+                    ':adresse' => $customer['adresse'],
+                    ':email' => $customer['email'],
+                    ':user_id' => $userId,
+                ]);
+                $customerId = (int) $this->db->lastInsertId();
+            }
+
+            $prices = [];
+            $product = $this->db->prepare('SELECT prix_unitaire FROM product WHERE id = :id');
+            foreach ($items as $productId => $quantity) {
+                $product->execute([':id' => $productId]);
+                $price = $product->fetchColumn();
+                if ($price === false) {
+                    $this->db->rollBack();
+                    return null;
+                }
+                $prices[$productId] = (float) $price;
+            }
+
+            $order = $this->db->prepare(
+                'INSERT INTO orders (id_customer, date_commande, status)'
+                    . ' VALUES (:customer, :date, :status)'
+            );
+            $order->execute([
+                ':customer' => $customerId,
+                ':date' => date('Y-m-d'),
+                ':status' => 'en cours',
+            ]);
+            $orderId = (int) $this->db->lastInsertId();
+
+            $line = $this->db->prepare(
+                'INSERT INTO order_line (id_order, id_product, quantite, prix_unitaire, sous_total)'
+                    . ' VALUES (:order, :product, :quantity, :price, :subtotal)'
+            );
+            foreach ($items as $productId => $quantity) {
+                $price = $prices[$productId];
+                $line->execute([
+                    ':order' => $orderId,
+                    ':product' => $productId,
+                    ':quantity' => $quantity,
+                    ':price' => $price,
+                    ':subtotal' => $price * $quantity,
+                ]);
+            }
+
+            $this->db->commit();
+
+            return $orderId;
+        } catch (\Throwable $exception) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $exception;
+        }
+    }
+
+    /** @return array{nom: string, prenom: string, num: string, adresse: string}|null */
+    public function customerForUser(int $userId): ?array
+    {
+        $statement = $this->db->prepare(
+            'SELECT nom, prenom, num, adresse FROM customer'
+                . ' WHERE user_id = :user_id AND deleted_at IS NULL'
+        );
+        $statement->execute([':user_id' => $userId]);
+        /** @var array{nom: string, prenom: string, num: string, adresse: string}|false $customer */
+        $customer = $statement->fetch(PDO::FETCH_ASSOC);
+
+        return $customer === false ? null : $customer;
+    }
+
+    /**
      * Retourne une page de commandes.
      *
      * page 1 → OFFSET 0  (commandes 1 à 20)
