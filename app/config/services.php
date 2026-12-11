@@ -114,7 +114,17 @@ if (PHP_SAPI === 'cli') {
 }
 $session = new Session($sessionOptions);
 $sessionUser = $session->get('user');
+$cartCount = 0;
+$cartItems = $session->get('cart_items');
+if (is_array($cartItems)) {
+    foreach ($cartItems as $quantity) {
+        if (is_int($quantity) && $quantity > 0) {
+            $cartCount += $quantity;
+        }
+    }
+}
 $twig->addGlobal('utilisateur', $sessionUser);
+$twig->addGlobal('cart_count', $cartCount);
 
 // Badge « demandes en attente » pour les gestionnaires et admins.
 $pendingConsultations = 0;

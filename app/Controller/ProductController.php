@@ -7,12 +7,14 @@ namespace App\Controller;
 use App\Model\ProductModel;
 use App\Utils\ListQuery;
 use flight\Engine;
+use flight\Session;
 
 class ProductController
 {
     public function __construct(
         private Engine $app,
         private ProductModel $model,
+        private Session $session,
     ) {}
 
     public function index(): void
@@ -28,6 +30,7 @@ class ProductController
 
         $result = $this->model->getProduct($query, $category);
         $result['categories'] = $this->model->categories();
+        $result['csrf_token'] = $this->csrfToken();
 
         $this->app->render('products/index', $result);
     }
@@ -45,6 +48,20 @@ class ProductController
             return;
         }
 
-        $this->app->render('products/show', ['product' => $product]);
+        $this->app->render('products/show', [
+            'product' => $product,
+            'csrf_token' => $this->csrfToken(),
+        ]);
+    }
+
+    private function csrfToken(): string
+    {
+        $token = $this->session->get(CartController::CSRF_SESSION_KEY);
+        if (!is_string($token) || $token === '') {
+            $token = bin2hex(random_bytes(32));
+            $this->session->set(CartController::CSRF_SESSION_KEY, $token);
+        }
+
+        return $token;
     }
 }

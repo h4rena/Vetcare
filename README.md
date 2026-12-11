@@ -12,7 +12,8 @@ Le projet permet de gérer les clients, les animaux, les produits et les command
 - Rôles : `utilisateur`, `gestionnaire`, `admin` (avec contrôle d'accès sur les routes sensibles)
 - Clients : liste paginée/recherchable/triable, détail, création, modification, suppression (selon droits)
 - Animaux : liste paginée/recherchable/triable, suppression logique/définitive selon droits
-- Produits : liste paginée avec recherche/tri/filtre catégorie, fiche détail produit
+- Produits : liste paginée avec recherche/tri/filtre catégorie, fiche détail produit et ajout au panier
+- Boutique : panier de session, modification des quantités et commande publique avec coordonnées de livraison
 - Commandes : liste paginée avec recherche/tri/filtre statut, création de commande, suppression selon droits
 - Dashboard admin : indicateurs et graphique de chiffre d'affaires sur période
 - Consultation publique : formulaire de demande de consultation
@@ -144,11 +145,16 @@ Rôles actuels (résumé) :
 - `/consultations` : demande de consultation (public)
 - `/clients` : liste clients (gestionnaire/admin)
 - `/produits` : liste produits
+- `/panier` : panier et validation de commande (compte non obligatoire)
 - `/commandes` : liste commandes (gestionnaire/admin)
 - `/animaux` : liste animaux (utilisateur/gestionnaire/admin)
 - `/dashboard` : tableau de bord (admin)
 - `/utilisateurs` : gestion des rôles (admin)
 - `/profil` : profil utilisateur connecté
+
+### Boutique et commandes clients
+
+Les produits peuvent être ajoutés au panier sans compte. À la validation, un client renseigne son nom, son e-mail, son téléphone et son adresse. Un utilisateur connecté retrouve son nom et son e-mail de compte ainsi que les coordonnées d’une fiche client déjà liée; il peut compléter les coordonnées de livraison lors de sa commande. La commande est transmise à la clinique avec le statut « en cours »; le paiement est organisé ensuite avec la clinique, aucun paiement en ligne n’étant configuré.
 
 ---
 

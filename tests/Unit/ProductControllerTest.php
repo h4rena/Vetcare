@@ -10,6 +10,7 @@ use App\Utils\ListQuery;
 use flight\Engine;
 use flight\net\Response;
 use flight\net\Request;
+use flight\Session;
 use PHPUnit\Framework\TestCase;
 
 final class ProductControllerTest extends TestCase
@@ -69,7 +70,7 @@ final class ProductControllerTest extends TestCase
                     && $data['categories'] === $categories;
             }));
 
-        $controller = new ProductController($app, $model);
+        $controller = new ProductController($app, $model, $this->createSession());
         $controller->index();
     }
 
@@ -85,9 +86,11 @@ final class ProductControllerTest extends TestCase
         $model->expects($this->once())->method('detail')->with(4)->willReturn($product);
         $app->expects($this->once())
             ->method('render')
-            ->with('products/show', ['product' => $product]);
+            ->with('products/show', $this->callback(static function (array $data) use ($product): bool {
+                return $data['product'] === $product && is_string($data['csrf_token']);
+            }));
 
-        (new ProductController($app, $model))->show('4');
+        (new ProductController($app, $model, $this->createSession()))->show('4');
     }
 
     public function testShowRendersNotFoundPageWhenProductDoesNotExist(): void
@@ -104,6 +107,11 @@ final class ProductControllerTest extends TestCase
         $model = $this->createMock(ProductModel::class);
         $model->expects($this->once())->method('detail')->with(404)->willReturn(null);
 
-        (new ProductController($app, $model))->show('404');
+        (new ProductController($app, $model, $this->createSession()))->show('404');
+    }
+
+    private function createSession(): Session
+    {
+        return new Session(['test_mode' => true, 'auto_commit' => false]);
     }
 }

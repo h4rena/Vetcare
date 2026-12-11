@@ -107,4 +107,95 @@ final class OrderModelTest extends TestCase
         $statement->execute();
         self::assertSame(0, (int) $statement->fetchColumn());
     }
+
+    public function testCheckoutCreatesCustomerAndOneOrderLinePerCartProduct(): void
+    {
+        $db = $this->checkoutDatabase();
+        $db->exec("INSERT INTO product (id, prix_unitaire) VALUES (5, 12000), (6, 2500)");
+
+        $orderId = (new OrderModel($db))->createCheckoutOrder(null, [
+            'nom' => 'Martin',
+            'prenom' => 'Lea',
+            'num' => '0123456789',
+            'adresse' => 'Rue des Fleurs',
+            'email' => 'lea@example.com',
+        ], [5 => 2, 6 => 3]);
+
+        self::assertSame(1, $orderId);
+        $statement = $db->prepare('SELECT nom, prenom, num, adresse, email, user_id FROM customer');
+        $statement->execute();
+        self::assertSame(
+            ['Martin', 'Lea', '0123456789', 'Rue des Fleurs', 'lea@example.com', null],
+            array_values($statement->fetch(\PDO::FETCH_ASSOC))
+        );
+        $statement = $db->prepare(
+            'SELECT id_product, quantite, prix_unitaire, sous_total FROM order_line ORDER BY id_product'
+        );
+        $statement->execute();
+        self::assertSame(
+            [[5, 2, 12000, 24000], [6, 3, 2500, 7500]],
+            array_map('array_values', $statement->fetchAll(\PDO::FETCH_ASSOC))
+        );
+    }
+
+    public function testCheckoutRollsBackCustomerWhenAnyCartProductIsMissing(): void
+    {
+        $db = $this->checkoutDatabase();
+        $db->exec("INSERT INTO product (id, prix_unitaire) VALUES (5, 12000)");
+
+        self::assertNull((new OrderModel($db))->createCheckoutOrder(null, [
+            'nom' => 'Martin',
+            'prenom' => '',
+            'num' => '0123456789',
+            'adresse' => 'Rue des Fleurs',
+            'email' => 'lea@example.com',
+        ], [5 => 1, 999 => 1]));
+
+        foreach (['customer', 'orders', 'order_line'] as $table) {
+            $statement = $db->prepare('SELECT COUNT(*) FROM ' . $table);
+            $statement->execute();
+            self::assertSame(0, (int) $statement->fetchColumn());
+        }
+    }
+
+    public function testCheckoutReusesTheCustomerLinkedToTheSignedInUser(): void
+    {
+        $db = $this->checkoutDatabase();
+        $db->exec('INSERT INTO customer (id, nom, prenom, num, adresse, email, user_id) VALUES'
+            . " (10, 'Martin', 'Lea', '0100', 'Ancienne adresse', 'old@example.com', 7)");
+        $db->exec('INSERT INTO product (id, prix_unitaire) VALUES (5, 12000)');
+
+        $orderId = (new OrderModel($db))->createCheckoutOrder(7, [
+            'nom' => 'Martin',
+            'prenom' => 'Lea',
+            'num' => '0199',
+            'adresse' => 'Nouvelle adresse',
+            'email' => 'lea@example.com',
+        ], [5 => 1]);
+
+        self::assertSame(1, $orderId);
+        $statement = $db->prepare('SELECT COUNT(*) FROM customer');
+        $statement->execute();
+        self::assertSame(1, (int) $statement->fetchColumn());
+        $statement = $db->prepare('SELECT num, adresse, email FROM customer WHERE id = 10');
+        $statement->execute();
+        self::assertSame(
+            ['0199', 'Nouvelle adresse', 'lea@example.com'],
+            array_values($statement->fetch(\PDO::FETCH_ASSOC))
+        );
+    }
+
+    private function checkoutDatabase(): SimplePdo
+    {
+        $db = new SimplePdo('sqlite::memory:');
+        $db->exec('CREATE TABLE customer (id INTEGER PRIMARY KEY AUTOINCREMENT, nom TEXT, prenom TEXT,'
+            . ' num TEXT, adresse TEXT, email TEXT, user_id INTEGER, deleted_at TEXT)');
+        $db->exec('CREATE TABLE product (id INTEGER PRIMARY KEY, prix_unitaire DECIMAL(10, 2))');
+        $db->exec('CREATE TABLE orders (id INTEGER PRIMARY KEY AUTOINCREMENT, id_customer INTEGER,'
+            . ' date_commande TEXT, status TEXT)');
+        $db->exec('CREATE TABLE order_line (id INTEGER PRIMARY KEY AUTOINCREMENT, id_order INTEGER,'
+            . ' id_product INTEGER, quantite INTEGER, prix_unitaire DECIMAL(10, 2), sous_total DECIMAL(10, 2))');
+
+        return $db;
+    }
 }

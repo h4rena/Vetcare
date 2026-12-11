@@ -33,6 +33,12 @@
         </ul>
         <div class="actions">
             <a class="btn ghost" href="{{ base_url }}produits">← Retour au catalogue</a>
+            <form action="{{ base_url }}panier/ajouter/{{ product.id }}" method="post" data-loading>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <label for="quantity">Quantité</label>
+                <input class="input" type="number" id="quantity" name="quantity" min="1" max="999" value="1" required>
+                <button type="submit" class="btn">Ajouter au panier</button>
+            </form>
         </div>
     </div>
 </div>
