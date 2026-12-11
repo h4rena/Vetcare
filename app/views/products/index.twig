@@ -102,6 +102,11 @@
                                 <div class="muted">{{ p.description|length > 90 ? p.description|slice(0, 90) ~ '…' : p.description }}</div>
                             {% endif %}
                             <div class="price">{{ p.prix_unitaire|number_format(0, ',', ' ') }} Ar</div>
+                            <form action="{{ base_url }}panier/ajouter/{{ p.id }}" method="post" data-loading>
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                <input type="hidden" name="quantity" value="1">
+                                <button type="submit" class="btn sm btn-block">Ajouter au panier</button>
+                            </form>
                         </div>
                     </article>
                 {% endfor %}
