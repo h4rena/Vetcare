@@ -277,8 +277,8 @@ Une ligne par séance de travail.
 
 | Membre | Principales contributions |
 |---|---|
-| Membre 1 (ETU003958) | Routes/contrôleurs/modèles, intégration auth, listes paginées, dashboard, design VetCare, corrections techniques |
-| Membre 2 (ETU003945) | Cahier des charges, modèle de données, tests fonctionnels, vérification des scénarios et contenus de suivi |
+| Membre 1 (ETU003958) | Cahier des charges, Routes/contrôleurs/modèles, intégration auth, listes paginées, dashboard, design VetCare, corrections techniques |
+| Membre 2 (ETU003945) | Cahier des charges, modèle de données,listes paginées, tests fonctionnels,design VetCare, corrections techniques, vérification des scénarios et contenus de suivi |
 
 ---
 
