@@ -18,3 +18,4 @@
 # Local SQLite database
 /database/
 /storage/product-images/
+database/veto.db
