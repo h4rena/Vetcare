@@ -7,6 +7,8 @@ namespace App\Controller;
 use App\Model\OrderModel;
 use flight\Engine;
 
+use Flight;
+
 class CommandeControllerV1
 {
     public function __construct(
@@ -20,9 +22,13 @@ class CommandeControllerV1
         Flight::json($liste);
     }
 
-    public static function lire(int $id): void
+    public function lire(int $id): void
     {
-        // TODO : trouver la commande, répondre 200 avec l'objet
-        //        ou 404 si elle n'existe pas (voir partie 3)
+        $commande = $this->model->findById($id);
+        if($commande === null) {
+            $this->app->json(['error' => 'commande introuvable'], 404);
+            return;
+        }
+        $this->app->json($commande,200);
     }
 }

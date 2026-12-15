@@ -83,5 +83,6 @@ require __DIR__ . $ds . 'services.php';
 
 $router = $app->router();
 require __DIR__ . $ds . 'routes.php';
+require __DIR__ . $ds . '..' . $ds . 'api' . $ds . 'routes.php';
 
 $app->start();

@@ -509,11 +509,13 @@ class OrderModel
         return $statement->rowCount() > 0 ? 'deleted' : 'not_found';
     }
 
-    public function lister(): array
+    public static function lister(): array
     {
-        $pdo = $this->db->prepare('SELECT * FROM commandes ORDER BY id');
+        $pdo = self::$db->prepare('SELECT * FROM orders ORDER BY id');
         $pdo->execute();
         $result = $pdo->fetchAll(PDO::FETCH_ASSOC);
         return $result;
     }
+
+
 }
