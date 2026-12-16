@@ -117,9 +117,8 @@ CREATE TABLE order_status_history (
 CREATE TABLE orders (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     id_customer INTEGER NOT NULL,
-    date_commande DATE NOT NULL,
-    status VARCHAR(20) CHECK (status IN ('en cours', 'expédiée', 'livrée', 'annulée')) NOT NULL,
-    deleted_at TEXT NULL,
+    date_commande TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'en attente',
     FOREIGN KEY (id_customer) REFERENCES customer(id)
 );
 
