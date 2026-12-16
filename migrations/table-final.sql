@@ -124,6 +124,14 @@ CREATE TABLE orders (
     FOREIGN KEY (id_customer) REFERENCES customer(id)
 );
 
+CREATE TABLE commandes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    client TEXT NOT NULL,
+    montant INTEGER NOT NULL,
+    statut TEXT NOT NULL DEFAULT 'en_attente',
+    date_cmd TEXT NOT NULL
+);
+
 CREATE TABLE password_reset (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER NOT NULL,
