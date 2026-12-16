@@ -26,3 +26,10 @@
 */
 $ds = DIRECTORY_SEPARATOR;
 require(__DIR__. $ds . '..' . $ds . 'app' . $ds . 'config' . $ds . 'bootstrap.php');
+
+$apiRoutes = dirname(__DIR__) . $ds . 'app' . $ds . 'api' . $ds . 'routes.php';
+if (file_exists($apiRoutes)) {
+    require $apiRoutes;
+}
+
+Flight::app()->start();
