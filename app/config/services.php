@@ -14,6 +14,7 @@
  * the raw array and no $app. Skip full wiring in that CLI context.
  */
 
+use App\Middleware\ApiVersionMiddleware;
 use App\Utils\Config;
 use App\Utils\DatabaseFactory;
 use App\Utils\Translations;
@@ -31,6 +32,13 @@ use Twig\Loader\FilesystemLoader;
 if (!isset($app) || !($app instanceof Engine) || !($config instanceof Config)) {
     return;
 }
+
+// ---------------------------------------------------------------------------
+// Current API version — one header on every response (web, API, 404 and 500)
+// ---------------------------------------------------------------------------
+$app->before('start', static function () use ($app): void {
+    (new ApiVersionMiddleware($app))->before([]);
+});
 
 // ---------------------------------------------------------------------------
 // Tracy

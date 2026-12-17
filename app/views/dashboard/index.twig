@@ -110,7 +110,7 @@
     {% if has_chart_data %}
         <svg viewBox="0 0 620 230" role="img" aria-labelledby="revenue-chart-title revenue-chart-description" class="chart">
             <title id="revenue-chart-title">Évolution du chiffre d'affaires livré</title>
-            <desc id="revenue-chart-description">Montant des commandes livrées sur la période sélectionnée. Les commandes supprimées ou annulées sont exclues.</desc>
+            <desc id="revenue-chart-description">Montant des commandes livrées sur la période sélectionnée. Les commandes annulées sont exclues.</desc>
             <line x1="30" y1="178" x2="600" y2="178" class="chart-line" />
             {% for point in chart %}
                 <rect x="{{ point.x }}" y="{{ point.y }}" width="{{ point.width }}" height="{{ point.height }}" rx="4" class="chart-bar">

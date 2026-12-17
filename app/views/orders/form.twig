@@ -12,68 +12,40 @@
 <section class="card">
     <span class="eyebrow">Commande</span>
     <h1>Nouvelle commande</h1>
-    <p class="muted">Choisissez un client, un produit et une quantité. Le prix est repris du catalogue.</p>
+    <p class="muted">Saisie d’une commande (table TP <code>commandes</code>, partagée avec l’API).</p>
     {% include 'partial/form_errors.twig' with {errors: errors} only %}
 
-    {% if customers is empty %}
-        {% include 'partial/empty_state.twig' with {
-            icon: 'C',
-            title: 'Aucun client disponible.',
-            message: 'Créez d’abord une fiche client avant de saisir une commande.',
-            action_url: base_url ~ 'clients/nouveau',
-            action_label: 'Ajouter un client'
-        } only %}
-    {% elseif products is empty %}
-        {% include 'partial/empty_state.twig' with {
-            icon: 'P',
-            title: 'Aucun produit disponible.',
-            message: 'Ajoutez des produits au catalogue avant de saisir une commande.'
-        } only %}
-    {% else %}
-        <form action="{{ base_url }}commandes" method="post" data-loading>
-            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <form action="{{ base_url }}commandes" method="post" data-loading>
+        <div class="field">
+            <label for="client">Client</label>
+            <input class="input" type="text" id="client" name="client" value="{{ values.client }}" required>
+        </div>
 
+        <div class="row2">
             <div class="field">
-                <label for="customer_id">Client</label>
-                <select class="input" id="customer_id" name="customer_id" required>
-                    <option value="">Choisir un client</option>
-                    {% for customer in customers %}
-                        <option value="{{ customer.id }}" {% if values.customer_id == customer.id %}selected{% endif %}>
-                            {{ customer.prenom }} {{ customer.nom }}
-                        </option>
-                    {% endfor %}
-                </select>
+                <label for="montant">Montant (Ar)</label>
+                <input class="input" type="number" id="montant" name="montant" min="0" step="1" value="{{ values.montant }}" required>
             </div>
 
             <div class="field">
-                <label for="product_id">Produit</label>
-                <select class="input" id="product_id" name="product_id" required>
-                    <option value="">Choisir un produit</option>
-                    {% for product in products %}
-                        <option value="{{ product.id }}" {% if values.product_id == product.id %}selected{% endif %}>
-                            {{ product.libelle }} — {{ product.prix_unitaire|number_format(0, ',', ' ') }} Ar
-                        </option>
-                    {% endfor %}
-                </select>
+                <label for="date_cmd">Date de commande</label>
+                <input class="input" type="date" id="date_cmd" name="date_cmd" value="{{ values.date_cmd }}" required>
             </div>
+        </div>
 
-            <div class="row2">
-                <div class="field">
-                    <label for="quantity">Quantité</label>
-                    <input class="input" type="number" id="quantity" name="quantity" min="1" max="999" value="{{ values.quantity }}" required>
-                </div>
+        <div class="field">
+            <label for="statut">Statut</label>
+            <select class="input" id="statut" name="statut" required>
+                <option value="en_attente" {% if values.statut == 'en_attente' %}selected{% endif %}>en_attente</option>
+                <option value="payee" {% if values.statut == 'payee' %}selected{% endif %}>payee</option>
+                <option value="annulee" {% if values.statut == 'annulee' %}selected{% endif %}>annulee</option>
+            </select>
+        </div>
 
-                <div class="field">
-                    <label for="date_commande">Date de commande</label>
-                    <input class="input" type="date" id="date_commande" name="date_commande" value="{{ values.date_commande }}" required>
-                </div>
-            </div>
-
-            <div class="actions">
-                <a class="btn ghost" href="{{ base_url }}commandes">Annuler</a>
-                <button type="submit" class="btn">Créer la commande</button>
-            </div>
-        </form>
-    {% endif %}
+        <div class="actions">
+            <a class="btn ghost" href="{{ base_url }}commandes">Annuler</a>
+            <button type="submit" class="btn">Créer la commande</button>
+        </div>
+    </form>
 </section>
 {% endblock %}

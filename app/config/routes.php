@@ -8,6 +8,8 @@
  * @var \App\Utils\Config $config
  */
 
+use App\Controller\ApiDocsController;
+use App\Controller\ApiVersionsController;
 use App\Controller\AuthController;
 use App\Controller\AnimalController;
 use App\Controller\CartController;
@@ -31,20 +33,27 @@ use App\Middleware\ManagerAccessMiddleware;
 use App\Utils\DatabaseFactory;
 use flight\net\Router;
 
+require_once dirname(__DIR__) . '/api/v1/CommandeControllerV1.php';
+
 $router->group('', function (Router $router) use ($config) {
     $router->get('/', [HomeController::class, 'index']);
     $router->get('/home', [HomeController::class, 'index']);
+
+    // API meta: version catalogue + Swagger UI (works even when DB is disabled).
+    $router->get('/api', [ApiVersionsController::class, 'index']);
+    $router->get('/docs/api', [ApiDocsController::class, 'index']);
 
     // Posts demo requires SimplePdo (PostController). Skip when DB is disabled.
     if (DatabaseFactory::isEnabled($config)) {
         $router->group('', function (Router $router) {
             $router->get('/clients', [CustomerController::class, 'index']);
             $router->get('/clients/@id:[0-9]+', [CustomerController::class, 'show']);
-            $router->get('/commandes', [OrderController::class, 'index']);
-            $router->get('/commandes/nouveau', [OrderController::class, 'create']);
-            $router->post('/commandes', [OrderController::class, 'store']);
-            $router->get('/commandes/@id:[0-9]+', [OrderController::class, 'show']);
-            $router->post('/commandes/@id:[0-9]+/statut', [OrderController::class, 'updateStatus']);
+
+            // Commandes (TP webservice) : même source que /api/v1/commandes (table commandes)
+            $router->get('/commandes', [\CommandeControllerV1::class, 'index']);
+            $router->get('/commandes/nouveau', [\CommandeControllerV1::class, 'create']);
+            $router->post('/commandes', [\CommandeControllerV1::class, 'store']);
+            $router->get('/commandes/@id:[0-9]+', [\CommandeControllerV1::class, 'showPage']);
 
             // Gestion des demandes de consultation : gestionnaire et admin.
             $router->get('/gestion/consultations', [ConsultationManagementController::class, 'index']);
@@ -89,7 +98,6 @@ $router->group('', function (Router $router) use ($config) {
             $router->post('/clients/@id:[0-9]+/supprimer', [CustomerController::class, 'softDelete']);
             $router->post('/clients/@id:[0-9]+/supprimer-definitivement', [CustomerController::class, 'hardDelete']);
             $router->post('/animaux/@id:[0-9]+/supprimer-definitivement', [AnimalController::class, 'hardDelete']);
-            $router->post('/commandes/@id:[0-9]+/supprimer', [OrderController::class, 'softDelete']);
             $router->post('/commandes/@id:[0-9]+/supprimer-definitivement', [OrderController::class, 'hardDelete']);
         }, [AdminAccessMiddleware::class]);
         $router->get('/images/products/@filename', [ProductController::class, 'image']);
@@ -133,16 +141,10 @@ $router->group('', function (Router $router) use ($config) {
         $router->get('/consultations/merci', [ConsultationController::class, 'confirmation']);
         $router->get('/consultations/suivi', [ConsultationController::class, 'suivi']);
         $router->post('/consultations/suivi', [ConsultationController::class, 'lookup']);
+
+        
     }
 }, [SecurityHeadersMiddleware::class]);
-
-$app->map('notFound', function () use ($app): void {
-    // Apply security headers on 404 responses as well.
-    (new SecurityHeadersMiddleware($app))->before([]);
-    $app->response()->clearBody();
-    $app->response()->status(404);
-    $app->render('errors/404');
-});
 
 // Erreurs inattendues : page dédiée, sans aucune trace technique.
 $app->map('error', function (\Throwable $exception) use ($app): void {
@@ -152,4 +154,29 @@ $app->map('error', function (\Throwable $exception) use ($app): void {
     $app->response()->status(500);
     $app->render('errors/500');
     $app->response()->send();
+});
+
+Flight::map('notFound', function (): void {
+    (new SecurityHeadersMiddleware(Flight::app()))->before([]);
+    Flight::response()->clearBody();
+
+    $url = Flight::request()->url;
+    if ($url === '/api/v2' || str_starts_with($url, '/api/v2/')) {
+        Flight::json([
+            'erreur' => [
+                'code' => 'NOT_FOUND',
+                'message' => 'Route introuvable.',
+                'champs' => (object) [],
+            ],
+        ], 404);
+        return;
+    }
+
+    if (str_starts_with($url, '/api')) {
+        Reponse::erreur('Route introuvable', 404);
+        return;
+    }
+
+    Flight::response()->status(404);
+    Flight::render('errors/404');
 });

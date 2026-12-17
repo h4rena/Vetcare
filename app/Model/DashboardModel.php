@@ -49,7 +49,7 @@ class DashboardModel
                 . " WHERE o.status = 'en cours' AND COALESCE("
                 . " (SELECT MAX(h.created_at) FROM order_status_history h"
                 . " WHERE h.order_id = o.id AND h.new_status = 'en cours'), o.date_commande) < :cutoff"
-                . ' AND o.deleted_at IS NULL ORDER BY o.date_commande ASC, o.id ASC'
+                . ' ORDER BY o.date_commande ASC, o.id ASC'
         );
         $statement->execute([':cutoff' => $cutoff]);
         /** @var list<array{id: int|string, date_commande: string, status: string}> $rows */
@@ -87,13 +87,12 @@ class DashboardModel
             'customers' => $this->count('SELECT COUNT(*) FROM customer WHERE deleted_at IS NULL'),
             'animals' => $this->count('SELECT COUNT(*) FROM animal WHERE deleted_at IS NULL'),
             'open_orders' => $this->count(
-                'SELECT COUNT(*) FROM orders WHERE status = :status AND deleted_at IS NULL',
+                'SELECT COUNT(*) FROM orders WHERE status = :status',
                 [':status' => 'en cours']
             ),
             'today_orders' => $this->count(
                 'SELECT COUNT(*) FROM orders'
-                    . ' WHERE date_commande >= :start AND date_commande < :end'
-                    . ' AND deleted_at IS NULL',
+                    . ' WHERE date_commande >= :start AND date_commande < :end',
                 [
                     ':start' => $today->format('Y-m-d'),
                     ':end' => $todayEnd->format('Y-m-d'),
@@ -101,8 +100,7 @@ class DashboardModel
             ),
             'period_orders' => $this->count(
                 'SELECT COUNT(*) FROM orders'
-                    . ' WHERE date_commande >= :start AND date_commande < :end'
-                    . ' AND deleted_at IS NULL',
+                    . ' WHERE date_commande >= :start AND date_commande < :end',
                 [
                     ':start' => $from->format('Y-m-d'),
                     ':end' => $periodEnd->format('Y-m-d'),
@@ -127,7 +125,7 @@ class DashboardModel
                 . ' FROM orders o'
                 . ' LEFT JOIN order_line ol ON ol.id_order = o.id'
                 . ' WHERE o.date_commande >= :start AND o.date_commande < :end'
-                . ' AND o.status = :status AND o.deleted_at IS NULL'
+                . ' AND o.status = :status'
                 . ' GROUP BY ' . $periodExpression
                 . ' ORDER BY period ASC'
         );
