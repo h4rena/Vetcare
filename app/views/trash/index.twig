@@ -19,7 +19,6 @@
                 <option value="">Tous</option>
                 <option value="clients" {% if type == 'clients' %}selected{% endif %}>Clients</option>
                 <option value="animaux" {% if type == 'animaux' %}selected{% endif %}>Animaux</option>
-                <option value="commandes" {% if type == 'commandes' %}selected{% endif %}>Commandes</option>
             </select>
         </div>
         <button class="btn sm" type="submit">Filtrer</button>
@@ -41,11 +40,11 @@
                             <td>{{ item.label }}</td>
                             <td>{{ item.deleted_at }}</td>
                             <td class="act">
-                                <form action="{{ base_url }}corbeille/{{ item.type == 'client' ? 'clients' : (item.type == 'animal' ? 'animaux' : 'commandes') }}/{{ item.id }}/restaurer" method="post" data-loading>
+                                <form action="{{ base_url }}corbeille/{{ item.type == 'client' ? 'clients' : 'animaux' }}/{{ item.id }}/restaurer" method="post" data-loading>
                                     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                                     <button class="btn sm" type="submit">Restaurer</button>
                                 </form>
-                                <form action="{{ base_url }}corbeille/{{ item.type == 'client' ? 'clients' : (item.type == 'animal' ? 'animaux' : 'commandes') }}/{{ item.id }}/supprimer-definitivement" method="post" data-loading data-confirm="Supprimer définitivement cet élément ? Cette action est irréversible.">
+                                <form action="{{ base_url }}corbeille/{{ item.type == 'client' ? 'clients' : 'animaux' }}/{{ item.id }}/supprimer-definitivement" method="post" data-loading data-confirm="Supprimer définitivement cet élément ? Cette action est irréversible.">
                                     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                                     <button class="btn danger sm" type="submit">Supprimer définitivement</button>
                                 </form>

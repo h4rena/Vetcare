@@ -89,7 +89,6 @@ $router->group('', function (Router $router) use ($config) {
             $router->post('/clients/@id:[0-9]+/supprimer', [CustomerController::class, 'softDelete']);
             $router->post('/clients/@id:[0-9]+/supprimer-definitivement', [CustomerController::class, 'hardDelete']);
             $router->post('/animaux/@id:[0-9]+/supprimer-definitivement', [AnimalController::class, 'hardDelete']);
-            $router->post('/commandes/@id:[0-9]+/supprimer', [OrderController::class, 'softDelete']);
             $router->post('/commandes/@id:[0-9]+/supprimer-definitivement', [OrderController::class, 'hardDelete']);
         }, [AdminAccessMiddleware::class]);
         $router->get('/images/products/@filename', [ProductController::class, 'image']);
