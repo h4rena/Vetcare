@@ -37,7 +37,8 @@ class CommandeControllerV1
 
         $erreurs = CommandeModel::valider($data);
         if ($erreurs !== []) {
-            Reponse::erreur('Données invalides', 400);
+            $champ = (string) array_key_first($erreurs);
+            Reponse::erreur($champ . ' : ' . $erreurs[$champ], 400);
             return;
         }
 
@@ -65,7 +66,8 @@ class CommandeControllerV1
 
         $erreurs = CommandeModel::valider($data);
         if ($erreurs !== []) {
-            Reponse::erreur('Données invalides', 400);
+            $champ = (string) array_key_first($erreurs);
+            Reponse::erreur($champ . ' : ' . $erreurs[$champ], 400);
             return;
         }
 
@@ -140,14 +142,8 @@ class CommandeControllerV1
             'date_cmd' => trim((string) ($request->data->date_cmd ?? '')),
         ];
 
+        // Même règle métier que l'API : une seule validation centralisée.
         $errors = CommandeModel::valider($data);
-        $statutsAutorises = ['en_attente', 'payee', 'annulee'];
-        if (!in_array($data['statut'], $statutsAutorises, true)) {
-            $errors['statut'] = 'Statut invalide.';
-        }
-        if ($data['date_cmd'] === '' || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $data['date_cmd'])) {
-            $errors['date_cmd'] = 'Date invalide (AAAA-MM-JJ).';
-        }
 
         if ($errors !== []) {
             Flight::response()->status(422);
