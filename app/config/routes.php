@@ -136,14 +136,6 @@ $router->group('', function (Router $router) use ($config) {
     }
 }, [SecurityHeadersMiddleware::class]);
 
-$app->map('notFound', function () use ($app): void {
-    // Apply security headers on 404 responses as well.
-    (new SecurityHeadersMiddleware($app))->before([]);
-    $app->response()->clearBody();
-    $app->response()->status(404);
-    $app->render('errors/404');
-});
-
 // Erreurs inattendues : page dédiée, sans aucune trace technique.
 $app->map('error', function (\Throwable $exception) use ($app): void {
     error_log('Application error: ' . $exception->getMessage());
@@ -152,4 +144,17 @@ $app->map('error', function (\Throwable $exception) use ($app): void {
     $app->response()->status(500);
     $app->render('errors/500');
     $app->response()->send();
+});
+
+Flight::map('notFound', function (): void {
+    (new SecurityHeadersMiddleware(Flight::app()))->before([]);
+    Flight::response()->clearBody();
+
+    if (str_starts_with(Flight::request()->url, '/api')) {
+        Reponse::erreur('Route introuvable', 404);
+        return;
+    }
+
+    Flight::response()->status(404);
+    Flight::render('errors/404');
 });
