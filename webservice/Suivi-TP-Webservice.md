@@ -14,16 +14,16 @@
 | Partie | Intitulé | Statut | Temps passé (min) | Commit (hash court) |
 |--------|----------|--------|-------------------|---------------------|
 | 0 | Préparation | fait|15|correction table|
-| 1 | Isoler le modèle | À faire | | |
+| 1 | Isoler le modèle | À faire |10|correction tabl|
 | 2 | Première route API v1 | fait | 5  | |
 | 3 | Codes HTTP et erreurs JSON | fait | 10 | feat(api): réponses d'erreur JSON |
 | 4 | POST, PUT, DELETE | fait | 20 | feat(api): création, modification, suppression |
 | 5 | Validation et format d'erreur v1 | fait| 20 | feat(api): validation partagée |
 | 6 | Pourquoi versionner (exercice) | fait | 30 | |
-| 7 | Version 2 | À faire | | |
-| 8 | Dépréciation de la v1 | À faire | | |
-| 9 | Documentation | À faire | | |
-| 10 | Facultatif | À faire | | |
+| 7 | Version 2 | fait | 45 | `3e59a49` (merge `21ead2e`) |
+| 8 | Dépréciation de la v1 | fait | 15 | `482f8a0` (merge `b1b571d`) |
+| 9 | Documentation | fait | 30 | `2f95a22` (`docs/API.md`) |
+| 10 | Facultatif | fait | 60 | `7fc5efb` (catalogue, en-tête, Accept, contrat v1, OpenAPI/Swagger) |
 
 ---
 
@@ -105,13 +105,25 @@ Collez, pour chaque partie terminée, la commande `curl` utilisée et les premi�
 ### Partie 7 — Liste v2 avec pagination et filtre
 
 ```
-(commande + réponse)
+    (commande + réponse)
+    curl -s "http://localhost:8000/api/v2/commandes?page=1&limite=5&statut=payee"
+    {"data":[],"meta":{"page":1,"limite":5,"total":0}}⏎   
 ```
 
 ### Partie 8 — En-têtes de dépréciation sur la v1
 
 ```
 (commande + en-têtes reçus)
+
+    curl -i http://localhost:8000/api/v1/commandes | head -n 12
+
+    % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
+                                    Dload  Upload  Total   Spent   Left   Speed
+    100      2   0      2   0      0    457      0                              0
+    HTTP/1.1 200 OK
+    Host: localhost:8000
+    Date: Thu, 17 Dec 2026 10:11:41 GMT
+    Connection: close
 ```
 
 ---
@@ -120,12 +132,12 @@ Collez, pour chaque partie terminée, la commande `curl` utilisée et les premi�
 
 | # | Changement | Compatible ou cassant | Justification (1 phrase) |
 |---|------------|-----------------------|--------------------------|
-| 1 | Ajouter le champ `email` | | |
-| 2 | Renommer `date_cmd` en `date_commande` | | |
-| 3 | Passer `montant` à un objet `{valeur, devise}` | | |
-| 4 | Ajouter le paramètre facultatif `?statut=` | | |
-| 5 | Entourer la liste d'un objet `{ "data": [...] }` | | |
-| 6 | Renvoyer 404 au lieu d'une liste vide | | |
+| 1 | Ajouter le champ `email` | Compatible | Le client lit les champs qu'il connaît et ignore le nouveau, donc son comportement reste identique (sauf validation stricte du schéma). |
+| 2 | Renommer `date_cmd` en `date_commande` | Cassant | Le client cherche `date_cmd` et obtient `undefined`, donc l'affichage ou le traitement de la date casse. |
+| 3 | Passer `montant` à un objet `{valeur, devise}` | Cassant | Le type passe de nombre à objet : un calcul ou un formatage direct de `montant` échoue. |
+| 4 | Ajouter le paramètre facultatif `?statut=` | Compatible | Sans paramètre la réponse reste exactement la même ; le filtre n'est appliqué que pour les clients qui le demandent. |
+| 5 | Entourer la liste d'un objet `{ "data": [...] }` | Cassant | Le client itère sur un tableau et reçoit un objet, donc `map`/`forEach` échoue tant qu'il n'utilise pas `.data`. |
+| 6 | Renvoyer 404 au lieu d'une liste vide | Cassant | Le client attend 200 avec `[]` ; un 404 déclenche son chemin d'erreur au lieu d'afficher une liste vide. |
 
 ---
 
@@ -133,19 +145,19 @@ Collez, pour chaque partie terminée, la commande `curl` utilisée et les premi�
 
 **Partie 2 — Que renvoie l'API quand la table est vide ? Est-ce du JSON valide ?**
 
-…
+`GET /api/v1/commandes` renvoie `200 OK` avec `[]` : un tableau JSON vide, donc du JSON parfaitement valide (vérifié sur une base SQLite en mémoire : `CommandeModel::lister()` retourne `array()`). Un client peut donc toujours parcourir la réponse sans avoir à gérer une erreur. La v2 renvoie également `200`, mais avec l'enveloppe `{"data":[],"meta":{"page":1,"limite":10,"total":0}}` — le tableau vide est simplement déplacé dans `data`.
 
 **Partie 7 — Pourquoi n'est-il pas nécessaire de dupliquer le SQL entre la v1 et la v2 ?**
 
-…
+Parce que les deux versions appellent le même `CommandeModel` (`lister`, `trouver`, `compter`, `creer`, `modifier`, `supprimer`) : seule la **présentation** diffère. La v2 ajoute trois arguments facultatifs à `lister($statut = null, $limite = null, $decalage = 0)` et un filtre à `compter($statut = null)` ; appelés sans argument par la v1, ils gardent exactement le même comportement. Une seule requête SQL et une seule table `commandes` : la v2 transmet ses paramètres de pagination au modèle et transforme le résultat avec `CommandePresenterV2`.
 
 **Partie 7 — Où modifier le code si une nouvelle règle de validation apparaît ? Combien de fichiers sont concernés ?**
 
-…
+Dans `App\Model\CommandeModel::valider()` uniquement : **1 fichier à modifier**. La méthode est déjà appelée depuis 5 endroits répartis dans 2 contrôleurs : `CommandeControllerV1::creer()`, `::modifier()` et `::store()` (le formulaire web `/commandes`), puis `CommandeControllerV2::creer()` et `::modifier()`. Ni les contrôleurs ni les vues n'ont à changer. La v2 convertit simplement ses clés avant l'appel (`montant.valeur` → `montant`, `date_commande` → `date_cmd`) et remappe `date_cmd` en `date_commande` dans les erreurs renvoyées.
 
 **Partie 7 — Quel changement du cahier aurait pu être ajouté à la v1 sans la casser ? Pourquoi ne l'a-t-on pas fait ?**
 
-…
+Le filtre facultatif `?statut=payee` : c'est le seul changement compatible du classement de la partie 6, car sans paramètre la réponse reste exactement la même. Ajouter un champ comme `email` aurait aussi été compatible, mais ce n'était pas une évolution demandée par le cahier. Les `?page`/`?limite` ne seraient compatibles que si leurs valeurs par défaut renvoyaient toute la liste ; notre v2 limite par défaut à 10, ce qui modifie déjà la réponse et justifie une nouvelle version. Nous avons préféré **geler la v1** : les clients existants (page Vue, application mobile, script du partenaire) ne changent pas de format, toutes les améliorations passent par la v2, et la migration est annoncée avec `Deprecation` + `Sunset`. Elle devient ainsi opt-in et planifiable au lieu d'être imposée.
 
 ---
 
@@ -153,12 +165,16 @@ Collez, pour chaque partie terminée, la commande `curl` utilisée et les premi�
 
 | Appel testé | Réponse identique avant/après la v2 ? (oui/non) | Si non, correction apportée |
 |-------------|-----------------------------------------------|-----------------------------|
-| Liste | | |
-| Un élément | | |
-| Élément inexistant (404) | | |
-| Création | | |
-| Validation (400) | | |
-| Suppression | | |
+| Liste | **oui** — `200`, tableau nu `[{id,client,montant,statut,date_cmd}, …]` | Aucune |
+| Un élément | **oui** — `200`, objet à 5 champs dans le même ordre | Aucune |
+| Élément inexistant (404) | **oui** — `404 {"erreur":"Commande introuvable"}` | Aucune |
+| Création | **oui** — `201 {"id":N}` + `Location: /api/v1/commandes/N` | Aucune |
+| Validation (400) | **oui** — `400 {"erreur":"client : obligatoire"}` (premier champ) | Aucune |
+| Suppression | **oui** — `204`, corps vide | Aucune |
+
+**Comment c'est vérifié** : `git diff 3251384..HEAD -- app/api/v1/CommandeControllerV1.php` est vide — le contrôleur v1 n'a pas été retouché quand la v2 a été ajoutée (`3e59a49`). Le script `app/api/tests/v1.sh` passe ses 9 appels avec les statuts attendus (200/404/400/201/200/204) sur une copie de la base, et `tests/Unit/CommandeControllerV1ContractTest.php` gèle les noms, l'ordre et la présence des champs ainsi que le format d'erreur (5 tests, 16 assertions).
+
+**Nuance** : seuls les **en-têtes** ont volontairement évolué après la v2 — `Deprecation` / `Sunset` / `Link` (partie 8) puis `X-API-Version: 2` (partie 10). Les **corps** de réponse v1 sont identiques.
 
 ---
 
@@ -166,9 +182,10 @@ Collez, pour chaque partie terminée, la commande `curl` utilisée et les premi�
 
 | Partie | Difficulté | Solution trouvée (ou question restée ouverte) |
 |--------|------------|-----------------------------------------------|
-| | | |
-| | | |
-| | | |
+| 2 → 9 (probes curl) | Le `database/veto.db` configuré était vide (0 octet) alors que les données de démonstration se trouvaient dans `app/config....databaseveto.db`, au nom inattendu. | Copier la base dans `/tmp/opencode/*.db` puis lancer `DB_SQLITE_PATH=/tmp/opencode/*.db php -S 127.0.0.1:8013 -t public` : les curl portent sur une copie et la base du projet n'est jamais modifiée. Question ouverte : normaliser le nom du fichier SQLite dans `config.php`. |
+| 5 / 7 (validation) | Risque de dupliquer la règle de validation dans la v1, la v2 et le formulaire web `/commandes`, avec des messages qui divergent. | Centralisation dans `CommandeModel::valider()` (1 seul fichier à modifier) ; la v2 traduit ses clés avant validation et remappe les noms d'erreurs après. Vérifié par `composer check`. |
+| 1 / 7 (architecture) | Les contrôleurs API du TP utilisent le facade statique `Flight::`, alors que les conventions du projet demandent l'injection de `flight\Engine`. | On garde le style existant pour ne pas casser le contrat v1, et on injecte `Engine` dans les nouveaux contrôleurs de la partie 10 ; `Flight::setEngine($app)` dans les tests permet de tester sans boot complet. Question ouverte : migrer les contrôleurs API sous `App\Controller` sans changer une seule réponse. |
+| 10 (Swagger UI) | La CSP globale de `SecurityHeadersMiddleware` bloquait le bundle JavaScript chargé depuis un CDN. | CSP dédiée à `/docs/api` uniquement : origine `https://cdn.jsdelivr.net` explicite pour `style-src`, `font-src` et `img-src`, nonce conservé pour `script-src`, ni `*` ni `unsafe-eval` ; documenté dans `SECURITY.md`. |
 
 ---
 
@@ -192,8 +209,9 @@ Question : citez une proposition de l'IA que vous avez dû corriger, et explique
 
 | Membre | Parties principalement réalisées | Parties relues ou testées pour l'autre |
 |--------|----------------------------------|----------------------------------------|
-| | | |
-| | | |
+| ETU003945 (RAKOTOARISON Harena`) | Partie 3 (réponses d'erreur JSON `41466de`), parties 4 (POST/PUT/DELETE `949f411`) et 7 (v2 `3e59a49`), partie 8 (dépréciation `482f8a0`) | Relecture de la validation partagée et des curl de non-régression v1 |
+| ETU003958 (Panini-Tacos`) | Partie 2 (`0ee1467`), partie 4 (suite `552aab0`), partie 5 (validation partagée `3251384`), parties 9 (`2f95a22`) et 10 (`7fc5efb`) | Relecture de la v2 et passage de `composer check` (160 tests / 521 assertions) |
+
 
 ---
 
@@ -201,12 +219,12 @@ Question : citez une proposition de l'IA que vous avez dû corriger, et explique
 
 **Trois notions retenues :**
 
-1. …
-2. …
-3. …
+1. **Versionner, c'est ne jamais casser un client existant.** On ajoute `/api/v2` au lieu de modifier la v1, on annonce la migration avec `Deprecation` + `Sunset`, et on prouve la non-régression avec un script curl (`app/api/tests/v1.sh`) plus un test de contrat qui fige les champs.
+2. **Une règle métier s'écrit une seule fois.** `CommandeModel::valider()` sert la v1, la v2 et le formulaire web ; les versions ne dupliquent ni SQL ni validation, elles adaptent seulement les clés d'entrée et la présentation (`data` / `meta`).
+3. **Le versionnement peut aussi passer par l'en-tête `Accept`.** `/api/commandes` garde une URL stable et le format change selon `application/vnd.vetcare.v1+json` ou `v2+json`, avec un `406` sur une version inconnue — l'URL reste le mode principal et l'en-tête le complément.
 
 **Une chose à améliorer dans votre API si vous aviez deux heures de plus :**
 
-…
+Embarquer `swagger-ui-dist` dans le dépôt (au lieu du CDN jsDelivr) pour fonctionner hors ligne et supprimer l'assouplissement CSP de `/docs/api` ; puis migrer les contrôleurs API vers `App\Controller` avec injection de `flight\Engine` pour aligner tout le code sur les conventions du projet — le test de contrat v1 garantit qu'aucune réponse ne change pendant cette refonte.
 
 
