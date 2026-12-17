@@ -112,6 +112,54 @@ final class CommandeModelTest extends TestCase
         self::assertSame('Lala', $commandes[1]['client']);
     }
 
+    public function testListerFiltersByStatusAndCompterReturnsMatchingTotals(): void
+    {
+        CommandeModel::creer([
+            'client' => 'Rakoto',
+            'montant' => 15000,
+            'statut' => 'en_attente',
+            'date_cmd' => '2026-12-15',
+        ]);
+        CommandeModel::creer([
+            'client' => 'Lala',
+            'montant' => 20000,
+            'statut' => 'payee',
+            'date_cmd' => '2026-12-16',
+        ]);
+        CommandeModel::creer([
+            'client' => 'Soa',
+            'montant' => 25000,
+            'statut' => 'payee',
+            'date_cmd' => '2026-12-17',
+        ]);
+
+        $commandesPayees = CommandeModel::lister('payee');
+
+        self::assertCount(2, $commandesPayees);
+        self::assertSame('Lala', $commandesPayees[0]['client']);
+        self::assertSame(3, CommandeModel::compter());
+        self::assertSame(2, CommandeModel::compter('payee'));
+        self::assertSame([], CommandeModel::lister("' OR 1=1 --"));
+        self::assertSame(0, CommandeModel::compter("' OR 1=1 --"));
+    }
+
+    public function testListerAppliesLimitAndOffset(): void
+    {
+        foreach (['Rakoto', 'Lala', 'Soa'] as $client) {
+            CommandeModel::creer([
+                'client' => $client,
+                'montant' => 15000,
+                'statut' => 'en_attente',
+                'date_cmd' => '2026-12-15',
+            ]);
+        }
+
+        $commandes = CommandeModel::lister(null, 1, 1);
+
+        self::assertCount(1, $commandes);
+        self::assertSame('Lala', $commandes[0]['client']);
+    }
+
     private function createDatabase(): SimplePdo
     {
         $db = new SimplePdo('sqlite::memory:');

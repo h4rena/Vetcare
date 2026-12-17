@@ -154,7 +154,19 @@ Flight::map('notFound', function (): void {
     (new SecurityHeadersMiddleware(Flight::app()))->before([]);
     Flight::response()->clearBody();
 
-    if (str_starts_with(Flight::request()->url, '/api')) {
+    $url = Flight::request()->url;
+    if ($url === '/api/v2' || str_starts_with($url, '/api/v2/')) {
+        Flight::json([
+            'erreur' => [
+                'code' => 'NOT_FOUND',
+                'message' => 'Route introuvable.',
+                'champs' => (object) [],
+            ],
+        ], 404);
+        return;
+    }
+
+    if (str_starts_with($url, '/api')) {
         Reponse::erreur('Route introuvable', 404);
         return;
     }
