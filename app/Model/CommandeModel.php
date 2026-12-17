@@ -21,16 +21,56 @@ class CommandeModel
     }
 
     /** @return list<array<string, mixed>> */
-    public static function lister(): array
+    public static function lister(?string $statut = null, ?int $limite = null, int $decalage = 0): array
     {
-        $stmt = self::db()->query('SELECT * FROM commandes ORDER BY id');
-        if ($stmt === false) {
-            return [];
+        $sql = 'SELECT * FROM commandes';
+        if ($statut !== null) {
+            $sql .= ' WHERE statut = :statut';
+        }
+        $sql .= ' ORDER BY id';
+
+        if ($limite !== null) {
+            $sql .= ' LIMIT :limite OFFSET :decalage';
         }
 
+        $stmt = self::db()->prepare($sql);
+        if ($stmt === false) {
+            throw new RuntimeException('Unable to prepare commande list query.');
+        }
+
+        if ($statut !== null) {
+            $stmt->bindValue(':statut', $statut, PDO::PARAM_STR);
+        }
+        if ($limite !== null) {
+            $stmt->bindValue(':limite', $limite, PDO::PARAM_INT);
+            $stmt->bindValue(':decalage', $decalage, PDO::PARAM_INT);
+        }
+        $stmt->execute();
+
+        /** @var list<array<string, mixed>> $rows */
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-        return is_array($rows) ? array_values($rows) : [];
+        return $rows;
+    }
+
+    public static function compter(?string $statut = null): int
+    {
+        $sql = 'SELECT COUNT(*) FROM commandes';
+        if ($statut !== null) {
+            $sql .= ' WHERE statut = :statut';
+        }
+
+        $stmt = self::db()->prepare($sql);
+        if ($stmt === false) {
+            throw new RuntimeException('Unable to prepare commande count query.');
+        }
+
+        if ($statut !== null) {
+            $stmt->bindValue(':statut', $statut, PDO::PARAM_STR);
+        }
+        $stmt->execute();
+
+        return (int) $stmt->fetchColumn();
     }
 
     /** @return array<string, mixed>|null */
