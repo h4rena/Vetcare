@@ -10,16 +10,15 @@ class CommandeControllerV1
         Flight::json($liste);
     }
 
-    public static function lire(int $id): void
+    public static function lire(string $id): void
     {
-        $commande = CommandeModel::trouver($id);
+        $commande = CommandeModel::trouver((int) $id);
 
         if ($commande === null) {
-            Flight::response()->status(404);
-            Flight::json(['erreur' => 'Commande introuvable']);
-            return;
-        }
+        Reponse::erreur('Commande introuvable', 404);
+        return;
+    }
 
-        Flight::json($commande);
+        Reponse::ok($commande);
     }
 }
