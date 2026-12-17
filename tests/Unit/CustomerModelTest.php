@@ -85,7 +85,7 @@ final class CustomerModelTest extends TestCase
         $db->exec('CREATE TABLE type_animal (id INTEGER PRIMARY KEY, id_race INTEGER, libelle TEXT)');
         $db->exec('CREATE TABLE animal (id INTEGER PRIMARY KEY, id_type_animal INTEGER, nom TEXT, date_naissance TEXT, poids NUMERIC, sexe TEXT, deleted_at TEXT)');
         $db->exec('CREATE TABLE animal_customer (id INTEGER PRIMARY KEY, id_animal INTEGER, id_customer INTEGER)');
-        $db->exec('CREATE TABLE orders (id INTEGER PRIMARY KEY, id_customer INTEGER, date_commande TEXT, status TEXT, deleted_at TEXT)');
+        $db->exec('CREATE TABLE orders (id INTEGER PRIMARY KEY, id_customer INTEGER, date_commande TEXT, status TEXT)');
         $db->exec('CREATE TABLE consultation (id INTEGER PRIMARY KEY, id_customer INTEGER, id_animal INTEGER)');
 
         return $db;

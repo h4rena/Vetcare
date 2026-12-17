@@ -96,7 +96,7 @@ class CustomerModel
 
         $ordersStatement = $this->db->prepare(
             'SELECT id, date_commande, status FROM orders'
-                . ' WHERE id_customer = :id AND deleted_at IS NULL'
+                . ' WHERE id_customer = :id'
                 . ' ORDER BY date_commande DESC, id DESC'
         );
         $ordersStatement->execute([':id' => $id]);

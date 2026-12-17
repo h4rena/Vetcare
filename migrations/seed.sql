@@ -84,12 +84,12 @@ INSERT INTO "product" ("id", "id_category", "libelle", "description", "prix_unit
 INSERT INTO "product" ("id", "id_category", "libelle", "description", "prix_unitaire", "image", "stock_quantity", "low_stock_threshold") VALUES (18, 5, 'Collier antiparasitaire', 'Collier de protection contre les parasites', 35000, 'assets/images/products/dog-collar.webp', 0, 5);
 
 -- orders: 6 row(s)
-INSERT INTO "orders" ("id", "id_customer", "date_commande", "status", "deleted_at") VALUES (1, 1, '2026-12-01', 'livrée', NULL);
-INSERT INTO "orders" ("id", "id_customer", "date_commande", "status", "deleted_at") VALUES (2, 2, '2026-12-03', 'expédiée', NULL);
-INSERT INTO "orders" ("id", "id_customer", "date_commande", "status", "deleted_at") VALUES (3, 3, '2026-12-05', 'en cours', NULL);
-INSERT INTO "orders" ("id", "id_customer", "date_commande", "status", "deleted_at") VALUES (4, 4, '2026-12-06', 'livrée', NULL);
-INSERT INTO "orders" ("id", "id_customer", "date_commande", "status", "deleted_at") VALUES (5, 5, '2026-12-08', 'en cours', NULL);
-INSERT INTO "orders" ("id", "id_customer", "date_commande", "status", "deleted_at") VALUES (6, 6, '2026-12-09', 'livrée', NULL);
+INSERT INTO "orders" ("id", "id_customer", "montant", "date_commande", "status") VALUES (1, 1, 90000, '2026-12-01', 'livrée');
+INSERT INTO "orders" ("id", "id_customer", "montant", "date_commande", "status") VALUES (2, 2, 18000, '2026-12-03', 'expédiée');
+INSERT INTO "orders" ("id", "id_customer", "montant", "date_commande", "status") VALUES (3, 3, 24000, '2026-12-05', 'en cours');
+INSERT INTO "orders" ("id", "id_customer", "montant", "date_commande", "status") VALUES (4, 4, 10000, '2026-12-06', 'livrée');
+INSERT INTO "orders" ("id", "id_customer", "montant", "date_commande", "status") VALUES (5, 5, 22000, '2026-12-08', 'en cours');
+INSERT INTO "orders" ("id", "id_customer", "montant", "date_commande", "status") VALUES (6, 6, 12000, '2026-12-09', 'livrée');
 
 -- order_line: 6 row(s)
 INSERT INTO "order_line" ("id", "id_order", "id_product", "quantite", "prix_unitaire", "sous_total") VALUES (1, 1, 1, 2, 45000, 90000);

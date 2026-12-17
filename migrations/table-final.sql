@@ -117,10 +117,9 @@ CREATE TABLE order_status_history (
 CREATE TABLE orders (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     id_customer INTEGER NOT NULL,
-    montant DECIMAL(10, 2) NOT NULL,
+    montant INTEGER NOT NULL,
     date_commande DATE NOT NULL,
     status VARCHAR(20) CHECK (status IN ('en cours', 'expédiée', 'livrée', 'annulée')) NOT NULL,
-    deleted_at TEXT NULL,
     FOREIGN KEY (id_customer) REFERENCES customer(id)
 );
 
@@ -219,8 +218,6 @@ CREATE INDEX idx_email_verification_user_id
     ON email_verification(user_id);
 
 CREATE INDEX idx_order_status_history_order_id ON order_status_history(order_id);
-
-CREATE INDEX idx_orders_deleted_at ON orders(deleted_at);
 
 CREATE INDEX idx_password_reset_token_hash
     ON password_reset(token_hash);

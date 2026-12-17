@@ -47,7 +47,7 @@ class OrderModel
              FROM orders o
              LEFT JOIN customer cu ON cu.id = o.id_customer
              LEFT JOIN order_line ol ON ol.id_order = o.id
-             WHERE o.id = :id AND o.deleted_at IS NULL
+             WHERE o.id = :id
              GROUP BY o.id, o.date_commande, o.status, o.id_customer, cu.nom, cu.prenom'
         );
         $stmt->execute([':id' => $id]);
@@ -95,7 +95,7 @@ class OrderModel
 
         $this->db->beginTransaction();
         try {
-            $stmt = $this->db->prepare('SELECT status FROM orders WHERE id = :id AND deleted_at IS NULL');
+            $stmt = $this->db->prepare('SELECT status FROM orders WHERE id = :id');
             $stmt->execute([':id' => $orderId]);
             $row = $stmt->fetch(PDO::FETCH_ASSOC);
             if ($row === false) {
@@ -434,7 +434,7 @@ class OrderModel
     {
         $status = in_array($status, self::STATUSES, true) ? $status : '';
 
-        $conditions = ['o.deleted_at IS NULL'];
+        $conditions = [];
         $params = [];
         if ($query->q !== '') {
             $conditions[] = '(cu.nom LIKE :q1 OR cu.prenom LIKE :q2 OR CAST(o.id AS TEXT) LIKE :q3)';
@@ -454,7 +454,7 @@ class OrderModel
                 . " WHERE h.order_id = o.id AND h.new_status = 'en cours'), o.date_commande) < :late_before";
             $params[':late_before'] = (new \DateTimeImmutable('today'))->modify('-7 days')->format('Y-m-d');
         }
-        $where = ' WHERE ' . implode(' AND ', $conditions);
+        $where = $conditions === [] ? '' : ' WHERE ' . implode(' AND ', $conditions);
 
         $orderBy = self::SORT_COLUMNS[$query->sort] ?? self::SORT_COLUMNS['id'];
         $countSql = 'SELECT COUNT(*) FROM orders o LEFT JOIN customer cu ON cu.id = o.id_customer' . $where;
@@ -480,16 +480,6 @@ class OrderModel
             'status' => $status,
             'late' => $lateOnly,
         ];
-    }
-
-    public function softDelete(int $id): bool
-    {
-        $statement = $this->db->prepare(
-            'UPDATE orders SET deleted_at = CURRENT_TIMESTAMP WHERE id = :id AND deleted_at IS NULL'
-        );
-        $statement->execute([':id' => $id]);
-
-        return $statement->rowCount() > 0;
     }
 
     /**

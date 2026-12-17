@@ -14,7 +14,7 @@ Le projet permet de gérer les clients, les animaux, les produits et les command
 - Animaux : liste paginée/recherchable/triable, suppression logique/définitive selon droits
 - Produits : liste paginée avec recherche/tri/filtre catégorie, fiche détail, ajout au panier et création par les gestionnaires/admins avec téléversement d'une photo JPEG, PNG ou WebP (5 Mo maximum)
 - Boutique : panier de session, modification des quantités et commande publique avec coordonnées de livraison
-- Commandes : liste paginée avec recherche/tri/filtre statut, création de commande, suppression selon droits
+- Commandes : liste paginée avec recherche/tri/filtre statut, création et suppression définitive protégée selon les droits
 - Dashboard admin : indicateurs et graphique de chiffre d'affaires sur période
 - Consultation publique : formulaire de demande de consultation
 - Interface Twig avec CSS externe (`public/assets/css/app.css`)

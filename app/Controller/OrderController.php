@@ -178,25 +178,6 @@ class OrderController
     /**
      * @param string|int $id
      */
-    public function softDelete($id): void
-    {
-        $listPath = $this->listPath($this->deleteQuery());
-
-        if (!$this->hasValidCsrfToken()) {
-            $this->setFlash('error', 'Le formulaire a expiré. Aucune suppression effectuée.');
-        } elseif ($this->model->softDelete((int) $id)) {
-            $this->audit('order_soft_deleted', 'order', (int) $id, 'Suppression logique de la commande', $this->actor());
-            $this->setFlash('success', 'La commande a été supprimée. Ses lignes sont conservées.');
-        } else {
-            $this->setFlash('error', 'Cette commande est introuvable ou déjà supprimée.');
-        }
-
-        $this->app->redirect($listPath, 303);
-    }
-
-    /**
-     * @param string|int $id
-     */
     public function hardDelete($id): void
     {
         $listPath = $this->listPath($this->deleteQuery());

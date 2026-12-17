@@ -17,14 +17,14 @@ final class DashboardModelTest extends TestCase
         $db->exec("INSERT INTO customer (id, deleted_at) VALUES (1, NULL), (2, NULL), (3, '2026-12-01')");
         $db->exec("INSERT INTO animal (id, deleted_at) VALUES (1, NULL), (2, '2026-12-01')");
         $db->exec(
-            "INSERT INTO orders (id, status, date_commande, deleted_at) VALUES"
-            . " (1, 'en cours', '2026-12-08', NULL),"
-            . " (2, 'livrée', '2026-12-05', NULL),"
-            . " (3, 'annulée', '2026-12-06', NULL),"
-            . " (4, 'livrée', '2026-11-15', NULL),"
-            . " (5, 'livrée', '2026-12-04', '2026-12-09'),"
-            . " (6, 'en cours', '2026-12-04', NULL),"
-            . " (7, 'livrée', '2026-12-04', NULL)"
+            "INSERT INTO orders (id, status, date_commande) VALUES"
+            . " (1, 'en cours', '2026-12-08'),"
+            . " (2, 'livrée', '2026-12-05'),"
+            . " (3, 'annulée', '2026-12-06'),"
+            . " (4, 'livrée', '2026-11-15'),"
+            . " (5, 'livrée', '2026-12-04'),"
+            . " (6, 'en cours', '2026-12-04'),"
+            . " (7, 'livrée', '2026-12-04')"
         );
         $db->exec(
             'INSERT INTO order_line (id, id_order, sous_total) VALUES'
@@ -47,16 +47,16 @@ final class DashboardModelTest extends TestCase
             'animals' => 1,
             'open_orders' => 2,
             'today_orders' => 1,
-            'period_orders' => 5,
+            'period_orders' => 6,
             'pending_consultations' => 2,
-            'revenue' => 225.0,
+            'revenue' => 10224.0,
         ], $overview['metrics']);
         self::assertSame('day', $overview['chart_grouping']);
         self::assertCount(8, $overview['chart']);
         self::assertSame('01/12/2026', $overview['chart'][0]['label']);
-        self::assertSame(80.0, $overview['chart'][3]['revenue']);
+        self::assertSame(10079.0, $overview['chart'][3]['revenue']);
         self::assertSame(145.0, $overview['chart'][4]['revenue']);
-        self::assertSame(225.0, array_sum(array_column($overview['chart'], 'revenue')));
+        self::assertSame(10224.0, array_sum(array_column($overview['chart'], 'revenue')));
         self::assertTrue($overview['has_chart_data']);
     }
 
@@ -64,9 +64,9 @@ final class DashboardModelTest extends TestCase
     {
         $db = $this->createDatabase();
         $db->exec(
-            "INSERT INTO orders (id, status, date_commande, deleted_at) VALUES"
-            . " (1, 'livrée', '2026-07-08', NULL),"
-            . " (2, 'livrée', '2026-12-05', NULL)"
+            "INSERT INTO orders (id, status, date_commande) VALUES"
+            . " (1, 'livrée', '2026-07-08'),"
+            . " (2, 'livrée', '2026-12-05')"
         );
         $db->exec('INSERT INTO order_line (id, id_order, sous_total) VALUES (1, 1, 100), (2, 2, 250)');
 
@@ -108,11 +108,11 @@ final class DashboardModelTest extends TestCase
         $db->exec('CREATE TABLE order_status_history (order_id INTEGER, new_status TEXT, created_at TEXT)');
         $db->exec("INSERT INTO product VALUES (1, 'Croquettes', 4, 5), (2, 'Jouet', 5, 5)");
         $db->exec(
-            'INSERT INTO orders (id, status, date_commande, deleted_at) VALUES'
-                . " (1, 'en cours', '2026-12-01', NULL),"
-                . " (2, 'en cours', '2026-12-02', NULL),"
-                . " (3, 'livrée', '2026-12-01', NULL),"
-                . " (4, 'en cours', '2026-12-01', '2026-12-08')"
+            'INSERT INTO orders (id, status, date_commande) VALUES'
+                . " (1, 'en cours', '2026-12-01'),"
+                . " (2, 'en cours', '2026-12-02'),"
+                . " (3, 'livrée', '2026-12-01'),"
+                . " (4, 'en cours', '2026-12-01')"
         );
         $db->exec(
             "INSERT INTO order_status_history (order_id, new_status, created_at) VALUES"
@@ -122,7 +122,7 @@ final class DashboardModelTest extends TestCase
         $model = new DashboardModel($db);
 
         self::assertSame([1], array_column($model->lowStockProducts(), 'id'));
-        self::assertSame([1], array_column($model->lateOrders(new DateTimeImmutable('2026-12-09')), 'id'));
+        self::assertSame([1, 4], array_column($model->lateOrders(new DateTimeImmutable('2026-12-09')), 'id'));
     }
 
     private function createDatabase(): SimplePdo
@@ -131,7 +131,7 @@ final class DashboardModelTest extends TestCase
         $db->exec('CREATE TABLE customer (id INTEGER PRIMARY KEY, deleted_at TEXT NULL)');
         $db->exec('CREATE TABLE animal (id INTEGER PRIMARY KEY, deleted_at TEXT NULL)');
         $db->exec(
-            'CREATE TABLE orders (id INTEGER PRIMARY KEY, status TEXT, date_commande TEXT, deleted_at TEXT NULL)'
+            'CREATE TABLE orders (id INTEGER PRIMARY KEY, status TEXT, date_commande TEXT)'
         );
         $db->exec(
             'CREATE TABLE order_line (id INTEGER PRIMARY KEY, id_order INTEGER, sous_total NUMERIC)'

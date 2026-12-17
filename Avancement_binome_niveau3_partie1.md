@@ -106,7 +106,7 @@ Un compte non vérifié peut se connecter et accéder à son profil pour renvoye
 | `user_role_changed` | Tracer les changements de privilèges (action sensible d'administration). |
 | `customer_soft_deleted` / `customer_hard_deleted` | Tracer les suppressions de données clients (réversibles ou définitives). |
 | `animal_soft_deleted` / `animal_hard_deleted` | Tracer les suppressions d'animaux (impact métier et données liées). |
-| `order_soft_deleted` / `order_hard_deleted` | Tracer les suppressions de commandes. |
+| `order_hard_deleted` | Tracer les suppressions définitives de commandes. |
 | `order_created` / `order_status_changed` | Tracer la création et les changements de statut des commandes (suivi opérationnel). |
 
 ---
