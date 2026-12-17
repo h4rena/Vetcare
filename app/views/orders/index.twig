@@ -93,7 +93,7 @@
                             </td>
                             {% if can_delete %}
                                 <td class="act">
-                                    <form action="{{ base_url }}commandes/{{ o.id }}/supprimer" method="post" data-loading data-confirm="Supprimer cette commande ? Ses lignes seront conservées.">
+                                    <form action="{{ base_url }}commandes/{{ o.id }}/supprimer-definitivement" method="post" data-loading data-confirm="Supprimer définitivement cette commande ? Cette action est irréversible.">
                                         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                                         <input type="hidden" name="q" value="{{ q }}">
                                         <input type="hidden" name="sort" value="{{ sort }}">
@@ -101,20 +101,8 @@
                                         <input type="hidden" name="status" value="{{ status }}">
                                         <input type="hidden" name="late" value="{{ late ? '1' : '' }}">
                                         <input type="hidden" name="page" value="{{ page }}">
-                                        <button class="btn danger sm" type="submit">Supprimer</button>
+                                        <button class="btn danger sm" type="submit">Supprimer définitivement</button>
                                     </form>
-                                    {% if can_delete %}
-                                        <form action="{{ base_url }}commandes/{{ o.id }}/supprimer-definitivement" method="post" data-loading data-confirm="Supprimer définitivement cette commande ? Cette action est irréversible.">
-                                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                                            <input type="hidden" name="q" value="{{ q }}">
-                                            <input type="hidden" name="sort" value="{{ sort }}">
-                                            <input type="hidden" name="dir" value="{{ dir }}">
-                                            <input type="hidden" name="status" value="{{ status }}">
-                                            <input type="hidden" name="late" value="{{ late ? '1' : '' }}">
-                                            <input type="hidden" name="page" value="{{ page }}">
-                                            <button class="btn danger sm" type="submit">Supprimer définitivement</button>
-                                        </form>
-                                    {% endif %}
                                 </td>
                             {% endif %}
                         </tr>

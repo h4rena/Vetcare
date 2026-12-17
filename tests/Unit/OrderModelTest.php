@@ -15,7 +15,7 @@ final class OrderModelTest extends TestCase
     {
         $db = new SimplePdo('sqlite::memory:');
         $db->exec('CREATE TABLE customer (id INTEGER PRIMARY KEY, nom TEXT, prenom TEXT, deleted_at TEXT)');
-        $db->exec('CREATE TABLE orders (id INTEGER PRIMARY KEY, id_customer INTEGER, date_commande TEXT, status TEXT, deleted_at TEXT)');
+        $db->exec('CREATE TABLE orders (id INTEGER PRIMARY KEY, id_customer INTEGER, date_commande TEXT, status TEXT)');
         $db->exec('CREATE TABLE order_line (id INTEGER PRIMARY KEY, id_order INTEGER)');
         $db->exec("INSERT INTO customer (id, nom, prenom) VALUES (1, 'Martin', 'Lea')");
         $db->exec(
@@ -39,25 +39,10 @@ final class OrderModelTest extends TestCase
         self::assertSame('en cours', $result['status']);
     }
 
-    public function testSoftDeleteRemovesOrderFromList(): void
-    {
-        $db = new SimplePdo('sqlite::memory:');
-        $db->exec('CREATE TABLE customer (id INTEGER PRIMARY KEY, nom TEXT, prenom TEXT, deleted_at TEXT)');
-        $db->exec('CREATE TABLE orders (id INTEGER PRIMARY KEY, id_customer INTEGER, date_commande TEXT, status TEXT, deleted_at TEXT)');
-        $db->exec('CREATE TABLE order_line (id INTEGER PRIMARY KEY, id_order INTEGER)');
-        $db->exec("INSERT INTO customer (id, nom, prenom) VALUES (1, 'Martin', 'Lea')");
-        $db->exec("INSERT INTO orders (id, id_customer, date_commande, status) VALUES (1, 1, '2026-12-01', 'en cours')");
-        $model = new OrderModel($db);
-        $query = new ListQuery([], OrderModel::allowedSorts());
-
-        self::assertTrue($model->softDelete(1));
-        self::assertSame(0, $model->getOrders($query, '')['total']);
-    }
-
     public function testPermanentDeleteIsBlockedWhenOrderHasLines(): void
     {
         $db = new SimplePdo('sqlite::memory:');
-        $db->exec('CREATE TABLE orders (id INTEGER PRIMARY KEY, deleted_at TEXT)');
+        $db->exec('CREATE TABLE orders (id INTEGER PRIMARY KEY)');
         $db->exec('CREATE TABLE order_line (id INTEGER PRIMARY KEY, id_order INTEGER)');
         $db->exec('INSERT INTO orders (id) VALUES (1)');
         $db->exec('INSERT INTO order_line (id_order) VALUES (1)');

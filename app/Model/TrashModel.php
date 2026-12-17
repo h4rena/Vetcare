@@ -22,8 +22,6 @@ final class TrashModel
                 . ' FROM customer WHERE deleted_at IS NOT NULL',
             'animaux' => "SELECT 'animal' AS type, id, nom AS label, deleted_at"
                 . ' FROM animal WHERE deleted_at IS NOT NULL',
-            'commandes' => "SELECT 'commande' AS type, o.id, CAST(o.id AS CHAR) AS label, o.deleted_at"
-                . ' FROM orders o WHERE o.deleted_at IS NOT NULL',
         ];
         if ($type !== '' && !isset($queries[$type])) {
             return [];
@@ -55,7 +53,6 @@ final class TrashModel
         $tables = [
             'clients' => 'customer',
             'animaux' => 'animal',
-            'commandes' => 'orders',
         ];
         if (!isset($tables[$type]) || $id < 1) {
             return false;
@@ -80,10 +77,6 @@ final class TrashModel
             'animaux' => [
                 'table' => 'animal',
                 'relations' => [['animal_customer', 'id_animal'], ['consultation', 'id_animal']],
-            ],
-            'commandes' => [
-                'table' => 'orders',
-                'relations' => [['order_line', 'id_order']],
             ],
         ];
         if (!isset($entities[$type]) || $id < 1) {
