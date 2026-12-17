@@ -96,19 +96,52 @@ class CommandeModel
         return $stmt->rowCount() > 0;
     }
     /**
+     * Valide les données d'une commande.
+     *
+     * Règle centralisée : utilisée par l'API (POST/PUT) et par le formulaire web.
+     *
      * @param array<string, mixed> $data
-     * @return array<string, string>
+     * @return array<string, string> clé = champ, valeur = message d'erreur
      */
     public static function valider(array $data): array
     {
         $erreurs = [];
-        if (empty($data['client'])) {
+
+        // Client : obligatoire (on refuse aussi une chaîne vide ou uniquement des espaces)
+        $client = trim((string) ($data['client'] ?? ''));
+        if ($client === '') {
             $erreurs['client'] = 'obligatoire';
         }
-        if (!isset($data['montant']) || (int) $data['montant'] < 0) {
+
+        // Montant : entier positif attendu (0 accepté, négatif/refusé/texte refusé)
+        $montant = $data['montant'] ?? null;
+        if (
+            $montant === null
+            || $montant === ''
+            || filter_var($montant, FILTER_VALIDATE_INT) === false
+            || (int) $montant < 0
+        ) {
             $erreurs['montant'] = 'entier positif attendu';
         }
-        // TODO : statut parmi une liste autorisée, date au format AAAA-MM-JJ
+
+        // Statut : doit appartenir à la liste autorisée
+        $statutsAutorises = ['en_attente', 'payee', 'annulee'];
+        $statut = (string) ($data['statut'] ?? '');
+        if (!in_array($statut, $statutsAutorises, true)) {
+            $erreurs['statut'] = 'statut non autorisé';
+        }
+
+        // Date : format AAAA-MM-JJ et date calendaire réelle
+        $dateCmd = (string) ($data['date_cmd'] ?? '');
+        $date = \DateTimeImmutable::createFromFormat('Y-m-d', $dateCmd);
+        $erreursDate = \DateTimeImmutable::getLastErrors();
+        $dateValide = $date !== false
+            && $date->format('Y-m-d') === $dateCmd
+            && ($erreursDate === false || ($erreursDate['warning_count'] === 0 && $erreursDate['error_count'] === 0));
+        if (!$dateValide) {
+            $erreurs['date_cmd'] = 'format AAAA-MM-JJ attendu';
+        }
+
         return $erreurs;
     }
 }
