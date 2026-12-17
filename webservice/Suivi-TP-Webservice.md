@@ -195,13 +195,14 @@ L'IA est autorisée. Notez chaque usage significatif.
 
 | Partie | Outil utilisé | Demande formulée (résumé) | Réponse utilisée telle quelle, adaptée ou rejetée ? | Vérification faite (test, lecture, curl) |
 |--------|---------------|---------------------------|------------------------------------------------------|-------------------------------------------|
-| | | | | |
-| | | | | |
-| | | | | |
+| 2 à 5 | Copilot SDK dans VS Code | Comprendre les erreurs PHP/Flight, les routes API, les codes HTTP et la validation des commandes. | Explications adaptées au code existant; les conseils ont été confrontés à l'architecture du projet. | Lecture des contrôleurs et modèles, tests PHPUnit et requêtes curl v1. |
+| 7 | Copilot SDK dans VS Code | Ajouter au modèle le filtre par statut, la limite, le décalage et le comptage pour la v2. | Implémentation adaptée : `lister()` conserve son comportement sans argument et les valeurs SQL sont liées avec des paramètres préparés. | `CommandeModelTest` vérifie la liste sans argument, le filtre, `compter()`, la limite et le décalage; 133 tests et 461 assertions réussis à cette étape, PHPStan sans erreur. |
+| 7 | Copilot SDK dans VS Code | Créer le présentateur v2, avec le format de données et d'erreurs demandé. | Proposition adaptée au contrat du TP : les réponses v1 restent séparées; les corps v2 convertissent `montant` et `date_commande`. | Tests PHPUnit et PHPStan; curl v2 pour liste filtrée/paginée, création, lecture, suppression, validation et route inconnue; comparaison du script v1 avec la référence. |
+| 8 | Copilot SDK dans VS Code | Ajouter les en-têtes de dépréciation seulement aux routes v1 et contrôler les routes inconnues. | Middleware adapté au fonctionnement du groupe de routes Flight; le lien de remplacement a été revérifié contre l'exemple du TP. | Test unitaire du middleware, curl des en-têtes v1 et du 404 JSON v9; `v1.sh` relancé avec comparaison des corps et statuts. |
 
 Question : citez une proposition de l'IA que vous avez dû corriger, et expliquez l'erreur.
 
-…
+Au debut de la pagination v2, l'IA a proposé une approche avec `Paginator` et `ListQuery`. Après vérification du cahier de la partie 7, nous avons retenu l'approche demandée par le TP : faire accepter à `CommandeModel::lister()` le statut, la limite et le décalage, puis ajouter `compter($statut)`. L'approche initiale n'était pas nécessairement incorrecte, mais elle ne suivait pas l'interface explicitement demandée.
 
 ---
 
@@ -209,8 +210,8 @@ Question : citez une proposition de l'IA que vous avez dû corriger, et explique
 
 | Membre | Parties principalement réalisées | Parties relues ou testées pour l'autre |
 |--------|----------------------------------|----------------------------------------|
-| ETU003945 (RAKOTOARISON Harena`) | Partie 3 (réponses d'erreur JSON `41466de`), parties 4 (POST/PUT/DELETE `949f411`) et 7 (v2 `3e59a49`), partie 8 (dépréciation `482f8a0`) | Relecture de la validation partagée et des curl de non-régression v1 |
-| ETU003958 (Panini-Tacos`) | Partie 2 (`0ee1467`), partie 4 (suite `552aab0`), partie 5 (validation partagée `3251384`), parties 9 (`2f95a22`) et 10 (`7fc5efb`) | Relecture de la v2 et passage de `composer check` (160 tests / 521 assertions) |
+| ETU003945 (`Panini-Tacos`) | Partie 3 (réponses d'erreur JSON `41466de`), parties 4 (POST/PUT/DELETE `949f411`) et 7 (v2 `3e59a49`), partie 8 (dépréciation `482f8a0`) | Relecture de la validation partagée et des curl de non-régression v1 |
+| ETU003958 (`h4rena`) | Partie 2 (`0ee1467`), partie 4 (suite `552aab0`), partie 5 (validation partagée `3251384`), parties 9 (`2f95a22`) et 10 (`7fc5efb`) | Relecture de la v2 et passage de `composer check` (160 tests / 521 assertions) |
 
 
 ---
@@ -226,5 +227,4 @@ Question : citez une proposition de l'IA que vous avez dû corriger, et explique
 **Une chose à améliorer dans votre API si vous aviez deux heures de plus :**
 
 Embarquer `swagger-ui-dist` dans le dépôt (au lieu du CDN jsDelivr) pour fonctionner hors ligne et supprimer l'assouplissement CSP de `/docs/api` ; puis migrer les contrôleurs API vers `App\Controller` avec injection de `flight\Engine` pour aligner tout le code sur les conventions du projet — le test de contrat v1 garantit qu'aucune réponse ne change pendant cette refonte.
-
 
