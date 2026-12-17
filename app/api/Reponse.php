@@ -1,6 +1,9 @@
 <?php
 class Reponse
 {
+    /**
+     * @param mixed $data
+     */
     public static function ok($data, int $code = 200): void
     {
         Flight::json($data, $code);
