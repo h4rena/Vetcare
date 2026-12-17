@@ -8,6 +8,8 @@
  * @var \App\Utils\Config $config
  */
 
+use App\Controller\ApiDocsController;
+use App\Controller\ApiVersionsController;
 use App\Controller\AuthController;
 use App\Controller\AnimalController;
 use App\Controller\CartController;
@@ -36,6 +38,10 @@ require_once dirname(__DIR__) . '/api/v1/CommandeControllerV1.php';
 $router->group('', function (Router $router) use ($config) {
     $router->get('/', [HomeController::class, 'index']);
     $router->get('/home', [HomeController::class, 'index']);
+
+    // API meta: version catalogue + Swagger UI (works even when DB is disabled).
+    $router->get('/api', [ApiVersionsController::class, 'index']);
+    $router->get('/docs/api', [ApiDocsController::class, 'index']);
 
     // Posts demo requires SimplePdo (PostController). Skip when DB is disabled.
     if (DatabaseFactory::isEnabled($config)) {

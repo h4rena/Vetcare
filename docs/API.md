@@ -269,3 +269,67 @@ Jusqu'au Sunset, les clients v1 continuent de fonctionner : seuls les en-têtes 
 3. Renommez `date_cmd` en `date_commande` en lecture comme en écriture.
 4. Envoyez `montant` sous forme de `{ "valeur": 15000, "devise": "MGA" }` au lieu d'un entier.
 5. Traitez `erreur` comme un objet `{ code, message, champs }` et affichez les erreurs champ par champ.
+
+## 6. Découverte, en-tête et négociation
+
+### `GET /api` — catalogue des versions
+
+```bash
+curl -i http://localhost:8000/api
+```
+
+```http
+HTTP/1.1 200 OK
+X-API-Version: 2
+```
+
+```json
+{"versions":[{"version":"v1","etat":"dépréciée","url":"/api/v1","documentation":"/docs/api","sunset":"Wed, 30 Jun 2027 23:59:59 GMT"},{"version":"v2","etat":"stable","url":"/api/v2","documentation":"/docs/api"}]}
+```
+
+### En-tête `X-API-Version: 2`
+
+Toutes les réponses générées par l'application (pages HTML, routes JSON, erreurs 404/500) portent `X-API-Version: 2`. Il indique la **version courante de l'API**, pas la version du corps retourné : une réponse `/api/v1` a donc `X-API-Version: 2` en plus de ses en-têtes `Deprecation` / `Sunset` / `Link`. Les fichiers statiques (`/openapi.yaml`, `/assets/…`) sont servis directement par le serveur web et n'ont pas cet en-tête.
+
+### Négociation par en-tête `Accept`
+
+En plus des URL versionnées, les cinq mêmes opérations existent sans version : `/api/commandes` et `/api/commandes/{id}`. Le format est choisi par `Accept` ; une URL explicitement versionnée reste prioritaire.
+
+| `Accept` | Version utilisée |
+|----------|------------------|
+| `application/vnd.vetcare.v1+json` | v1 (avec en-têtes de dépréciation) |
+| `application/vnd.vetcare.v2+json` | v2 |
+| `application/json`, `*/*` ou en-tête absent | v2 (défaut stable) |
+| version inconnue (ex. `v9`) ou type non JSON | `406 Not Acceptable` |
+
+```bash
+curl -i http://localhost:8000/api/commandes/1 \
+  -H 'Accept: application/vnd.vetcare.v2+json'
+```
+
+```http
+HTTP/1.1 200 OK
+X-API-Version: 2
+```
+
+```json
+{"data":{"id":1,"client":"Rakoto","montant":{"valeur":15000,"devise":"MGA"},"statut":"payee","date_commande":"2026-12-15"},"meta":{}}
+```
+
+```bash
+curl -i http://localhost:8000/api/commandes/1 \
+  -H 'Accept: application/vnd.vetcare.v9+json'
+```
+
+```http
+HTTP/1.1 406 Not Acceptable
+```
+
+```json
+{"erreur":{"code":"NOT_ACCEPTABLE","message":"Accept non pris en charge : utilisez application/vnd.vetcare.v1+json ou application/vnd.vetcare.v2+json.","champs":{}}}
+```
+
+### Documentation interactive et contrat de non-régression
+
+- **Swagger UI** : `http://localhost:8000/docs/api`, alimenté par `http://localhost:8000/openapi.yaml` (spec OpenAPI 3.0 minimale, déposée dans `public/`).
+- **Test de contrat v1** : `tests/Unit/CommandeControllerV1ContractTest.php` fige les noms, l'ordre et la présence des champs des réponses v1, ainsi que le format `{ "erreur": "..." }`. Toute modification de champ fait échouer `composer test`.

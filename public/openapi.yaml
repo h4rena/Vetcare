@@ -1,0 +1,411 @@
+openapi: 3.0.3
+info:
+  title: API Commandes VetCare
+  version: '2.0'
+  description: |
+    Deux versions cohabitent. La v1 est dépréciée depuis le 17 décembre 2026
+    (retrait / Sunset le 30 juin 2027 à 23:59:59 GMT) ; la v2 est stable.
+    Les deux versions lisent et écrivent la même table `commandes` et partagent
+    la même règle de validation. Toutes les réponses portent `X-API-Version: 2`.
+  contact:
+    name: VetCare
+servers:
+  - url: /
+    description: Serveur courant (préfixes /api, /api/v1 et /api/v2)
+tags:
+  - name: Versions
+    description: Découverte des versions et documentation
+  - name: Commandes v1
+    description: Format historique (déprécié)
+  - name: Commandes v2
+    description: Format stable (enveloppe data/meta)
+  - name: Commandes (négociation)
+    description: Routes sans version, format choisi par l'en-tête Accept
+paths:
+  /api:
+    get:
+      tags: [Versions]
+      summary: Liste les versions disponibles et leur état
+      responses:
+        '200':
+          description: Catalogue des versions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Versions'
+  /api/commandes:
+    get:
+      tags: [Commandes (négociation)]
+      summary: Liste les commandes (version choisie par Accept)
+      parameters:
+        - $ref: '#/components/parameters/AcceptVersion'
+      responses:
+        '200':
+          description: Liste au format de la version négociée
+        '400':
+          description: Paramètres invalides (v2)
+        '406':
+          description: En-tête Accept non pris en charge
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErreurV2'
+    post:
+      tags: [Commandes (négociation)]
+      summary: Crée une commande (version choisie par Accept)
+      parameters:
+        - $ref: '#/components/parameters/AcceptVersion'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              description: Objet au format v1 ou v2 selon l'en-tête Accept
+      responses:
+        '201':
+          description: Commande créée
+        '400':
+          description: Données invalides
+        '406':
+          description: En-tête Accept non pris en charge
+  /api/commandes/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+      - $ref: '#/components/parameters/AcceptVersion'
+    get:
+      tags: [Commandes (négociation)]
+      summary: Lit une commande (version choisie par Accept)
+      responses:
+        '200': { description: Commande trouvée }
+        '404': { description: Commande introuvable }
+        '406': { description: En-tête Accept non pris en charge }
+    put:
+      tags: [Commandes (négociation)]
+      summary: Remplace une commande (version choisie par Accept)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              description: Objet au format v1 ou v2 selon l'en-tête Accept
+      responses:
+        '200': { description: Commande modifiée }
+        '400': { description: Données invalides }
+        '404': { description: Commande introuvable }
+        '406': { description: En-tête Accept non pris en charge }
+    delete:
+      tags: [Commandes (négociation)]
+      summary: Supprime une commande (version choisie par Accept)
+      responses:
+        '204': { description: Commande supprimée, corps vide }
+        '404': { description: Commande introuvable }
+        '406': { description: En-tête Accept non pris en charge }
+  /api/v1/commandes:
+    get:
+      tags: [Commandes v1]
+      summary: Liste toutes les commandes (format brut, déprécié)
+      responses:
+        '200':
+          description: Tableau de commandes
+          headers:
+            Deprecation:
+              schema: { type: string, example: 'true' }
+            Sunset:
+              schema: { type: string, example: 'Wed, 30 Jun 2027 23:59:59 GMT' }
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CommandeV1'
+    post:
+      tags: [Commandes v1]
+      summary: Crée une commande
+      requestBody:
+        $ref: '#/components/requestBodies/CommandeV1'
+      responses:
+        '201':
+          description: Commande créée, en-tête Location vers la ressource
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: integer }
+        '400':
+          description: Données invalides
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErreurV1'
+  /api/v1/commandes/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Commandes v1]
+      summary: Lit une commande
+      responses:
+        '200':
+          description: Commande trouvée
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommandeV1'
+        '404':
+          description: Commande introuvable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErreurV1'
+    put:
+      tags: [Commandes v1]
+      summary: Remplace une commande
+      requestBody:
+        $ref: '#/components/requestBodies/CommandeV1'
+      responses:
+        '200': { description: Commande modifiée }
+        '400':
+          description: Données invalides
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErreurV1'
+        '404':
+          description: Commande introuvable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErreurV1'
+    delete:
+      tags: [Commandes v1]
+      summary: Supprime une commande
+      responses:
+        '204': { description: Commande supprimée, corps vide }
+        '404':
+          description: Commande introuvable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErreurV1'
+  /api/v2/commandes:
+    get:
+      tags: [Commandes v2]
+      summary: Liste paginée et filtrable des commandes
+      parameters:
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+        - name: limite
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 50, default: 10 }
+        - name: statut
+          in: query
+          schema: { type: string, enum: [en_attente, payee, annulee] }
+      responses:
+        '200':
+          description: Enveloppe data/meta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListeV2'
+        '400':
+          description: Statut non autorisé
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErreurV2'
+    post:
+      tags: [Commandes v2]
+      summary: Crée une commande
+      requestBody:
+        $ref: '#/components/requestBodies/CommandeV2'
+      responses:
+        '201':
+          description: Commande créée, en-tête Location vers la ressource
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommandeV2Enveloppe'
+        '400':
+          description: Données invalides
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErreurV2'
+  /api/v2/commandes/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Commandes v2]
+      summary: Lit une commande
+      responses:
+        '200':
+          description: Commande trouvée
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommandeV2Enveloppe'
+        '404':
+          description: Commande introuvable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErreurV2'
+    put:
+      tags: [Commandes v2]
+      summary: Remplace une commande
+      requestBody:
+        $ref: '#/components/requestBodies/CommandeV2'
+      responses:
+        '200':
+          description: Commande modifiée
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommandeV2Enveloppe'
+        '400':
+          description: Données invalides
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErreurV2'
+        '404':
+          description: Commande introuvable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErreurV2'
+    delete:
+      tags: [Commandes v2]
+      summary: Supprime une commande
+      responses:
+        '204': { description: Commande supprimée, corps vide }
+        '404':
+          description: Commande introuvable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErreurV2'
+components:
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      description: Identifiant numérique de la commande
+      schema: { type: integer, minimum: 1 }
+    AcceptVersion:
+      name: Accept
+      in: header
+      required: false
+      description: 'application/vnd.vetcare.v1+json (déprécié) ou application/vnd.vetcare.v2+json (stable). Défaut : v2.'
+      schema: { type: string, example: application/vnd.vetcare.v2+json }
+  requestBodies:
+    CommandeV1:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CommandeV1Ecriture'
+    CommandeV2:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CommandeV2Ecriture'
+  schemas:
+    CommandeV1:
+      type: object
+      required: [id, client, montant, statut, date_cmd]
+      properties:
+        id: { type: integer }
+        client: { type: string }
+        montant: { type: integer }
+        statut: { type: string, enum: [en_attente, payee, annulee] }
+        date_cmd: { type: string, format: date }
+    CommandeV1Ecriture:
+      type: object
+      required: [client, montant, statut, date_cmd]
+      properties:
+        client: { type: string }
+        montant: { type: integer, minimum: 0 }
+        statut: { type: string, enum: [en_attente, payee, annulee] }
+        date_cmd: { type: string, format: date }
+    MontantV2:
+      type: object
+      required: [valeur, devise]
+      properties:
+        valeur: { type: integer, minimum: 0 }
+        devise: { type: string, enum: [MGA], example: MGA }
+    CommandeV2:
+      type: object
+      required: [id, client, montant, statut, date_commande]
+      properties:
+        id: { type: integer }
+        client: { type: string }
+        montant:
+          $ref: '#/components/schemas/MontantV2'
+        statut: { type: string, enum: [en_attente, payee, annulee] }
+        date_commande: { type: string, format: date }
+    CommandeV2Ecriture:
+      type: object
+      required: [client, montant, statut, date_commande]
+      properties:
+        client: { type: string }
+        montant:
+          $ref: '#/components/schemas/MontantV2'
+        statut: { type: string, enum: [en_attente, payee, annulee] }
+        date_commande: { type: string, format: date }
+    CommandeV2Enveloppe:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          $ref: '#/components/schemas/CommandeV2'
+        meta: { type: object }
+    ListeV2:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/CommandeV2'
+        meta:
+          type: object
+          required: [page, limite, total]
+          properties:
+            page: { type: integer }
+            limite: { type: integer }
+            total: { type: integer }
+    ErreurV1:
+      type: object
+      required: [erreur]
+      properties:
+        erreur: { type: string, example: 'montant : entier positif attendu' }
+    ErreurV2:
+      type: object
+      required: [erreur]
+      properties:
+        erreur:
+          type: object
+          required: [code, message, champs]
+          properties:
+            code: { type: string, example: VALIDATION }
+            message: { type: string }
+            champs: { type: object }
+    Versions:
+      type: object
+      required: [versions]
+      properties:
+        versions:
+          type: array
+          items:
+            type: object
+            required: [version, etat, url]
+            properties:
+              version: { type: string, enum: [v1, v2] }
+              etat: { type: string, enum: [stable, dépréciée] }
+              url: { type: string }
+              documentation: { type: string }
+              sunset: { type: string }

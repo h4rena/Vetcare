@@ -1,0 +1,40 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Documentation API — VetCare{% endblock %}
+{% block main_class %}wrap{% endblock %}
+
+{% block styles %}
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui.css">
+{% endblock %}
+
+{% block body %}
+<div class="section-head">
+    <div>
+        <span class="eyebrow">API</span>
+        <h1>Documentation interactive</h1>
+        <p class="muted">
+            Spécification <a href="{{ base_url }}openapi.yaml">openapi.yaml</a> ·
+            catalogue des versions : <a href="{{ base_url }}api">{{ base_url }}api</a> ·
+            guide : <code>docs/API.md</code>
+        </p>
+    </div>
+</div>
+
+<section class="card">
+    <div id="swagger-ui"></div>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui-bundle.js" nonce="{{ csp_nonce }}"></script>
+<script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui-standalone-preset.js" nonce="{{ csp_nonce }}"></script>
+<script nonce="{{ csp_nonce }}">
+    window.onload = function () {
+        window.ui = SwaggerUIBundle({
+            url: '{{ base_url }}openapi.yaml',
+            dom_id: '#swagger-ui',
+            deepLinking: true,
+            presets: [SwaggerUIBundle.presets.apis, SwaggerUIStandalonePreset],
+            layout: 'StandaloneLayout'
+        });
+    };
+</script>
+{% endblock %}

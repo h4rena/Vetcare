@@ -48,6 +48,10 @@ This skeleton ships `App\Middleware\SecurityHeadersMiddleware` with:
 
 When adding pages with third-party scripts, styles, or iframes, **update CSP deliberately** — do not set `script-src *` or disable the middleware “to make it work” without a tighter alternative.
 
+### Swagger UI page (`/docs/api`)
+
+The Swagger UI bundle and stylesheet are loaded from the single trusted origin `https://cdn.jsdelivr.net`. `App\Controller\ApiDocsController` overrides the CSP **for that page only**: scripts keep the per-request nonce + `strict-dynamic`, while `style-src`, `font-src` and `img-src` explicitly allow jsDelivr (and `style-src` also allows the inline styles injected by Swagger UI). No `script-src *`, no `unsafe-eval`, and no change to `SecurityHeadersMiddleware` for the rest of the app.
+
 ### CSP nonce
 
 - Bootstrap generates `csp_nonce` per request and stores it on the Engine.
